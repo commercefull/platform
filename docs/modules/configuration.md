@@ -21,20 +21,6 @@ The module owns the `compliancePolicyRule` table — declarative `Facts → Poli
 | UC-CFG-007 | Get Feature Flags               | System | List feature flags with optional scope and disabled filtering                                                             |
 | UC-CFG-008 | Toggle Feature Flag             | Admin  | Enable or disable a feature flag with optional rollout percentage and conditions                                          |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                            |
-| ---------- | ------ | ----------------------------------- |
-| UC-CFG-001 | POST   | `/business/configuration`           |
-| UC-CFG-002 | PUT    | `/business/configuration/:configId` |
-| UC-CFG-003 | GET    | `/business/configuration/:configId` |
-| UC-CFG-004 | GET    | `/business/configuration/active`    |
-| UC-CFG-005 | GET    | `/business/configuration`           |
-
-> **Note**: UC-CFG-006, UC-CFG-007, and UC-CFG-008 are internal use cases not yet exposed via HTTP endpoints.
-
----
-
 ## Domain Errors
 
 | Error Class                      | Code                             | Status | Description                           |
@@ -97,12 +83,18 @@ The configuration module does not currently emit domain events.
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                   | Controller                                                     | Description                                                                                     |
-| ------ | -------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| POST   | `/configuration`           | `asyncHandler(systemConfigurationController.createSystemConfi` | Create system configuration                                                                     |
-| GET    | `/configuration`           | `asyncHandler(systemConfigurationController.listSystemConfigu` | List all system configurations                                                                  |
-| PUT    | `/configuration/:configId` | `asyncHandler(systemConfigurationController.updateSystemConfi` | Update system configuration                                                                     |
-| GET    | `/configuration/:configId` | `asyncHandler(systemConfigurationController.getSystemConfigur` | Get system configuration by ID                                                                  |
-| GET    | `/configuration/active`    | `asyncHandler(systemConfigurationController.getActiveSystemCo` | Get active system configuration (must be before /:configId to avoid matching "active" as an ID) |
+| Method | Endpoint                              | Controller                                                     | Description                                                                                     |
+| ------ | ------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| GET    | `/admin/configuration`                | `asyncHandler(listSystemConfigurations)`                       | —                                                                                               |
+| POST   | `/admin/configuration`                | `asyncHandler(createSystemConfiguration)`                      | —                                                                                               |
+| GET    | `/admin/configuration/:configId`      | `asyncHandler(viewSystemConfiguration)`                        | —                                                                                               |
+| POST   | `/admin/configuration/:configId`      | `asyncHandler(updateSystemConfiguration)`                      | —                                                                                               |
+| GET    | `/admin/configuration/:configId/edit` | `asyncHandler(editSystemConfigurationForm)`                    | —                                                                                               |
+| GET    | `/admin/configuration/create`         | `asyncHandler(createSystemConfigurationForm)`                  | —                                                                                               |
+| POST   | `/business/configuration`             | `asyncHandler(systemConfigurationController.createSystemConfi` | Create system configuration                                                                     |
+| GET    | `/business/configuration`             | `asyncHandler(systemConfigurationController.listSystemConfigu` | List all system configurations                                                                  |
+| PUT    | `/business/configuration/:configId`   | `asyncHandler(systemConfigurationController.updateSystemConfi` | Update system configuration                                                                     |
+| GET    | `/business/configuration/:configId`   | `asyncHandler(systemConfigurationController.getSystemConfigur` | Get system configuration by ID                                                                  |
+| GET    | `/business/configuration/active`      | `asyncHandler(systemConfigurationController.getActiveSystemCo` | Get active system configuration (must be before /:configId to avoid matching "active" as an ID) |
 
 <!-- GENERATED:ENDPOINTS:END -->

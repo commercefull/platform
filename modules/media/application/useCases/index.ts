@@ -7,3 +7,8 @@ export * from './DownloadImage';
 export * from './UploadMedia';
 export * from './DeleteMedia';
 export * from './ListMedia';
+export * from './ListDamAssets';
+export * from './ImportDamAsset';
+export * from './LinkDamAsset';
+export * from './ProxyDamImage';
+export * from './DownloadDamAssetPreview';

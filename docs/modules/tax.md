@@ -29,29 +29,6 @@ Tax is a dedicated service behind `TaxEnginePort`. `CalculateOrderTax` accepts a
 | UC-TAX-015 | Calculate Tax       | System/Checkout | Calculate tax for cart items based on shipping address, zone matching, and category-specific rates     |
 | UC-TAX-016 | Get Tax Summary     | Customer        | Retrieve an itemized tax breakdown for a specific order                                                |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                       |
-| ---------- | ------ | ------------------------------ |
-| UC-TAX-001 | GET    | `/business/tax/rates`          |
-| UC-TAX-002 | GET    | `/business/tax/rates/:id`      |
-| UC-TAX-003 | POST   | `/business/tax/rates`          |
-| UC-TAX-004 | PUT    | `/business/tax/rates/:id`      |
-| UC-TAX-005 | DELETE | `/business/tax/rates/:id`      |
-| UC-TAX-006 | GET    | `/business/tax/categories`     |
-| UC-TAX-007 | GET    | `/business/tax/categories/:id` |
-| UC-TAX-008 | POST   | `/business/tax/categories`     |
-| UC-TAX-009 | PUT    | `/business/tax/categories/:id` |
-| UC-TAX-010 | DELETE | `/business/tax/categories/:id` |
-| UC-TAX-011 | GET    | `/business/tax/zones/:id`      |
-| UC-TAX-012 | POST   | `/business/tax/zones`          |
-| UC-TAX-013 | PUT    | `/business/tax/zones/:id`      |
-| UC-TAX-014 | DELETE | `/business/tax/zones/:id`      |
-| UC-TAX-015 | POST   | `/tax/calculate`               |
-| UC-TAX-016 | GET    | `/tax/summary/:orderId`        |
-
----
-
 ## Tax Calculation Logic
 
 ```
@@ -90,29 +67,42 @@ Total Tax = Sum of all item taxes
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                          | Controller                              | Description                                                   |
-| ------ | --------------------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| POST   | `/tax/calculate`                  | `asyncHandler(calculateTaxForLineItem)` | Public tax calculation endpoints                              |
-| POST   | `/tax/calculate/basket/:basketId` | `isCustomerLoggedIn`                    | Protected routes require authentication                       |
-| GET    | `/tax/categories`                 | `asyncHandler(getAllTaxCategories)`     | -------------------- Tax Category Routes -------------------- |
-| POST   | `/tax/categories`                 | `asyncHandler(createTaxCategory)`       | —                                                             |
-| GET    | `/tax/categories/:code`           | `asyncHandler(getTaxCategoryByCode)`    | —                                                             |
-| GET    | `/tax/categories/:id`             | `asyncHandler(getTaxCategory)`          | —                                                             |
-| PUT    | `/tax/categories/:id`             | `asyncHandler(updateTaxCategory)`       | —                                                             |
-| DELETE | `/tax/categories/:id`             | `asyncHandler(deleteTaxCategory)`       | —                                                             |
-| GET    | `/tax/exemption/:customerId`      | `isCustomerLoggedIn`                    | Customer exemption check (requires authentication)            |
-| GET    | `/tax/rates`                      | `asyncHandler(getAllTaxRates)`          | -------------------- Tax Rate Routes --------------------     |
-| POST   | `/tax/rates`                      | `asyncHandler(createTaxRate)`           | —                                                             |
-| GET    | `/tax/rates`                      | `asyncHandler(getTaxRates)`             | Public tax information endpoints                              |
-| GET    | `/tax/rates/:id`                  | `asyncHandler(getTaxRate)`              | —                                                             |
-| PUT    | `/tax/rates/:id`                  | `asyncHandler(updateTaxRate)`           | —                                                             |
-| DELETE | `/tax/rates/:id`                  | `asyncHandler(deleteTaxRate)`           | —                                                             |
-| GET    | `/tax/settings/:organizationId`   | `asyncHandler(getCustomerTaxSettings)`  | NEW: Get public tax settings for storefront                   |
-| GET    | `/tax/zones`                      | `asyncHandler(getAllTaxZones)`          | -------------------- Tax Zone Routes --------------------     |
-| POST   | `/tax/zones`                      | `asyncHandler(createTaxZone)`           | —                                                             |
-| GET    | `/tax/zones/:id`                  | `asyncHandler(getTaxZoneById)`          | —                                                             |
-| PUT    | `/tax/zones/:id`                  | `asyncHandler(updateTaxZone)`           | —                                                             |
-| DELETE | `/tax/zones/:id`                  | `asyncHandler(deleteTaxZone)`           | —                                                             |
-| POST   | `/tax/zones/find`                 | `asyncHandler(findTaxZoneForAddress)`   | NEW: Tax zone finder endpoint                                 |
+| Method | Endpoint                                     | Controller                              | Description                                                   |
+| ------ | -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------- |
+| GET    | `/admin/tax`                                 | `asyncHandler(listTaxSettings)`         | —                                                             |
+| POST   | `/admin/tax/classes`                         | `asyncHandler(createTaxClass)`          | —                                                             |
+| PUT    | `/admin/tax/classes/:taxClassId`             | `asyncHandler(updateTaxClass)`          | —                                                             |
+| DELETE | `/admin/tax/classes/:taxClassId`             | `asyncHandler(deleteTaxClass)`          | —                                                             |
+| GET    | `/admin/tax/exemptions`                      | `asyncHandler(listTaxExemptions)`       | Tax Exemption Management (Epic F)                             |
+| POST   | `/admin/tax/exemptions/:exemptionId/approve` | `asyncHandler(approveTaxExemption)`     | —                                                             |
+| POST   | `/admin/tax/exemptions/:exemptionId/reject`  | `asyncHandler(rejectTaxExemption)`      | —                                                             |
+| POST   | `/admin/tax/rates`                           | `asyncHandler(createTaxRate)`           | —                                                             |
+| PUT    | `/admin/tax/rates/:taxRateId`                | `asyncHandler(updateTaxRate)`           | —                                                             |
+| DELETE | `/admin/tax/rates/:taxRateId`                | `asyncHandler(deleteTaxRate)`           | —                                                             |
+| POST   | `/admin/tax/zones`                           | `asyncHandler(createTaxZone)`           | —                                                             |
+| PUT    | `/admin/tax/zones/:taxZoneId`                | `asyncHandler(updateTaxZone)`           | —                                                             |
+| DELETE | `/admin/tax/zones/:taxZoneId`                | `asyncHandler(deleteTaxZone)`           | —                                                             |
+| GET    | `/business/tax/categories`                   | `asyncHandler(getAllTaxCategories)`     | -------------------- Tax Category Routes -------------------- |
+| POST   | `/business/tax/categories`                   | `asyncHandler(createTaxCategory)`       | —                                                             |
+| GET    | `/business/tax/categories/:id`               | `asyncHandler(getTaxCategory)`          | —                                                             |
+| PUT    | `/business/tax/categories/:id`               | `asyncHandler(updateTaxCategory)`       | —                                                             |
+| DELETE | `/business/tax/categories/:id`               | `asyncHandler(deleteTaxCategory)`       | —                                                             |
+| GET    | `/business/tax/rates`                        | `asyncHandler(getAllTaxRates)`          | -------------------- Tax Rate Routes --------------------     |
+| POST   | `/business/tax/rates`                        | `asyncHandler(createTaxRate)`           | —                                                             |
+| GET    | `/business/tax/rates/:id`                    | `asyncHandler(getTaxRate)`              | —                                                             |
+| PUT    | `/business/tax/rates/:id`                    | `asyncHandler(updateTaxRate)`           | —                                                             |
+| DELETE | `/business/tax/rates/:id`                    | `asyncHandler(deleteTaxRate)`           | —                                                             |
+| GET    | `/business/tax/zones`                        | `asyncHandler(getAllTaxZones)`          | -------------------- Tax Zone Routes --------------------     |
+| POST   | `/business/tax/zones`                        | `asyncHandler(createTaxZone)`           | —                                                             |
+| GET    | `/business/tax/zones/:id`                    | `asyncHandler(getTaxZoneById)`          | —                                                             |
+| PUT    | `/business/tax/zones/:id`                    | `asyncHandler(updateTaxZone)`           | —                                                             |
+| DELETE | `/business/tax/zones/:id`                    | `asyncHandler(deleteTaxZone)`           | —                                                             |
+| POST   | `/customer/tax/calculate`                    | `asyncHandler(calculateTaxForLineItem)` | Public tax calculation endpoints                              |
+| POST   | `/customer/tax/calculate/basket/:basketId`   | `isCustomerLoggedIn`                    | Protected routes require authentication                       |
+| GET    | `/customer/tax/categories/:code`             | `asyncHandler(getTaxCategoryByCode)`    | —                                                             |
+| GET    | `/customer/tax/exemption/:customerId`        | `isCustomerLoggedIn`                    | Customer exemption check (requires authentication)            |
+| GET    | `/customer/tax/rates`                        | `asyncHandler(getTaxRates)`             | Public tax information endpoints                              |
+| GET    | `/customer/tax/settings/:organizationId`     | `asyncHandler(getCustomerTaxSettings)`  | NEW: Get public tax settings for storefront                   |
+| POST   | `/customer/tax/zones/find`                   | `asyncHandler(findTaxZoneForAddress)`   | NEW: Tax zone finder endpoint                                 |
 
 <!-- GENERATED:ENDPOINTS:END -->

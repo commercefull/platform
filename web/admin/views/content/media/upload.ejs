@@ -7,9 +7,237 @@
       </div>
     </div>
   </div>
-  <div class="card">
-    <div class="card-body">
-      <p class="text-muted"><%= t('shared:common.comingSoon') %></p>
+
+  <div class="row row-cards">
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header">
+          <h3 class="card-title"><%= t('content:uploadOptionTitle') %></h3>
+        </div>
+        <div class="card-body">
+          <p class="text-muted"><%= t('content:uploadOptionHelp') %></p>
+          <div id="upload-result" class="mb-3"></div>
+          <form id="upload-file-form">
+            <div class="mb-3">
+              <label class="form-label" for="upload-file-input"><%= t('content:uploadChooseFile') %></label>
+              <input class="form-control" type="file" id="upload-file-input" name="image" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="upload-alt-text"><%= t('content:altText') %></label>
+              <input class="form-control" type="text" id="upload-alt-text" name="altText" maxlength="255">
+            </div>
+            <button type="submit" class="btn btn-primary" id="upload-submit"><%= t('content:uploadButton') %></button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header">
+          <h3 class="card-title"><%= t('content:damOptionTitle') %></h3>
+        </div>
+        <div class="card-body">
+          <% if (typeof damConfigured !== 'undefined' && damConfigured) { %>
+          <p class="text-muted"><%= t('content:damPickerHelp') %></p>
+          <form id="dam-url-form" class="mb-3">
+            <label class="form-label" for="dam-url-input"><%= t('content:damPasteLabel') %></label>
+            <div class="input-group">
+              <input class="form-control" type="text" id="dam-url-input" placeholder="<%= t('content:damPastePlaceholder') %>">
+              <button type="submit" class="btn btn-outline-primary"><%= t('content:damPasteButton') %></button>
+            </div>
+          </form>
+          <div id="dam-picker-status" class="text-muted mb-3"><%= t('content:damLoading') %></div>
+          <div id="dam-import-result" class="mb-3"></div>
+          <div id="dam-asset-grid" class="row row-cards"></div>
+          <% } else { %>
+          <div class="alert alert-info mb-0">
+            <%= t('content:damNotConfigured') %> <code>DAM_BASE_URL</code> and <code>DAM_API_TOKEN</code>.
+          </div>
+          <% } %>
+        </div>
+      </div>
     </div>
   </div>
 </div>
+
+<script>
+(function () {
+  const strings = {
+    uploading: <%- JSON.stringify(t('content:uploading')) %>,
+    upload: <%- JSON.stringify(t('content:uploadButton')) %>,
+    uploadSuccess: <%- JSON.stringify(t('content:uploadSuccess')) %>,
+    uploadError: <%- JSON.stringify(t('content:uploadError')) %>
+  };
+
+  const form = document.getElementById('upload-file-form');
+  const result = document.getElementById('upload-result');
+  const submit = document.getElementById('upload-submit');
+  if (!form || !result || !submit) return;
+
+  function showAlert(container, message, kind) {
+    const alert = document.createElement('div');
+    alert.className = 'alert alert-' + kind;
+    alert.textContent = message;
+    container.replaceChildren(alert);
+  }
+
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const input = document.getElementById('upload-file-input');
+    if (!input || !input.files || input.files.length === 0) return;
+
+    submit.disabled = true;
+    submit.textContent = strings.uploading;
+    result.innerHTML = '';
+
+    try {
+      const data = new FormData(form);
+      const response = await fetch('/admin/content/media/upload-file', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: data
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || strings.uploadError);
+
+      const media = payload.data && payload.data.media ? payload.data.media : {};
+      showAlert(result, strings.uploadSuccess + ': ' + (media.originalName || ''), 'success');
+      form.reset();
+    } catch (error) {
+      showAlert(result, error instanceof Error ? error.message : strings.uploadError, 'danger');
+    } finally {
+      submit.disabled = false;
+      submit.textContent = strings.upload;
+    }
+  });
+})();
+</script>
+
+<% if (typeof damConfigured !== 'undefined' && damConfigured) { %>
+<script>
+(function () {
+  const grid = document.getElementById('dam-asset-grid');
+  const status = document.getElementById('dam-picker-status');
+  const result = document.getElementById('dam-import-result');
+  const urlForm = document.getElementById('dam-url-form');
+  const urlInput = document.getElementById('dam-url-input');
+  if (!grid || !status || !result) return;
+
+  const strings = {
+    empty: <%- JSON.stringify(t('content:damNoAssets')) %>,
+    error: <%- JSON.stringify(t('content:damLoadError')) %>,
+    link: <%- JSON.stringify(t('content:damLink')) %>,
+    linking: <%- JSON.stringify(t('content:damLinking')) %>,
+    linked: <%- JSON.stringify(t('content:damLinked')) %>,
+    linkError: <%- JSON.stringify(t('content:damLinkError')) %>,
+    pasteInvalid: <%- JSON.stringify(t('content:damPasteInvalid')) %>
+  };
+
+  function showStatus(message, isError) {
+    status.textContent = message;
+    status.className = isError ? 'text-danger mb-3' : 'text-muted mb-3';
+  }
+
+  function showAlert(message, kind) {
+    const alert = document.createElement('div');
+    alert.className = 'alert alert-' + kind;
+    alert.textContent = message;
+    result.replaceChildren(alert);
+  }
+
+  async function linkAsset(assetRef, label) {
+    result.innerHTML = '';
+    try {
+      const response = await fetch('/admin/content/media/dam/link', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(assetRef)
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || strings.linkError);
+
+      const media = payload.data && payload.data.media ? payload.data.media : {};
+      showAlert(strings.linked + ': ' + (media.originalName || label || ''), 'success');
+      return true;
+    } catch (error) {
+      showAlert(error instanceof Error ? error.message : strings.linkError, 'danger');
+      return false;
+    }
+  }
+
+  if (urlForm && urlInput) {
+    urlForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const value = urlInput.value.trim();
+      if (!value) return;
+      const linked = await linkAsset({ assetUrl: value }, value);
+      if (linked) urlInput.value = '';
+    });
+  }
+
+  function assetCard(asset) {
+    const col = document.createElement('div');
+    col.className = 'col-sm-6 col-lg-4';
+
+    const card = document.createElement('div');
+    card.className = 'card h-100';
+
+    if ((asset.mimeType || '').startsWith('image/')) {
+      const img = document.createElement('img');
+      img.className = 'card-img-top';
+      img.style.height = '140px';
+      img.style.objectFit = 'cover';
+      img.alt = asset.title || asset.filename || 'DAM asset';
+      img.src = '/admin/content/media/dam/assets/' + encodeURIComponent(asset.id) + '/thumbnail';
+      card.appendChild(img);
+    }
+
+    const body = document.createElement('div');
+    body.className = 'card-body p-3';
+
+    const title = document.createElement('div');
+    title.className = 'fw-bold text-truncate';
+    title.textContent = asset.title || asset.filename || asset.id;
+
+    const meta = document.createElement('div');
+    meta.className = 'text-muted small mb-2';
+    meta.textContent = (asset.mimeType || 'unknown') + ' · ' + Math.round((asset.sizeBytes || 0) / 1024) + ' KB';
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-primary btn-sm w-100';
+    button.textContent = strings.link;
+    if (!(asset.mimeType || '').startsWith('image/')) {
+      button.disabled = true;
+      button.title = <%- JSON.stringify(t('content:damOnlyImages')) %>;
+    }
+    button.addEventListener('click', async function () {
+      button.disabled = true;
+      button.textContent = strings.linking;
+      await linkAsset({ assetId: asset.id, title: asset.title || asset.filename }, asset.filename);
+      button.disabled = false;
+      button.textContent = strings.link;
+    });
+
+    body.append(title, meta, button);
+    card.appendChild(body);
+    col.appendChild(card);
+    return col;
+  }
+
+  fetch('/admin/content/media/dam/assets?limit=24', { credentials: 'same-origin' })
+    .then(async response => {
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.message || strings.error);
+      return payload.data && Array.isArray(payload.data.assets) ? payload.data.assets : [];
+    })
+    .then(assets => {
+      grid.replaceChildren(...assets.map(assetCard));
+      showStatus(assets.length ? '' : strings.empty, false);
+    })
+    .catch(error => showStatus(error instanceof Error ? error.message : strings.error, true));
+})();
+</script>
+<% } %>

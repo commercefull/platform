@@ -159,9 +159,15 @@ import {
   createFolder,
   deleteMedia,
   editMediaForm,
+  damAssetThumbnail,
+  importDamAsset,
+  linkDamAsset,
+  listDamAssets,
   listMedia,
   updateMedia,
   uploadMedia,
+  uploadMediaFile,
+  uploadMediaFileMiddleware,
   uploadMediaForm,
   viewMedia,
 } from '../../../modules/media';
@@ -391,8 +397,13 @@ function registerContentRoutes(router: HttpRouter): void {
   // ==========================================================================
 
   router.get('/content/media', asyncHandler(listMedia));
+  router.get('/content/media/dam/assets', asyncHandler(listDamAssets));
+  router.get('/content/media/dam/assets/:assetId/thumbnail', asyncHandler(damAssetThumbnail));
+  router.post('/content/media/dam/import', asyncHandler(importDamAsset));
+  router.post('/content/media/dam/link', asyncHandler(linkDamAsset));
   router.get('/content/media/upload', asyncHandler(uploadMediaForm));
   router.post('/content/media/upload', asyncHandler(uploadMedia));
+  router.post('/content/media/upload-file', uploadMediaFileMiddleware, asyncHandler(uploadMediaFile));
   router.get('/content/media/:mediaId', asyncHandler(viewMedia));
   router.get('/content/media/:mediaId/edit', asyncHandler(editMediaForm));
   router.post('/content/media/:mediaId', asyncHandler(updateMedia));

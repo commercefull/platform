@@ -21,25 +21,6 @@ The tracking module provides consent-gated server-side tracking with GTM Server 
 | UC-TRK-005 | Manage GTM Config       | Admin  | Configure Google Tag Manager Server-Side container settings                 |
 | UC-TRK-006 | Manage Meta CAPI Config | Admin  | Configure Meta Conversions API settings including PII hashing               |
 
-## API Endpoints
-
-| Method | Endpoint                                   | Controller                                | Description                       |
-| ------ | ------------------------------------------ | ----------------------------------------- | --------------------------------- |
-| GET    | `/business/tracking/config`                | `trackingController.getConfig`            | Get tracking configuration        |
-| POST   | `/business/tracking/config`                | `trackingController.createConfig`         | Create tracking configuration     |
-| PUT    | `/business/tracking/config`                | `trackingController.updateConfig`         | Update tracking configuration     |
-| DELETE | `/business/tracking/config`                | `trackingController.deleteConfig`         | Delete tracking configuration     |
-| POST   | `/business/tracking/config/activate`       | `trackingController.activateConfig`       | Activate tracking                 |
-| POST   | `/business/tracking/config/disable`        | `trackingController.disableConfig`        | Disable tracking                  |
-| GET    | `/business/tracking/status`                | `trackingController.getStatus`            | Get tracking status               |
-| PUT    | `/business/tracking/config/gtm`            | `trackingController.updateGtmConfig`      | Update GTM Server config          |
-| PUT    | `/business/tracking/config/meta-capi`      | `trackingController.updateMetaCapiConfig` | Update Meta CAPI config           |
-| GET    | `/business/tracking/config/event-mappings` | `trackingController.getEventMappings`     | Get event mappings                |
-| PUT    | `/business/tracking/config/event-mappings` | `trackingController.updateEventMappings`  | Update event mappings             |
-| POST   | `/business/tracking/config/hash-pii`       | `trackingController.setHashPii`           | Toggle PII hashing                |
-| POST   | `/business/tracking/config/server-side`    | `trackingController.setServerSide`        | Toggle server-side tracking       |
-| POST   | `/business/tracking/process-event`         | `trackingController.processEvent`         | Manually process a tracking event |
-
 ## Domain Entities
 
 ### TrackingConfig
@@ -161,22 +142,30 @@ The module subscribes to 10 platform events via `modules/tracking/application/ev
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                          | Controller               | Description                    |
-| ------ | ------------------------------------------------- | ------------------------ | ------------------------------ |
-| GET    | `/tracking/config`                                | `isOrganizationLoggedIn` | Config CRUD                    |
-| POST   | `/tracking/config`                                | `isOrganizationLoggedIn` | —                              |
-| DELETE | `/tracking/config/:storeId`                       | `isOrganizationLoggedIn` | —                              |
-| POST   | `/tracking/config/:storeId/activate`              | `isOrganizationLoggedIn` | Lifecycle                      |
-| POST   | `/tracking/config/:storeId/disable`               | `isOrganizationLoggedIn` | —                              |
-| PUT    | `/tracking/config/:storeId/gtm`                   | `isOrganizationLoggedIn` | GTM                            |
-| DELETE | `/tracking/config/:storeId/gtm`                   | `isOrganizationLoggedIn` | —                              |
-| POST   | `/tracking/config/:storeId/hash-pii`              | `isOrganizationLoggedIn` | —                              |
-| POST   | `/tracking/config/:storeId/mappings`              | `isOrganizationLoggedIn` | Event Mappings                 |
-| DELETE | `/tracking/config/:storeId/mappings/:sourceEvent` | `isOrganizationLoggedIn` | —                              |
-| PUT    | `/tracking/config/:storeId/meta-capi`             | `isOrganizationLoggedIn` | Meta CAPI                      |
-| DELETE | `/tracking/config/:storeId/meta-capi`             | `isOrganizationLoggedIn` | —                              |
-| POST   | `/tracking/config/:storeId/server-side`           | `isOrganizationLoggedIn` | —                              |
-| POST   | `/tracking/process-event`                         | `isOrganizationLoggedIn` | Process event (manual trigger) |
-| GET    | `/tracking/status`                                | `isOrganizationLoggedIn` | —                              |
+| Method | Endpoint                                                   | Controller                               | Description                    |
+| ------ | ---------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
+| GET    | `/admin/tracking`                                          | `asyncHandler(listTrackingConfigs)`      | —                              |
+| POST   | `/admin/tracking`                                          | `asyncHandler(createTrackingConfig)`     | —                              |
+| GET    | `/admin/tracking/:storeId`                                 | `asyncHandler(viewTrackingConfig)`       | —                              |
+| POST   | `/admin/tracking/:storeId/activate`                        | `asyncHandler(activateTrackingConfig)`   | —                              |
+| POST   | `/admin/tracking/:storeId/delete`                          | `asyncHandler(deleteTrackingConfig)`     | —                              |
+| POST   | `/admin/tracking/:storeId/disable`                         | `asyncHandler(disableTrackingConfig)`    | —                              |
+| GET    | `/admin/tracking/:storeId/edit`                            | `asyncHandler(editTrackingConfigForm)`   | —                              |
+| GET    | `/admin/tracking/create`                                   | `asyncHandler(createTrackingConfigForm)` | —                              |
+| GET    | `/business/tracking/config`                                | `isOrganizationLoggedIn`                 | Config CRUD                    |
+| POST   | `/business/tracking/config`                                | `isOrganizationLoggedIn`                 | —                              |
+| DELETE | `/business/tracking/config/:storeId`                       | `isOrganizationLoggedIn`                 | —                              |
+| POST   | `/business/tracking/config/:storeId/activate`              | `isOrganizationLoggedIn`                 | Lifecycle                      |
+| POST   | `/business/tracking/config/:storeId/disable`               | `isOrganizationLoggedIn`                 | —                              |
+| PUT    | `/business/tracking/config/:storeId/gtm`                   | `isOrganizationLoggedIn`                 | GTM                            |
+| DELETE | `/business/tracking/config/:storeId/gtm`                   | `isOrganizationLoggedIn`                 | —                              |
+| POST   | `/business/tracking/config/:storeId/hash-pii`              | `isOrganizationLoggedIn`                 | —                              |
+| POST   | `/business/tracking/config/:storeId/mappings`              | `isOrganizationLoggedIn`                 | Event Mappings                 |
+| DELETE | `/business/tracking/config/:storeId/mappings/:sourceEvent` | `isOrganizationLoggedIn`                 | —                              |
+| PUT    | `/business/tracking/config/:storeId/meta-capi`             | `isOrganizationLoggedIn`                 | Meta CAPI                      |
+| DELETE | `/business/tracking/config/:storeId/meta-capi`             | `isOrganizationLoggedIn`                 | —                              |
+| POST   | `/business/tracking/config/:storeId/server-side`           | `isOrganizationLoggedIn`                 | —                              |
+| POST   | `/business/tracking/process-event`                         | `isOrganizationLoggedIn`                 | Process event (manual trigger) |
+| GET    | `/business/tracking/status`                                | `isOrganizationLoggedIn`                 | —                              |
 
 <!-- GENERATED:ENDPOINTS:END -->

@@ -63,42 +63,6 @@ pricing-owned `productBasePrice` table (`productId`, nullable `productVariantId`
 | UC-PRC-028 | Update Currency Price Rule | Merchant/Admin | Update an existing currency price rule's adjustment or rounding                                           |
 | UC-PRC-029 | Delete Currency Price Rule | Merchant/Admin | Permanently remove a currency price rule                                                                  |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                             |
-| ---------- | ------ | ---------------------------------------------------- |
-| UC-PRC-001 | GET    | `/business/pricing/rules`                            |
-| UC-PRC-002 | GET    | `/business/pricing/rules/:id`                        |
-| UC-PRC-003 | POST   | `/business/pricing/rules`                            |
-| UC-PRC-004 | PUT    | `/business/pricing/rules/:id`                        |
-| UC-PRC-005 | DELETE | `/business/pricing/rules/:id`                        |
-| UC-PRC-006 | GET    | `/business/pricing/tier-prices`                      |
-| UC-PRC-007 | GET    | `/business/pricing/tier-prices/:id`                  |
-| UC-PRC-008 | POST   | `/business/pricing/tier-prices`                      |
-| UC-PRC-009 | PUT    | `/business/pricing/tier-prices/:id`                  |
-| UC-PRC-010 | DELETE | `/business/pricing/tier-prices/:id`                  |
-| UC-PRC-011 | GET    | `/business/pricing/price-lists`                      |
-| UC-PRC-012 | GET    | `/business/pricing/price-lists/:id`                  |
-| UC-PRC-013 | POST   | `/business/pricing/price-lists`                      |
-| UC-PRC-014 | PUT    | `/business/pricing/price-lists/:id`                  |
-| UC-PRC-015 | DELETE | `/business/pricing/price-lists/:id`                  |
-| UC-PRC-016 | POST   | `/business/pricing/price-lists/:priceListId/prices`  |
-| UC-PRC-017 | GET    | `/business/pricing/currencies`                       |
-| UC-PRC-018 | GET    | `/business/pricing/currencies/:code`                 |
-| UC-PRC-019 | POST   | `/business/pricing/currencies`                       |
-| UC-PRC-020 | DELETE | `/business/pricing/currencies/:code`                 |
-| UC-PRC-021 | POST   | `/business/pricing/currencies/update-exchange-rates` |
-| UC-PRC-022 | GET    | `/business/pricing/currency-regions`                 |
-| UC-PRC-023 | POST   | `/business/pricing/currency-regions`                 |
-| UC-PRC-024 | PUT    | `/business/pricing/currency-regions/:id`             |
-| UC-PRC-025 | DELETE | `/business/pricing/currency-regions/:id`             |
-| UC-PRC-026 | GET    | `/business/pricing/currency-price-rules`             |
-| UC-PRC-027 | POST   | `/business/pricing/currency-price-rules`             |
-| UC-PRC-028 | PUT    | `/business/pricing/currency-price-rules/:id`         |
-| UC-PRC-029 | DELETE | `/business/pricing/currency-price-rules/:id`         |
-
----
-
 ## Price Calculation Logic
 
 ```
@@ -132,39 +96,55 @@ Final Price =
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                    | Controller                            | Description                |
-| ------ | ------------------------------------------- | ------------------------------------- | -------------------------- |
-| GET    | `/pricing/currencies`                       | `asyncHandler(getAllCurrencies)`      | Currency Management Routes |
-| POST   | `/pricing/currencies`                       | `asyncHandler(saveCurrency)`          | —                          |
-| GET    | `/pricing/currencies/:code`                 | `asyncHandler(getCurrencyByCode)`     | —                          |
-| DELETE | `/pricing/currencies/:code`                 | `asyncHandler(deleteCurrency)`        | —                          |
-| GET    | `/pricing/currencies/default`               | `asyncHandler(getDefaultCurrency)`    | —                          |
-| POST   | `/pricing/currencies/update-exchange-rates` | `asyncHandler(updateExchangeRates)`   | —                          |
-| GET    | `/pricing/currency-price-rules`             | `asyncHandler(getAllPriceRules)`      | Currency Price Rule Routes |
-| POST   | `/pricing/currency-price-rules`             | `asyncHandler(createPriceRule)`       | —                          |
-| GET    | `/pricing/currency-price-rules/:id`         | `asyncHandler(getPriceRuleById)`      | —                          |
-| PUT    | `/pricing/currency-price-rules/:id`         | `asyncHandler(updatePriceRule)`       | —                          |
-| DELETE | `/pricing/currency-price-rules/:id`         | `asyncHandler(deletePriceRule)`       | —                          |
-| GET    | `/pricing/currency-regions`                 | `asyncHandler(getAllCurrencyRegions)` | Currency Region Routes     |
-| POST   | `/pricing/currency-regions`                 | `asyncHandler(createCurrencyRegion)`  | —                          |
-| GET    | `/pricing/currency-regions/:id`             | `asyncHandler(getCurrencyRegionById)` | —                          |
-| PUT    | `/pricing/currency-regions/:id`             | `asyncHandler(updateCurrencyRegion)`  | —                          |
-| DELETE | `/pricing/currency-regions/:id`             | `asyncHandler(deleteCurrencyRegion)`  | —                          |
-| GET    | `/pricing/price-lists`                      | `asyncHandler(getPriceLists)`         | Customer Price List Routes |
-| POST   | `/pricing/price-lists`                      | `asyncHandler(createPriceList)`       | —                          |
-| GET    | `/pricing/price-lists/:id`                  | `asyncHandler(getPriceList)`          | —                          |
-| PUT    | `/pricing/price-lists/:id`                  | `asyncHandler(updatePriceList)`       | —                          |
-| DELETE | `/pricing/price-lists/:id`                  | `asyncHandler(deletePriceList)`       | —                          |
-| POST   | `/pricing/price-lists/:priceListId/prices`  | `asyncHandler(addPriceToList)`        | Customer Prices Routes     |
-| GET    | `/pricing/rules`                            | `asyncHandler(getPricingRules)`       | Pricing Rules Routes       |
-| POST   | `/pricing/rules`                            | `asyncHandler(createPricingRule)`     | —                          |
-| GET    | `/pricing/rules/:id`                        | `asyncHandler(getPricingRule)`        | —                          |
-| PUT    | `/pricing/rules/:id`                        | `asyncHandler(updatePricingRule)`     | —                          |
-| DELETE | `/pricing/rules/:id`                        | `asyncHandler(deletePricingRule)`     | —                          |
-| GET    | `/pricing/tier-prices`                      | `asyncHandler(getTierPrices)`         | Tier Pricing Routes        |
-| POST   | `/pricing/tier-prices`                      | `asyncHandler(createTierPrice)`       | —                          |
-| GET    | `/pricing/tier-prices/:id`                  | `asyncHandler(getTierPrice)`          | —                          |
-| PUT    | `/pricing/tier-prices/:id`                  | `asyncHandler(updateTierPrice)`       | —                          |
-| DELETE | `/pricing/tier-prices/:id`                  | `asyncHandler(deleteTierPrice)`       | —                          |
+| Method | Endpoint                                             | Controller                            | Description                |
+| ------ | ---------------------------------------------------- | ------------------------------------- | -------------------------- |
+| GET    | `/admin/catalog/pricing`                             | `asyncHandler(listPriceLists)`        | —                          |
+| POST   | `/admin/catalog/pricing/lists`                       | `asyncHandler(createPriceList)`       | —                          |
+| GET    | `/admin/catalog/pricing/lists/:listId`               | `asyncHandler(viewPriceList)`         | —                          |
+| POST   | `/admin/catalog/pricing/lists/:listId`               | `asyncHandler(updatePriceList)`       | —                          |
+| PUT    | `/admin/catalog/pricing/lists/:listId`               | `asyncHandler(updatePriceList)`       | —                          |
+| DELETE | `/admin/catalog/pricing/lists/:listId`               | `asyncHandler(deletePriceList)`       | —                          |
+| GET    | `/admin/catalog/pricing/lists/:listId/edit`          | `asyncHandler(editPriceListForm)`     | —                          |
+| GET    | `/admin/catalog/pricing/lists/create`                | `asyncHandler(createPriceListForm)`   | —                          |
+| GET    | `/admin/catalog/pricing/rules`                       | `asyncHandler(listPriceRules)`        | —                          |
+| POST   | `/admin/catalog/pricing/rules`                       | `asyncHandler(createPriceRule)`       | —                          |
+| GET    | `/admin/catalog/pricing/rules/:ruleId`               | `asyncHandler(viewPriceRule)`         | —                          |
+| POST   | `/admin/catalog/pricing/rules/:ruleId`               | `asyncHandler(updatePriceRule)`       | —                          |
+| PUT    | `/admin/catalog/pricing/rules/:ruleId`               | `asyncHandler(updatePriceRule)`       | —                          |
+| DELETE | `/admin/catalog/pricing/rules/:ruleId`               | `asyncHandler(deletePriceRule)`       | —                          |
+| GET    | `/admin/catalog/pricing/rules/:ruleId/edit`          | `asyncHandler(editPriceRuleForm)`     | —                          |
+| GET    | `/admin/catalog/pricing/rules/create`                | `asyncHandler(createPriceRuleForm)`   | —                          |
+| GET    | `/business/pricing/currencies`                       | `asyncHandler(getAllCurrencies)`      | Currency Management Routes |
+| POST   | `/business/pricing/currencies`                       | `asyncHandler(saveCurrency)`          | —                          |
+| GET    | `/business/pricing/currencies/:code`                 | `asyncHandler(getCurrencyByCode)`     | —                          |
+| DELETE | `/business/pricing/currencies/:code`                 | `asyncHandler(deleteCurrency)`        | —                          |
+| GET    | `/business/pricing/currencies/default`               | `asyncHandler(getDefaultCurrency)`    | —                          |
+| POST   | `/business/pricing/currencies/update-exchange-rates` | `asyncHandler(updateExchangeRates)`   | —                          |
+| GET    | `/business/pricing/currency-price-rules`             | `asyncHandler(getAllPriceRules)`      | Currency Price Rule Routes |
+| POST   | `/business/pricing/currency-price-rules`             | `asyncHandler(createPriceRule)`       | —                          |
+| GET    | `/business/pricing/currency-price-rules/:id`         | `asyncHandler(getPriceRuleById)`      | —                          |
+| PUT    | `/business/pricing/currency-price-rules/:id`         | `asyncHandler(updatePriceRule)`       | —                          |
+| DELETE | `/business/pricing/currency-price-rules/:id`         | `asyncHandler(deletePriceRule)`       | —                          |
+| GET    | `/business/pricing/currency-regions`                 | `asyncHandler(getAllCurrencyRegions)` | Currency Region Routes     |
+| POST   | `/business/pricing/currency-regions`                 | `asyncHandler(createCurrencyRegion)`  | —                          |
+| GET    | `/business/pricing/currency-regions/:id`             | `asyncHandler(getCurrencyRegionById)` | —                          |
+| PUT    | `/business/pricing/currency-regions/:id`             | `asyncHandler(updateCurrencyRegion)`  | —                          |
+| DELETE | `/business/pricing/currency-regions/:id`             | `asyncHandler(deleteCurrencyRegion)`  | —                          |
+| GET    | `/business/pricing/price-lists`                      | `asyncHandler(getPriceLists)`         | Customer Price List Routes |
+| POST   | `/business/pricing/price-lists`                      | `asyncHandler(createPriceList)`       | —                          |
+| GET    | `/business/pricing/price-lists/:id`                  | `asyncHandler(getPriceList)`          | —                          |
+| PUT    | `/business/pricing/price-lists/:id`                  | `asyncHandler(updatePriceList)`       | —                          |
+| DELETE | `/business/pricing/price-lists/:id`                  | `asyncHandler(deletePriceList)`       | —                          |
+| POST   | `/business/pricing/price-lists/:priceListId/prices`  | `asyncHandler(addPriceToList)`        | Customer Prices Routes     |
+| GET    | `/business/pricing/rules`                            | `asyncHandler(getPricingRules)`       | Pricing Rules Routes       |
+| POST   | `/business/pricing/rules`                            | `asyncHandler(createPricingRule)`     | —                          |
+| GET    | `/business/pricing/rules/:id`                        | `asyncHandler(getPricingRule)`        | —                          |
+| PUT    | `/business/pricing/rules/:id`                        | `asyncHandler(updatePricingRule)`     | —                          |
+| DELETE | `/business/pricing/rules/:id`                        | `asyncHandler(deletePricingRule)`     | —                          |
+| GET    | `/business/pricing/tier-prices`                      | `asyncHandler(getTierPrices)`         | Tier Pricing Routes        |
+| POST   | `/business/pricing/tier-prices`                      | `asyncHandler(createTierPrice)`       | —                          |
+| GET    | `/business/pricing/tier-prices/:id`                  | `asyncHandler(getTierPrice)`          | —                          |
+| PUT    | `/business/pricing/tier-prices/:id`                  | `asyncHandler(updateTierPrice)`       | —                          |
+| DELETE | `/business/pricing/tier-prices/:id`                  | `asyncHandler(deleteTierPrice)`       | —                          |
 
 <!-- GENERATED:ENDPOINTS:END -->

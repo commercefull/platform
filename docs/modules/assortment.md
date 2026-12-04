@@ -135,24 +135,6 @@ Resolution order: expand collections + categories → apply include/exclude by m
 | UC-PRD-xx | Merchandising Fields   | `metaTitle`, `metaDescription`, `publishAt`/`unpublishAt`, `isFeatured` on collections                                                                                 |
 | UC-PRD-xx | Storefront Collections | `GET /customer/collections`, `GET /customer/collections/:slug`, storefront collection pages                                                                            |
 
-## API Endpoints
-
-| Method | Endpoint                                                  | Purpose                                                                                         |
-| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| GET    | `/business/assortment/collections`                        | List collections (filters: organizationId, isActive, isFeatured)                                |
-| POST   | `/business/assortment/collections`                        | Create collection (+ optional `products` membership)                                            |
-| GET    | `/business/assortment/collections/:collectionId`          | Collection + members                                                                            |
-| GET    | `/business/assortment/collections/:collectionId/products` | Resolved products (manual or smart)                                                             |
-| PUT    | `/business/assortment/collections/:collectionId`          | Update fields, add/remove members                                                               |
-| DELETE | `/business/assortment/collections/:collectionId`          | Soft delete                                                                                     |
-| GET    | `/business/assortment/stores/:storeId`                    | Get assortment config + entries                                                                 |
-| PUT    | `/business/assortment/stores/:storeId`                    | Set mode (`all` \| `include` \| `exclude`)                                                      |
-| POST   | `/business/assortment/stores/:storeId/entries`            | Add entry (`targetType`: product\|collection\|category, `effect`: include\|exclude, `isHidden`) |
-| DELETE | `/business/assortment/stores/:storeId/entries/:entryId`   | Remove entry                                                                                    |
-| GET    | `/business/assortment/stores/:storeId/catalog`            | Resolved store catalog (paginated)                                                              |
-| GET    | `/customer/assortment/collections`                        | List published collections (public)                                                             |
-| GET    | `/customer/assortment/collections/:slug`                  | Collection page + resolved products (public)                                                    |
-
 ## Dependencies & Consumers
 
 - **Depends on**: `product` (catalog queries via `CatalogQueryPort`), `store` (storeId validity, store lifecycle — deleting a store cascades its assortment), `localization` (translatable collection fields).
@@ -188,39 +170,37 @@ This makes the feed story consistent: **the assortment decides what a channel se
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method                                                                            | Endpoint                                                            | Controller                          | Description                                                         |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------- |
-| GET                                                                               | `/assortment/collections`                                           | `isOrganizationLoggedIn`            | List collections                                                    |
-| GET /business/assortment/collections                                              |
-| POST                                                                              | `/assortment/collections`                                           | `isOrganizationLoggedIn`            | Create collection                                                   |
-| POST /business/assortment/collections                                             |
-| GET                                                                               | `/assortment/collections`                                           | `asyncHandler(listCollections)`     | List published collections                                          |
-| GET /customer/assortment/collections                                              |
-| GET                                                                               | `/assortment/collections/:collectionId`                             | `isOrganizationLoggedIn`            | Get collection (with members)                                       |
-| GET /business/assortment/collections/:collectionId                                |
-| PUT                                                                               | `/assortment/collections/:collectionId`                             | `isOrganizationLoggedIn`            | Update collection                                                   |
-| PUT /business/assortment/collections/:collectionId                                |
-| DELETE                                                                            | `/assortment/collections/:collectionId`                             | `isOrganizationLoggedIn`            | Delete collection (soft)                                            |
-| DELETE /business/assortment/collections/:collectionId                             |
-| GET                                                                               | `/assortment/collections/:collectionId/products`                    | `isOrganizationLoggedIn`            | Resolve collection products (manual or smart)                       |
-| GET /business/assortment/collections/:collectionId/products                       |
-| GET                                                                               | `/assortment/collections/:collectionId/publications`                | `isOrganizationLoggedIn`            | List collection visibility publications (store/channel scoping)     |
-| GET /business/assortment/collections/:collectionId/publications                   |
-| POST                                                                              | `/assortment/collections/:collectionId/publications`                | `isOrganizationLoggedIn`            | Create or update a collection publication for a store/channel scope |
-| POST /business/assortment/collections/:collectionId/publications                  |
-| DELETE                                                                            | `/assortment/collections/:collectionId/publications/:publicationId` | `isOrganizationLoggedIn`            | Remove a collection publication                                     |
-| DELETE /business/assortment/collections/:collectionId/publications/:publicationId |
-| GET                                                                               | `/assortment/collections/:slug`                                     | `asyncHandler(getCollectionBySlug)` | Get collection page by slug (metadata + resolved products)          |
-| GET /customer/assortment/collections/:slug                                        |
-| GET                                                                               | `/assortment/stores/:storeId`                                       | `isOrganizationLoggedIn`            | Get store assortment config + entries                               |
-| GET /business/assortment/stores/:storeId                                          |
-| PUT                                                                               | `/assortment/stores/:storeId`                                       | `isOrganizationLoggedIn`            | Set assortment mode (all                                            | include    | exclude)  |
-| PUT /business/assortment/stores/:storeId                                          |
-| GET                                                                               | `/assortment/stores/:storeId/catalog`                               | `isOrganizationLoggedIn`            | Resolve effective store catalog                                     |
-| GET /business/assortment/stores/:storeId/catalog                                  |
-| POST                                                                              | `/assortment/stores/:storeId/entries`                               | `isOrganizationLoggedIn`            | Add assortment entry (product                                       | collection | category) |
-| POST /business/assortment/stores/:storeId/entries                                 |
-| DELETE                                                                            | `/assortment/stores/:storeId/entries/:entryId`                      | `isOrganizationLoggedIn`            | Remove assortment entry                                             |
-| DELETE /business/assortment/stores/:storeId/entries/:entryId                      |
+| Method | Endpoint                                                                      | Controller                                  | Description                                                                                                                          |
+| ------ | ----------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/admin/catalog/collections`                                                  | `asyncHandler(listCollections)`             | —                                                                                                                                    |
+| POST   | `/admin/catalog/collections`                                                  | `asyncHandler(createCollection)`            | —                                                                                                                                    |
+| GET    | `/admin/catalog/collections/:collectionId`                                    | `asyncHandler(viewCollection)`              | —                                                                                                                                    |
+| POST   | `/admin/catalog/collections/:collectionId`                                    | `asyncHandler(updateCollection)`            | —                                                                                                                                    |
+| PUT    | `/admin/catalog/collections/:collectionId`                                    | `asyncHandler(updateCollection)`            | —                                                                                                                                    |
+| DELETE | `/admin/catalog/collections/:collectionId`                                    | `asyncHandler(deleteCollection)`            | —                                                                                                                                    |
+| GET    | `/admin/catalog/collections/:collectionId/edit`                               | `asyncHandler(editCollectionForm)`          | —                                                                                                                                    |
+| POST   | `/admin/catalog/collections/:collectionId/publications`                       | `asyncHandler(upsertCollectionPublication)` | —                                                                                                                                    |
+| POST   | `/admin/catalog/collections/:collectionId/publications/:publicationId/remove` | `asyncHandler(deleteCollectionPublication)` | —                                                                                                                                    |
+| GET    | `/admin/catalog/collections/create`                                           | `asyncHandler(createCollectionForm)`        | —                                                                                                                                    |
+| GET    | `/admin/stores/:storeId/assortment`                                           | `asyncHandler(viewStoreAssortment)`         | —                                                                                                                                    |
+| POST   | `/admin/stores/:storeId/assortment/entries`                                   | `asyncHandler(addStoreAssortmentEntry)`     | —                                                                                                                                    |
+| POST   | `/admin/stores/:storeId/assortment/entries/:entryId/remove`                   | `asyncHandler(removeStoreAssortmentEntry)`  | —                                                                                                                                    |
+| POST   | `/admin/stores/:storeId/assortment/mode`                                      | `asyncHandler(setStoreAssortmentMode)`      | —                                                                                                                                    |
+| GET    | `/business/assortment/collections`                                            | `isOrganizationLoggedIn`                    | List collections GET /business/assortment/collections                                                                                |
+| POST   | `/business/assortment/collections`                                            | `isOrganizationLoggedIn`                    | Create collection POST /business/assortment/collections                                                                              |
+| GET    | `/business/assortment/collections/:collectionId`                              | `isOrganizationLoggedIn`                    | Get collection (with members) GET /business/assortment/collections/:collectionId                                                     |
+| PUT    | `/business/assortment/collections/:collectionId`                              | `isOrganizationLoggedIn`                    | Update collection PUT /business/assortment/collections/:collectionId                                                                 |
+| DELETE | `/business/assortment/collections/:collectionId`                              | `isOrganizationLoggedIn`                    | Delete collection (soft) DELETE /business/assortment/collections/:collectionId                                                       |
+| GET    | `/business/assortment/collections/:collectionId/products`                     | `isOrganizationLoggedIn`                    | Resolve collection products (manual or smart) GET /business/assortment/collections/:collectionId/products                            |
+| GET    | `/business/assortment/collections/:collectionId/publications`                 | `isOrganizationLoggedIn`                    | List collection visibility publications (store/channel scoping) GET /business/assortment/collections/:collectionId/publications      |
+| POST   | `/business/assortment/collections/:collectionId/publications`                 | `isOrganizationLoggedIn`                    | Create or update a collection publication for a store/channel scope POST /business/assortment/collections/:collectionId/publications |
+| DELETE | `/business/assortment/collections/:collectionId/publications/:publicationId`  | `isOrganizationLoggedIn`                    | Remove a collection publication DELETE /business/assortment/collections/:collectionId/publications/:publicationId                    |
+| GET    | `/business/assortment/stores/:storeId`                                        | `isOrganizationLoggedIn`                    | Get store assortment config + entries GET /business/assortment/stores/:storeId                                                       |
+| PUT    | `/business/assortment/stores/:storeId`                                        | `isOrganizationLoggedIn`                    | Set assortment mode (all \| include \| exclude) PUT /business/assortment/stores/:storeId                                             |
+| GET    | `/business/assortment/stores/:storeId/catalog`                                | `isOrganizationLoggedIn`                    | Resolve effective store catalog GET /business/assortment/stores/:storeId/catalog                                                     |
+| POST   | `/business/assortment/stores/:storeId/entries`                                | `isOrganizationLoggedIn`                    | Add assortment entry (product \| collection \| category) POST /business/assortment/stores/:storeId/entries                           |
+| DELETE | `/business/assortment/stores/:storeId/entries/:entryId`                       | `isOrganizationLoggedIn`                    | Remove assortment entry DELETE /business/assortment/stores/:storeId/entries/:entryId                                                 |
+| GET    | `/customer/assortment/collections`                                            | `asyncHandler(listCollections)`             | List published collections GET /customer/assortment/collections                                                                      |
+| GET    | `/customer/assortment/collections/:slug`                                      | `asyncHandler(getCollectionBySlug)`         | Get collection page by slug (metadata + resolved products) GET /customer/assortment/collections/:slug                                |
 
 <!-- GENERATED:ENDPOINTS:END -->

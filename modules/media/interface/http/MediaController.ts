@@ -1,4 +1,4 @@
-import { jsonResponse } from 'libs/apiResponse';
+import { jsonResponse, sendResponse, setHeader } from 'libs/apiResponse';
 /**
  * Media HTTP Controller
  * Handles media upload and processing requests
@@ -7,7 +7,14 @@ import { jsonResponse } from 'libs/apiResponse';
 import { AppError, logCaughtError } from '../../../../libs/errors';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import multer from 'multer';
-import { processImageUseCase, downloadImageUseCase } from '../../application/wired';
+import {
+  downloadDamAssetPreviewUseCase,
+  processImageUseCase,
+  downloadImageUseCase,
+  listDamAssetsUseCase,
+  importDamAssetUseCase,
+  linkDamAssetUseCase,
+} from '../../application/wired';
 
 interface MediaUploadBody {
   altText?: string;
@@ -36,6 +43,15 @@ interface MediaDownloadBody {
   description?: string;
   tags?: string;
   metadata?: string;
+}
+
+interface DamImportBody {
+  assetId?: string;
+  altText?: string;
+  title?: string;
+  description?: string;
+  tags?: string[] | string;
+  metadata?: Record<string, unknown> | string;
 }
 
 // Configure multer for memory storage (required for Sharp processing)
@@ -173,6 +189,82 @@ export class MediaController {
     });
 
     jsonResponse(res, 200, {
+      success: true,
+      data: {
+        media: result.media.toJSON(),
+        urls: result.urls,
+      },
+    });
+  };
+  /**
+   * List assets available in the configured DAM Platform instance.
+   */
+  listDamAssets = async (req: HttpRequest, res: HttpResponse) => {
+    const requestedLimit = Number(req.query.limit || 50);
+    const assets = await listDamAssetsUseCase.execute(requestedLimit);
+
+    jsonResponse(res, 200, {
+      success: true,
+      data: { assets },
+    });
+  };
+
+  /** Authenticated thumbnail proxy for DAM picker interfaces. */
+  damAssetThumbnail = async (req: HttpRequest, res: HttpResponse) => {
+    const preview = await downloadDamAssetPreviewUseCase.execute(req.params.assetId);
+    setHeader(res, 'content-type', preview.mimeType);
+    setHeader(res, 'cache-control', 'private, max-age=300');
+    sendResponse(res, 200, preview.buffer);
+  };
+
+  /**
+   * Import a selected DAM asset into the platform media pipeline.
+   */
+  importDamAsset = async (req: HttpRequest<Record<string, string>, unknown, DamImportBody>, res: HttpResponse) => {
+    const body = req.body;
+    if (!body.assetId) {
+      return jsonResponse(res, 400, {
+        success: false,
+        message: 'No DAM asset ID provided',
+      });
+    }
+
+    const result = await importDamAssetUseCase.execute({
+      assetId: body.assetId,
+      altText: body.altText,
+      title: body.title,
+      description: body.description,
+      tags: typeof body.tags === 'string' ? JSON.parse(body.tags) : body.tags,
+      metadata: typeof body.metadata === 'string' ? JSON.parse(body.metadata) : body.metadata,
+    });
+
+    jsonResponse(res, 201, {
+      success: true,
+      data: {
+        media: result.media.toJSON(),
+        urls: result.urls,
+      },
+    });
+  };
+
+  /** Link a published DAM asset by reference; the DAM hosts and serves the image. */
+  linkDamAsset = async (req: HttpRequest<Record<string, string>, unknown, DamImportBody>, res: HttpResponse) => {
+    const body = req.body;
+    if (!body.assetId) {
+      return jsonResponse(res, 400, {
+        success: false,
+        message: 'No DAM asset ID provided',
+      });
+    }
+
+    const result = await linkDamAssetUseCase.execute({
+      assetId: body.assetId,
+      altText: body.altText,
+      title: body.title,
+      description: body.description,
+    });
+
+    jsonResponse(res, 201, {
       success: true,
       data: {
         media: result.media.toJSON(),

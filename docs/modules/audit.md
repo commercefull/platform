@@ -43,9 +43,13 @@ The Audit module provides immutable audit logging capabilities for the platform.
 | ---------- | ----------------------------------------------------- |
 | `auditLog` | Immutable audit log entries with hash-chain integrity |
 
-## Routes
+<!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint              | Description                    |
-| ------ | --------------------- | ------------------------------ |
-| GET    | `/business/audit`     | List audit logs with filtering |
-| GET    | `/business/audit/:id` | Get a specific audit log entry |
+| Method | Endpoint                    | Controller                    | Description |
+| ------ | --------------------------- | ----------------------------- | ----------- |
+| GET    | `/admin/audit`              | `asyncHandler(listAuditLogs)` | —           |
+| GET    | `/admin/audit/:logId`       | `asyncHandler(viewAuditLog)`  | —           |
+| GET    | `/admin/audit/stats`        | `asyncHandler(auditStats)`    | —           |
+| GET    | `/admin/audit/verify-chain` | `asyncHandler(verifyChain)`   | —           |
+
+<!-- GENERATED:ENDPOINTS:END -->

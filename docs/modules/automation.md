@@ -48,26 +48,26 @@ The Automation module provides a rule-based automation engine — condition/acti
 | `automationRule`         | Rule definitions with conditions and actions    |
 | `automationExecutionLog` | Execution records with status, output, duration |
 
-## Routes
-
-| Method | Endpoint                                    | Description            |
-| ------ | ------------------------------------------- | ---------------------- |
-| GET    | `/business/automation/rules`                | List automation rules  |
-| POST   | `/business/automation/rules`                | Create automation rule |
-| PUT    | `/business/automation/rules/:id`            | Update automation rule |
-| DELETE | `/business/automation/rules/:id`            | Delete automation rule |
-| GET    | `/business/automation/rules/:id/executions` | Get execution history  |
-
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                      | Controller               | Description                     |
-| ------ | ----------------------------- | ------------------------ | ------------------------------- |
-| GET    | `/automation`                 | `isOrganizationLoggedIn` | Rule CRUD                       |
-| POST   | `/automation`                 | `isOrganizationLoggedIn` | —                               |
-| GET    | `/automation/:ruleId`         | `isOrganizationLoggedIn` | —                               |
-| PUT    | `/automation/:ruleId`         | `isOrganizationLoggedIn` | —                               |
-| DELETE | `/automation/:ruleId`         | `isOrganizationLoggedIn` | —                               |
-| GET    | `/automation/:ruleId/logs`    | `isOrganizationLoggedIn` | —                               |
-| POST   | `/automation/:ruleId/trigger` | `isOrganizationLoggedIn` | Manual trigger & execution logs |
+| Method | Endpoint                               | Controller                               | Description                     |
+| ------ | -------------------------------------- | ---------------------------------------- | ------------------------------- |
+| GET    | `/admin/automation`                    | `asyncHandler(listAutomationRules)`      | —                               |
+| POST   | `/admin/automation`                    | `asyncHandler(createAutomationRule)`     | —                               |
+| GET    | `/admin/automation/:ruleId`            | `asyncHandler(viewAutomationRule)`       | —                               |
+| POST   | `/admin/automation/:ruleId`            | `asyncHandler(updateAutomationRule)`     | —                               |
+| POST   | `/admin/automation/:ruleId/activate`   | `asyncHandler(activateAutomationRule)`   | —                               |
+| POST   | `/admin/automation/:ruleId/deactivate` | `asyncHandler(deactivateAutomationRule)` | —                               |
+| POST   | `/admin/automation/:ruleId/delete`     | `asyncHandler(deleteAutomationRule)`     | —                               |
+| GET    | `/admin/automation/:ruleId/edit`       | `asyncHandler(editAutomationRuleForm)`   | —                               |
+| POST   | `/admin/automation/:ruleId/trigger`    | `asyncHandler(triggerAutomationRule)`    | —                               |
+| GET    | `/admin/automation/create`             | `asyncHandler(createAutomationRuleForm)` | —                               |
+| GET    | `/business/automation`                 | `isOrganizationLoggedIn`                 | Rule CRUD                       |
+| POST   | `/business/automation`                 | `isOrganizationLoggedIn`                 | —                               |
+| GET    | `/business/automation/:ruleId`         | `isOrganizationLoggedIn`                 | —                               |
+| PUT    | `/business/automation/:ruleId`         | `isOrganizationLoggedIn`                 | —                               |
+| DELETE | `/business/automation/:ruleId`         | `isOrganizationLoggedIn`                 | —                               |
+| GET    | `/business/automation/:ruleId/logs`    | `isOrganizationLoggedIn`                 | —                               |
+| POST   | `/business/automation/:ruleId/trigger` | `isOrganizationLoggedIn`                 | Manual trigger & execution logs |
 
 <!-- GENERATED:ENDPOINTS:END -->

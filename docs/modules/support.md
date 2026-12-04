@@ -52,54 +52,6 @@ The Support feature manages customer service operations including support ticket
 | UC-SUP-040 | Get My Price Alerts    | Customer       | Retrieve the customer's own price alerts                                            |
 | UC-SUP-041 | Cancel Price Alert     | Customer       | Cancel an existing price alert                                                      |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                                                                           |
-| ---------- | ------ | -------------------------------------------------------------------------------------------------- |
-| UC-SUP-001 | GET    | `/business/support/agents`                                                                         |
-| UC-SUP-002 | GET    | `/business/support/agents/:id`                                                                     |
-| UC-SUP-003 | POST   | `/business/support/agents`                                                                         |
-| UC-SUP-004 | PUT    | `/business/support/agents/:id`                                                                     |
-| UC-SUP-005 | GET    | `/business/support/tickets`                                                                        |
-| UC-SUP-006 | GET    | `/business/support/tickets/:id`                                                                    |
-| UC-SUP-007 | PUT    | `/business/support/tickets/:id`                                                                    |
-| UC-SUP-008 | POST   | `/business/support/tickets/:id/assign`                                                             |
-| UC-SUP-009 | POST   | `/business/support/tickets/:id/resolve`                                                            |
-| UC-SUP-010 | POST   | `/business/support/tickets/:id/close`                                                              |
-| UC-SUP-011 | POST   | `/business/support/tickets/:id/escalate`                                                           |
-| UC-SUP-012 | POST   | `/business/support/tickets/:id/messages`                                                           |
-| UC-SUP-013 | GET    | `/business/support/faq/categories`                                                                 |
-| UC-SUP-014 | POST   | `/business/support/faq/categories`                                                                 |
-| UC-SUP-015 | PUT    | `/business/support/faq/categories/:id`                                                             |
-| UC-SUP-016 | DELETE | `/business/support/faq/categories/:id`                                                             |
-| UC-SUP-017 | GET    | `/business/support/faq/articles`                                                                   |
-| UC-SUP-018 | POST   | `/business/support/faq/articles`                                                                   |
-| UC-SUP-019 | PUT    | `/business/support/faq/articles/:id`                                                               |
-| UC-SUP-020 | POST   | `/business/support/faq/articles/:id/publish`                                                       |
-| UC-SUP-021 | POST   | `/business/support/faq/articles/:id/unpublish`                                                     |
-| UC-SUP-022 | DELETE | `/business/support/faq/articles/:id`                                                               |
-| UC-SUP-023 | GET    | `/business/support/alerts/stock`                                                                   |
-| UC-SUP-024 | GET    | `/business/support/alerts/price`                                                                   |
-| UC-SUP-025 | POST   | `/business/support/alerts/stock/notify`                                                            |
-| UC-SUP-026 | POST   | `/business/support/alerts/price/notify`                                                            |
-| UC-SUP-027 | GET    | `/support/faq/categories` or `/support/faq/categories/featured` or `/support/faq/categories/:slug` |
-| UC-SUP-028 | GET    | `/support/faq/articles/popular` or `/support/faq/articles/:slug`                                   |
-| UC-SUP-029 | GET    | `/support/faq/search`                                                                              |
-| UC-SUP-030 | POST   | `/support/faq/articles/:id/feedback`                                                               |
-| UC-SUP-031 | POST   | `/support/tickets`                                                                                 |
-| UC-SUP-032 | GET    | `/support/tickets/mine`                                                                            |
-| UC-SUP-033 | GET    | `/support/tickets/mine/:id`                                                                        |
-| UC-SUP-034 | POST   | `/support/tickets/mine/:id/messages`                                                               |
-| UC-SUP-035 | POST   | `/support/tickets/mine/:id/feedback`                                                               |
-| UC-SUP-036 | POST   | `/support/alerts/stock`                                                                            |
-| UC-SUP-037 | GET    | `/support/alerts/stock/mine`                                                                       |
-| UC-SUP-038 | DELETE | `/support/alerts/stock/mine/:id`                                                                   |
-| UC-SUP-039 | POST   | `/support/alerts/price`                                                                            |
-| UC-SUP-040 | GET    | `/support/alerts/price/mine`                                                                       |
-| UC-SUP-041 | DELETE | `/support/alerts/price/mine/:id`                                                                   |
-
----
-
 ## Events Emitted
 
 | Event                   | Trigger               | Payload                      |
@@ -128,53 +80,61 @@ The Support feature manages customer service operations including support ticket
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                              | Controller                               | Description |
-| ------ | ------------------------------------- | ---------------------------------------- | ----------- |
-| GET    | `/support/agents`                     | `asyncHandler(getAgents)`                | —           |
-| POST   | `/support/agents`                     | `asyncHandler(createAgent)`              | —           |
-| GET    | `/support/agents/:id`                 | `asyncHandler(getAgent)`                 | —           |
-| PUT    | `/support/agents/:id`                 | `asyncHandler(updateAgent)`              | —           |
-| GET    | `/support/alerts/price`               | `asyncHandler(getPriceAlerts)`           | —           |
-| POST   | `/support/alerts/price`               | `isCustomerLoggedIn`                     | —           |
-| GET    | `/support/alerts/price/mine`          | `isCustomerLoggedIn`                     | —           |
-| DELETE | `/support/alerts/price/mine/:id`      | `isCustomerLoggedIn`                     | —           |
-| POST   | `/support/alerts/price/notify`        | `asyncHandler(notifyPriceAlerts)`        | —           |
-| GET    | `/support/alerts/stock`               | `asyncHandler(getStockAlerts)`           | —           |
-| POST   | `/support/alerts/stock`               | `isCustomerLoggedIn`                     | —           |
-| GET    | `/support/alerts/stock/mine`          | `isCustomerLoggedIn`                     | —           |
-| DELETE | `/support/alerts/stock/mine/:id`      | `isCustomerLoggedIn`                     | —           |
-| POST   | `/support/alerts/stock/notify`        | `asyncHandler(notifyStockAlerts)`        | —           |
-| GET    | `/support/faq/articles`               | `asyncHandler(getFaqArticles)`           | —           |
-| POST   | `/support/faq/articles`               | `asyncHandler(createFaqArticle)`         | —           |
-| GET    | `/support/faq/articles/:id`           | `asyncHandler(getFaqArticle)`            | —           |
-| PUT    | `/support/faq/articles/:id`           | `asyncHandler(updateFaqArticle)`         | —           |
-| DELETE | `/support/faq/articles/:id`           | `asyncHandler(deleteFaqArticle)`         | —           |
-| POST   | `/support/faq/articles/:id/feedback`  | `asyncHandler(submitFaqFeedback)`        | —           |
-| POST   | `/support/faq/articles/:id/publish`   | `asyncHandler(publishFaqArticle)`        | —           |
-| POST   | `/support/faq/articles/:id/unpublish` | `asyncHandler(unpublishFaqArticle)`      | —           |
-| GET    | `/support/faq/articles/:slug`         | `asyncHandler(getFaqArticleBySlug)`      | —           |
-| GET    | `/support/faq/articles/popular`       | `asyncHandler(getPopularFaqArticles)`    | —           |
-| GET    | `/support/faq/categories`             | `asyncHandler(getFaqCategories)`         | —           |
-| POST   | `/support/faq/categories`             | `asyncHandler(createFaqCategory)`        | —           |
-| GET    | `/support/faq/categories`             | `asyncHandler(getFaqCategories)`         | —           |
-| GET    | `/support/faq/categories/:id`         | `asyncHandler(getFaqCategory)`           | —           |
-| PUT    | `/support/faq/categories/:id`         | `asyncHandler(updateFaqCategory)`        | —           |
-| DELETE | `/support/faq/categories/:id`         | `asyncHandler(deleteFaqCategory)`        | —           |
-| GET    | `/support/faq/categories/:slug`       | `asyncHandler(getFaqCategoryBySlug)`     | —           |
-| GET    | `/support/faq/categories/featured`    | `asyncHandler(getFeaturedFaqCategories)` | —           |
-| GET    | `/support/faq/search`                 | `asyncHandler(searchFaq)`                | —           |
-| GET    | `/support/tickets`                    | `asyncHandler(getTickets)`               | —           |
-| POST   | `/support/tickets`                    | `isCustomerLoggedIn`                     | —           |
-| GET    | `/support/tickets/:id`                | `asyncHandler(getTicket)`                | —           |
-| PUT    | `/support/tickets/:id`                | `asyncHandler(updateTicket)`             | —           |
-| POST   | `/support/tickets/:id/assign`         | `asyncHandler(assignTicket)`             | —           |
-| POST   | `/support/tickets/:id/close`          | `asyncHandler(closeTicket)`              | —           |
-| POST   | `/support/tickets/:id/escalate`       | `asyncHandler(escalateTicket)`           | —           |
-| POST   | `/support/tickets/:id/messages`       | `asyncHandler(addAgentMessage)`          | —           |
-| POST   | `/support/tickets/:id/resolve`        | `asyncHandler(resolveTicket)`            | —           |
-| GET    | `/support/tickets/mine`               | `isCustomerLoggedIn`                     | —           |
-| GET    | `/support/tickets/mine/:id`           | `isCustomerLoggedIn`                     | —           |
-| POST   | `/support/tickets/mine/:id/feedback`  | `isCustomerLoggedIn`                     | —           |
-| POST   | `/support/tickets/mine/:id/messages`  | `isCustomerLoggedIn`                     | —           |
+| Method | Endpoint                                       | Controller                               | Description |
+| ------ | ---------------------------------------------- | ---------------------------------------- | ----------- |
+| GET    | `/admin/support`                               | `asyncHandler(supportDashboard)`         | —           |
+| GET    | `/admin/support/faqs`                          | `asyncHandler(listFaqs)`                 | —           |
+| POST   | `/admin/support/faqs`                          | `asyncHandler(createFaq)`                | —           |
+| PUT    | `/admin/support/faqs/:faqId`                   | `asyncHandler(updateFaq)`                | —           |
+| DELETE | `/admin/support/faqs/:faqId`                   | `asyncHandler(deleteFaq)`                | —           |
+| GET    | `/admin/support/tickets`                       | `asyncHandler(listSupportTickets)`       | —           |
+| GET    | `/admin/support/tickets/:ticketId`             | `asyncHandler(viewSupportTicket)`        | —           |
+| POST   | `/admin/support/tickets/:ticketId/status`      | `asyncHandler(updateTicketStatus)`       | —           |
+| GET    | `/business/support/agents`                     | `asyncHandler(getAgents)`                | —           |
+| POST   | `/business/support/agents`                     | `asyncHandler(createAgent)`              | —           |
+| GET    | `/business/support/agents/:id`                 | `asyncHandler(getAgent)`                 | —           |
+| PUT    | `/business/support/agents/:id`                 | `asyncHandler(updateAgent)`              | —           |
+| GET    | `/business/support/alerts/price`               | `asyncHandler(getPriceAlerts)`           | —           |
+| POST   | `/business/support/alerts/price/notify`        | `asyncHandler(notifyPriceAlerts)`        | —           |
+| GET    | `/business/support/alerts/stock`               | `asyncHandler(getStockAlerts)`           | —           |
+| POST   | `/business/support/alerts/stock/notify`        | `asyncHandler(notifyStockAlerts)`        | —           |
+| GET    | `/business/support/faq/articles`               | `asyncHandler(getFaqArticles)`           | —           |
+| POST   | `/business/support/faq/articles`               | `asyncHandler(createFaqArticle)`         | —           |
+| GET    | `/business/support/faq/articles/:id`           | `asyncHandler(getFaqArticle)`            | —           |
+| PUT    | `/business/support/faq/articles/:id`           | `asyncHandler(updateFaqArticle)`         | —           |
+| DELETE | `/business/support/faq/articles/:id`           | `asyncHandler(deleteFaqArticle)`         | —           |
+| POST   | `/business/support/faq/articles/:id/publish`   | `asyncHandler(publishFaqArticle)`        | —           |
+| POST   | `/business/support/faq/articles/:id/unpublish` | `asyncHandler(unpublishFaqArticle)`      | —           |
+| GET    | `/business/support/faq/categories`             | `asyncHandler(getFaqCategories)`         | —           |
+| POST   | `/business/support/faq/categories`             | `asyncHandler(createFaqCategory)`        | —           |
+| GET    | `/business/support/faq/categories/:id`         | `asyncHandler(getFaqCategory)`           | —           |
+| PUT    | `/business/support/faq/categories/:id`         | `asyncHandler(updateFaqCategory)`        | —           |
+| DELETE | `/business/support/faq/categories/:id`         | `asyncHandler(deleteFaqCategory)`        | —           |
+| GET    | `/business/support/tickets`                    | `asyncHandler(getTickets)`               | —           |
+| GET    | `/business/support/tickets/:id`                | `asyncHandler(getTicket)`                | —           |
+| PUT    | `/business/support/tickets/:id`                | `asyncHandler(updateTicket)`             | —           |
+| POST   | `/business/support/tickets/:id/assign`         | `asyncHandler(assignTicket)`             | —           |
+| POST   | `/business/support/tickets/:id/close`          | `asyncHandler(closeTicket)`              | —           |
+| POST   | `/business/support/tickets/:id/escalate`       | `asyncHandler(escalateTicket)`           | —           |
+| POST   | `/business/support/tickets/:id/messages`       | `asyncHandler(addAgentMessage)`          | —           |
+| POST   | `/business/support/tickets/:id/resolve`        | `asyncHandler(resolveTicket)`            | —           |
+| POST   | `/customer/support/alerts/price`               | `isCustomerLoggedIn`                     | —           |
+| GET    | `/customer/support/alerts/price/mine`          | `isCustomerLoggedIn`                     | —           |
+| DELETE | `/customer/support/alerts/price/mine/:id`      | `isCustomerLoggedIn`                     | —           |
+| POST   | `/customer/support/alerts/stock`               | `isCustomerLoggedIn`                     | —           |
+| GET    | `/customer/support/alerts/stock/mine`          | `isCustomerLoggedIn`                     | —           |
+| DELETE | `/customer/support/alerts/stock/mine/:id`      | `isCustomerLoggedIn`                     | —           |
+| POST   | `/customer/support/faq/articles/:id/feedback`  | `asyncHandler(submitFaqFeedback)`        | —           |
+| GET    | `/customer/support/faq/articles/:slug`         | `asyncHandler(getFaqArticleBySlug)`      | —           |
+| GET    | `/customer/support/faq/articles/popular`       | `asyncHandler(getPopularFaqArticles)`    | —           |
+| GET    | `/customer/support/faq/categories`             | `asyncHandler(getFaqCategories)`         | —           |
+| GET    | `/customer/support/faq/categories/:slug`       | `asyncHandler(getFaqCategoryBySlug)`     | —           |
+| GET    | `/customer/support/faq/categories/featured`    | `asyncHandler(getFeaturedFaqCategories)` | —           |
+| GET    | `/customer/support/faq/search`                 | `asyncHandler(searchFaq)`                | —           |
+| POST   | `/customer/support/tickets`                    | `isCustomerLoggedIn`                     | —           |
+| GET    | `/customer/support/tickets/mine`               | `isCustomerLoggedIn`                     | —           |
+| GET    | `/customer/support/tickets/mine/:id`           | `isCustomerLoggedIn`                     | —           |
+| POST   | `/customer/support/tickets/mine/:id/feedback`  | `isCustomerLoggedIn`                     | —           |
+| POST   | `/customer/support/tickets/mine/:id/messages`  | `isCustomerLoggedIn`                     | —           |
 
 <!-- GENERATED:ENDPOINTS:END -->

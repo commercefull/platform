@@ -835,23 +835,31 @@ These events are also useful for the built-in engine (for example, tuning `minSu
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                 | Controller                                 | Description |
-| ------ | -------------------------------------------------------- | ------------------------------------------ | ----------- |
-| GET    | `/recommendation/exclusions`                             | `asyncHandler(listExclusions)`             | —           |
-| POST   | `/recommendation/exclusions`                             | `asyncHandler(createExclusion)`            | —           |
-| DELETE | `/recommendation/exclusions/:exclusionId`                | `asyncHandler(deleteExclusion)`            | —           |
-| GET    | `/recommendation/popular`                                | `asyncHandler(getPopular)`                 | —           |
-| POST   | `/recommendation/products`                               | `asyncHandler(postProductRecommendations)` | —           |
-| GET    | `/recommendation/products/:productId`                    | `asyncHandler(getProductRecommendations)`  | —           |
-| GET    | `/recommendation/products/:productId/preview`            | `asyncHandler(previewPlacement)`           | —           |
-| GET    | `/recommendation/products/:productId/suggestions`        | `asyncHandler(listSuggestions)`            | —           |
-| POST   | `/recommendation/products/:productId/suggestions/accept` | `asyncHandler(acceptSuggestion)`           | —           |
-| POST   | `/recommendation/products/:productId/suggestions/hide`   | `asyncHandler(hideSuggestion)`             | —           |
-| POST   | `/recommendation/rebuild`                                | `asyncHandler(rebuild)`                    | —           |
-| GET    | `/recommendation/rules`                                  | `asyncHandler(listRules)`                  | —           |
-| POST   | `/recommendation/rules`                                  | `asyncHandler(createRule)`                 | —           |
-| PUT    | `/recommendation/rules/:ruleId`                          | `asyncHandler(updateRule)`                 | —           |
-| DELETE | `/recommendation/rules/:ruleId`                          | `asyncHandler(deleteRule)`                 | —           |
-| GET    | `/recommendation/stats`                                  | `asyncHandler(getStats)`                   | —           |
+| Method | Endpoint                                                                            | Controller                                    | Description                                                       |
+| ------ | ----------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- |
+| GET    | `/admin/products/:productId/recommendations/suggestions`                            | `asyncHandler(productSuggestionsPartial)`     | Product Recommendations — suggestions panel on the product editor |
+| POST   | `/admin/products/:productId/recommendations/suggestions/:candidateProductId/accept` | `asyncHandler(acceptProductSuggestion)`       | —                                                                 |
+| POST   | `/admin/products/:productId/recommendations/suggestions/:candidateProductId/hide`   | `asyncHandler(hideProductSuggestion)`         | —                                                                 |
+| GET    | `/admin/recommendations`                                                            | `asyncHandler(recommendationsDashboard)`      | Recommendations — org-scoped rules, exclusions and stats          |
+| POST   | `/admin/recommendations/exclusions`                                                 | `asyncHandler(createRecommendationExclusion)` | —                                                                 |
+| POST   | `/admin/recommendations/exclusions/:exclusionId/delete`                             | `asyncHandler(deleteRecommendationExclusion)` | —                                                                 |
+| POST   | `/admin/recommendations/rules`                                                      | `asyncHandler(createRecommendationRule)`      | —                                                                 |
+| POST   | `/admin/recommendations/rules/:ruleId/delete`                                       | `asyncHandler(deleteRecommendationRule)`      | —                                                                 |
+| GET    | `/business/recommendation/exclusions`                                               | `asyncHandler(listExclusions)`                | —                                                                 |
+| POST   | `/business/recommendation/exclusions`                                               | `asyncHandler(createExclusion)`               | —                                                                 |
+| DELETE | `/business/recommendation/exclusions/:exclusionId`                                  | `asyncHandler(deleteExclusion)`               | —                                                                 |
+| GET    | `/business/recommendation/products/:productId/preview`                              | `asyncHandler(previewPlacement)`              | —                                                                 |
+| GET    | `/business/recommendation/products/:productId/suggestions`                          | `asyncHandler(listSuggestions)`               | —                                                                 |
+| POST   | `/business/recommendation/products/:productId/suggestions/accept`                   | `asyncHandler(acceptSuggestion)`              | —                                                                 |
+| POST   | `/business/recommendation/products/:productId/suggestions/hide`                     | `asyncHandler(hideSuggestion)`                | —                                                                 |
+| POST   | `/business/recommendation/rebuild`                                                  | `asyncHandler(rebuild)`                       | —                                                                 |
+| GET    | `/business/recommendation/rules`                                                    | `asyncHandler(listRules)`                     | —                                                                 |
+| POST   | `/business/recommendation/rules`                                                    | `asyncHandler(createRule)`                    | —                                                                 |
+| PUT    | `/business/recommendation/rules/:ruleId`                                            | `asyncHandler(updateRule)`                    | —                                                                 |
+| DELETE | `/business/recommendation/rules/:ruleId`                                            | `asyncHandler(deleteRule)`                    | —                                                                 |
+| GET    | `/business/recommendation/stats`                                                    | `asyncHandler(getStats)`                      | —                                                                 |
+| GET    | `/customer/recommendation/popular`                                                  | `asyncHandler(getPopular)`                    | —                                                                 |
+| POST   | `/customer/recommendation/products`                                                 | `asyncHandler(postProductRecommendations)`    | —                                                                 |
+| GET    | `/customer/recommendation/products/:productId`                                      | `asyncHandler(getProductRecommendations)`     | —                                                                 |
 
 <!-- GENERATED:ENDPOINTS:END -->

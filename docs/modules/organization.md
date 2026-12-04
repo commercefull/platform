@@ -21,23 +21,6 @@ The Organization module manages organization accounts. It handles organization p
 | UC-ORG-009 | Add Organization Payment Info | Admin              | Add a payment method (bank transfer, PayPal, Stripe)                 |
 | UC-ORG-010 | Get Organization Stores       | Admin/Organization | List all stores belonging to an organization                         |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                               |
-| ---------- | ------ | ------------------------------------------------------ |
-| UC-ORG-001 | GET    | `/business/organizations`                              |
-| UC-ORG-002 | POST   | `/business/organizations`                              |
-| UC-ORG-003 | GET    | `/business/organizations/:id`                          |
-| UC-ORG-004 | PUT    | `/business/organizations/:id`                          |
-| UC-ORG-005 | DELETE | `/business/organizations/:id`                          |
-| UC-ORG-006 | GET    | `/business/organizations/:organizationId/addresses`    |
-| UC-ORG-007 | POST   | `/business/organizations/:organizationId/addresses`    |
-| UC-ORG-008 | GET    | `/business/organizations/:organizationId/payment-info` |
-| UC-ORG-009 | POST   | `/business/organizations/:organizationId/payment-info` |
-| UC-ORG-010 | GET    | `/business/organizations/:id/stores`                   |
-
----
-
 ## Events Emitted
 
 | Event                     | Trigger                 | Payload                             |
@@ -67,19 +50,36 @@ The Organization module manages organization accounts. It handles organization p
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                     | Controller                                    | Description |
-| ------ | ------------------------------------------------------------ | --------------------------------------------- | ----------- |
-| GET    | `/organizations`                                             | `asyncHandler(getOrganizations)`              | —           |
-| POST   | `/organizations`                                             | `asyncHandler(createOrganization)`            | —           |
-| GET    | `/organizations/:id`                                         | `asyncHandler(getOrganizationById)`           | —           |
-| PUT    | `/organizations/:id`                                         | `asyncHandler(updateOrganization)`            | —           |
-| DELETE | `/organizations/:id`                                         | `asyncHandler(deleteOrganization)`            | —           |
-| GET    | `/organizations/:id/stores`                                  | `asyncHandler(getOrganizationStores)`         | —           |
-| GET    | `/organizations/:organizationId/addresses`                   | `asyncHandler(getOrganizationAddresses)`      | —           |
-| POST   | `/organizations/:organizationId/addresses`                   | `asyncHandler(addOrganizationAddress)`        | —           |
-| PUT    | `/organizations/:organizationId/addresses/:addressId`        | `asyncHandler(updateOrganizationAddress)`     | —           |
-| GET    | `/organizations/:organizationId/payment-info`                | `asyncHandler(getOrganizationPaymentInfo)`    | —           |
-| POST   | `/organizations/:organizationId/payment-info`                | `asyncHandler(addOrganizationPaymentInfo)`    | —           |
-| PUT    | `/organizations/:organizationId/payment-info/:paymentInfoId` | `asyncHandler(updateOrganizationPaymentInfo)` | —           |
+| Method | Endpoint                                                              | Controller                                    | Description |
+| ------ | --------------------------------------------------------------------- | --------------------------------------------- | ----------- |
+| GET    | `/admin/operations/organizations`                                     | `asyncHandler(listOrganizations)`             | —           |
+| POST   | `/admin/operations/organizations`                                     | `asyncHandler(createOrganization)`            | —           |
+| GET    | `/admin/operations/organizations/:organizationId`                     | `asyncHandler(viewOrganization)`              | —           |
+| POST   | `/admin/operations/organizations/:organizationId`                     | `asyncHandler(updateOrganization)`            | —           |
+| PUT    | `/admin/operations/organizations/:organizationId`                     | `asyncHandler(updateOrganization)`            | —           |
+| DELETE | `/admin/operations/organizations/:organizationId`                     | `asyncHandler(deleteOrganization)`            | —           |
+| POST   | `/admin/operations/organizations/:organizationId/approve`             | `asyncHandler(approveOrganization)`           | —           |
+| GET    | `/admin/operations/organizations/:organizationId/edit`                | `asyncHandler(editOrganizationForm)`          | —           |
+| POST   | `/admin/operations/organizations/:organizationId/suspend`             | `asyncHandler(suspendOrganization)`           | —           |
+| GET    | `/admin/operations/organizations/create`                              | `asyncHandler(createOrganizationForm)`        | —           |
+| GET    | `/admin/organizations`                                                | `asyncHandler(listOrganizations)`             | —           |
+| POST   | `/admin/organizations`                                                | `asyncHandler(createOrganization)`            | —           |
+| GET    | `/admin/organizations/:organizationId`                                | `asyncHandler(viewOrganization)`              | —           |
+| POST   | `/admin/organizations/:organizationId`                                | `asyncHandler(updateOrganization)`            | —           |
+| DELETE | `/admin/organizations/:organizationId`                                | `asyncHandler(deleteOrganization)`            | —           |
+| GET    | `/admin/organizations/:organizationId/edit`                           | `asyncHandler(editOrganizationForm)`          | —           |
+| GET    | `/admin/organizations/create`                                         | `asyncHandler(createOrganizationForm)`        | —           |
+| GET    | `/business/organizations`                                             | `asyncHandler(getOrganizations)`              | —           |
+| POST   | `/business/organizations`                                             | `asyncHandler(createOrganization)`            | —           |
+| GET    | `/business/organizations/:id`                                         | `asyncHandler(getOrganizationById)`           | —           |
+| PUT    | `/business/organizations/:id`                                         | `asyncHandler(updateOrganization)`            | —           |
+| DELETE | `/business/organizations/:id`                                         | `asyncHandler(deleteOrganization)`            | —           |
+| GET    | `/business/organizations/:id/stores`                                  | `asyncHandler(getOrganizationStores)`         | —           |
+| GET    | `/business/organizations/:organizationId/addresses`                   | `asyncHandler(getOrganizationAddresses)`      | —           |
+| POST   | `/business/organizations/:organizationId/addresses`                   | `asyncHandler(addOrganizationAddress)`        | —           |
+| PUT    | `/business/organizations/:organizationId/addresses/:addressId`        | `asyncHandler(updateOrganizationAddress)`     | —           |
+| GET    | `/business/organizations/:organizationId/payment-info`                | `asyncHandler(getOrganizationPaymentInfo)`    | —           |
+| POST   | `/business/organizations/:organizationId/payment-info`                | `asyncHandler(addOrganizationPaymentInfo)`    | —           |
+| PUT    | `/business/organizations/:organizationId/payment-info/:paymentInfoId` | `asyncHandler(updateOrganizationPaymentInfo)` | —           |
 
 <!-- GENERATED:ENDPOINTS:END -->

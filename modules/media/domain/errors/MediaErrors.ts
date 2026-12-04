@@ -59,3 +59,39 @@ export class InvalidImageUrlError extends AppError {
     super(`Invalid image URL: ${url}`, 400, { code: 'media.invalid_url' });
   }
 }
+
+export class DamIntegrationNotConfiguredError extends AppError {
+  constructor() {
+    super('DAM integration is not configured', 503, { code: 'media.dam_not_configured' });
+  }
+}
+
+export class DamIntegrationError extends AppError {
+  constructor(reason: string) {
+    super(`DAM integration request failed: ${reason}`, 502, { code: 'media.dam_request_failed' });
+  }
+}
+
+export class InvalidDamAssetError extends AppError {
+  constructor(reason: string) {
+    super(`Invalid DAM asset: ${reason}`, 400, { code: 'media.invalid_dam_asset' });
+  }
+}
+
+export class DamAssetChecksumMismatchError extends AppError {
+  constructor(assetId: string) {
+    super(`DAM asset checksum verification failed: ${assetId}`, 502, { code: 'media.dam_checksum_mismatch' });
+  }
+}
+
+export class DamAssetNotPublishedError extends AppError {
+  constructor(assetId: string) {
+    super(`DAM asset is not published for storefront delivery: ${assetId}`, 409, { code: 'media.dam_asset_not_published' });
+  }
+}
+
+export class DamAssetNotFoundError extends AppError {
+  constructor(assetId: string) {
+    super(`DAM asset not found or not published: ${assetId}`, 404, { code: 'media.dam_asset_not_found' });
+  }
+}

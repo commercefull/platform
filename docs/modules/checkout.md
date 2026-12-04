@@ -25,25 +25,6 @@ Checkout sessions carry the resolved commerce context: `marketId`/`marketCode`, 
 | UC-CHK-011 | Abandon Checkout     | Customer/Guest | Mark a checkout as abandoned, unlock the basket, and trigger recovery flow                                |
 | UC-CHK-012 | Set Guest Email      | Guest          | Store an email address for guest checkout order communication                                             |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                 |
-| ---------- | ------ | ---------------------------------------- |
-| UC-CHK-001 | GET    | `/checkout/payment-methods`              |
-| UC-CHK-002 | POST   | `/checkout`                              |
-| UC-CHK-003 | GET    | `/checkout/:checkoutId`                  |
-| UC-CHK-004 | PUT    | `/checkout/:checkoutId/shipping-address` |
-| UC-CHK-005 | GET    | `/checkout/:checkoutId/shipping-methods` |
-| UC-CHK-006 | PUT    | `/checkout/:checkoutId/shipping-method`  |
-| UC-CHK-007 | PUT    | `/checkout/:checkoutId/payment-method`   |
-| UC-CHK-008 | POST   | `/checkout/:checkoutId/coupon`           |
-| UC-CHK-009 | DELETE | `/checkout/:checkoutId/coupon`           |
-| UC-CHK-010 | POST   | `/checkout/:checkoutId/complete`         |
-| UC-CHK-011 | POST   | `/checkout/:checkoutId/abandon`          |
-| UC-CHK-012 | PUT    | `/checkout/:checkoutId/guest-email`      |
-
----
-
 ## Checkout Flow Diagram
 
 ```
@@ -94,53 +75,36 @@ Checkout sessions carry the resolved commerce context: `marketId`/`marketCode`, 
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method                                           | Endpoint                                       | Controller                              | Description                                                        |
-| ------------------------------------------------ | ---------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
-| POST                                             | `/checkout`                                    | `asyncHandler(initiateCheckout)`        | Initiate checkout session                                          |
-| POST /checkout                                   |
-| GET                                              | `/checkout/:checkoutId`                        | `asyncHandler(getCheckout)`             | Get checkout session                                               |
-| GET /checkout/:checkoutId                        |
-| POST                                             | `/checkout/:checkoutId/abandon`                | `asyncHandler(abandonCheckout)`         | Abandon checkout                                                   |
-| POST /checkout/:checkoutId/abandon               |
-| PUT                                              | `/checkout/:checkoutId/billing-address`        | `asyncHandler(setBillingAddress)`       | Set billing address                                                |
-| PUT /checkout/:checkoutId/billing-address        |
-| POST                                             | `/checkout/:checkoutId/complete`               | `asyncHandler(completeCheckout)`        | Complete checkout and create order                                 |
-| POST /checkout/:checkoutId/complete              |
-| POST                                             | `/checkout/:checkoutId/coupon`                 | `asyncHandler(applyCoupon)`             | Apply coupon code                                                  |
-| POST /checkout/:checkoutId/coupon                |
-| DELETE                                           | `/checkout/:checkoutId/coupon`                 | `asyncHandler(removeCoupon)`            | Remove coupon code                                                 |
-| DELETE /checkout/:checkoutId/coupon              |
-| PUT                                              | `/checkout/:checkoutId/fulfillment-method`     | `asyncHandler(setFulfillmentMethod)`    | Set fulfillment method (shipping, pickup, local_delivery, digital) |
-| PUT /checkout/:checkoutId/fulfillment-method     |
-| GET                                              | `/checkout/:checkoutId/fulfillment-options`    | `asyncHandler(getFulfillmentOptions)`   | Get all fulfillment options (unified)                              |
-| GET /checkout/:checkoutId/fulfillment-options    |
-| GET                                              | `/checkout/:checkoutId/local-delivery-options` | `asyncHandler(getLocalDeliveryOptions)` | Get local delivery options                                         |
-| GET /checkout/:checkoutId/local-delivery-options |
-| POST                                             | `/checkout/:checkoutId/loyalty-reward`         | `asyncHandler(applyLoyaltyReward)`      | Apply loyalty reward                                               |
-| POST /checkout/:checkoutId/loyalty-reward        |
-| DELETE                                           | `/checkout/:checkoutId/loyalty-reward`         | `asyncHandler(removeLoyaltyReward)`     | Remove loyalty reward                                              |
-| DELETE /checkout/:checkoutId/loyalty-reward      |
-| POST                                             | `/checkout/:checkoutId/payment-intent`         | `asyncHandler(createPaymentIntent)`     | Create payment intent and draft order                              |
-| POST /checkout/:checkoutId/payment-intent        |
-| PUT                                              | `/checkout/:checkoutId/payment-method`         | `asyncHandler(setPaymentMethod)`        | Set payment method                                                 |
-| PUT /checkout/:checkoutId/payment-method         |
-| PUT                                              | `/checkout/:checkoutId/pickup-location`        | `asyncHandler(setPickupLocation)`       | Set pickup location (BOPIS)                                        |
-| PUT /checkout/:checkoutId/pickup-location        |
-| GET                                              | `/checkout/:checkoutId/pickup-slots`           | `asyncHandler(getPickupSlots)`          | Get available pickup time slots                                    |
-| GET /checkout/:checkoutId/pickup-slots           |
-| PUT                                              | `/checkout/:checkoutId/shipping-address`       | `asyncHandler(setShippingAddress)`      | Set shipping address                                               |
-| PUT /checkout/:checkoutId/shipping-address       |
-| PUT                                              | `/checkout/:checkoutId/shipping-method`        | `asyncHandler(setShippingMethod)`       | Set shipping method                                                |
-| PUT /checkout/:checkoutId/shipping-method        |
-| GET                                              | `/checkout/:checkoutId/shipping-methods`       | `asyncHandler(getShippingMethods)`      | Get available shipping methods                                     |
-| GET /checkout/:checkoutId/shipping-methods       |
-| GET                                              | `/checkout/:checkoutId/summary`                | `asyncHandler(getCheckoutSummary)`      | Get checkout summary                                               |
-| GET /checkout/:checkoutId/summary                |
-| PUT                                              | `/checkout/:checkoutId/vat-number`             | `asyncHandler(setVatNumber)`            | Set customer VAT ID (B2B reverse charge)                           |
-| PUT /checkout/:checkoutId/vat-number             |
-| GET                                              | `/checkout/payment-methods`                    | `asyncHandler(getPaymentMethods)`       | Get available payment methods (no checkout required)               |
-| GET /checkout/payment-methods                    |
-| GET                                              | `/checkout/pickup-locations`                   | `asyncHandler(getPickupLocations)`      | Get available pickup locations                                     |
-| GET /checkout/pickup-locations                   |
+| Method | Endpoint                                                | Controller                                 | Description                                                                                                     |
+| ------ | ------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| GET    | `/admin/settings/checkout`                              | `asyncHandler(checkoutSettings)`           | —                                                                                                               |
+| POST   | `/admin/settings/checkout`                              | `asyncHandler(updateCheckoutSettings)`     | —                                                                                                               |
+| GET    | `/admin/settings/checkout/payment-methods`              | `asyncHandler(listPaymentMethodsCheckout)` | —                                                                                                               |
+| POST   | `/admin/settings/checkout/payment-methods/order`        | `asyncHandler(updatePaymentMethodOrder)`   | —                                                                                                               |
+| GET    | `/admin/settings/checkout/shipping-options`             | `asyncHandler(listShippingOptions)`        | —                                                                                                               |
+| POST   | `/admin/settings/checkout/shipping-options/order`       | `asyncHandler(updateShippingOptionOrder)`  | —                                                                                                               |
+| POST   | `/customer/checkout`                                    | `asyncHandler(initiateCheckout)`           | Initiate checkout session POST /checkout                                                                        |
+| GET    | `/customer/checkout/:checkoutId`                        | `asyncHandler(getCheckout)`                | Get checkout session GET /checkout/:checkoutId                                                                  |
+| POST   | `/customer/checkout/:checkoutId/abandon`                | `asyncHandler(abandonCheckout)`            | Abandon checkout POST /checkout/:checkoutId/abandon                                                             |
+| PUT    | `/customer/checkout/:checkoutId/billing-address`        | `asyncHandler(setBillingAddress)`          | Set billing address PUT /checkout/:checkoutId/billing-address                                                   |
+| POST   | `/customer/checkout/:checkoutId/complete`               | `asyncHandler(completeCheckout)`           | Complete checkout and create order POST /checkout/:checkoutId/complete                                          |
+| POST   | `/customer/checkout/:checkoutId/coupon`                 | `asyncHandler(applyCoupon)`                | Apply coupon code POST /checkout/:checkoutId/coupon                                                             |
+| DELETE | `/customer/checkout/:checkoutId/coupon`                 | `asyncHandler(removeCoupon)`               | Remove coupon code DELETE /checkout/:checkoutId/coupon                                                          |
+| PUT    | `/customer/checkout/:checkoutId/fulfillment-method`     | `asyncHandler(setFulfillmentMethod)`       | Set fulfillment method (shipping, pickup, local_delivery, digital) PUT /checkout/:checkoutId/fulfillment-method |
+| GET    | `/customer/checkout/:checkoutId/fulfillment-options`    | `asyncHandler(getFulfillmentOptions)`      | Get all fulfillment options (unified) GET /checkout/:checkoutId/fulfillment-options                             |
+| GET    | `/customer/checkout/:checkoutId/local-delivery-options` | `asyncHandler(getLocalDeliveryOptions)`    | Get local delivery options GET /checkout/:checkoutId/local-delivery-options                                     |
+| POST   | `/customer/checkout/:checkoutId/loyalty-reward`         | `asyncHandler(applyLoyaltyReward)`         | Apply loyalty reward POST /checkout/:checkoutId/loyalty-reward                                                  |
+| DELETE | `/customer/checkout/:checkoutId/loyalty-reward`         | `asyncHandler(removeLoyaltyReward)`        | Remove loyalty reward DELETE /checkout/:checkoutId/loyalty-reward                                               |
+| POST   | `/customer/checkout/:checkoutId/payment-intent`         | `asyncHandler(createPaymentIntent)`        | Create payment intent and draft order POST /checkout/:checkoutId/payment-intent                                 |
+| PUT    | `/customer/checkout/:checkoutId/payment-method`         | `asyncHandler(setPaymentMethod)`           | Set payment method PUT /checkout/:checkoutId/payment-method                                                     |
+| PUT    | `/customer/checkout/:checkoutId/pickup-location`        | `asyncHandler(setPickupLocation)`          | Set pickup location (BOPIS) PUT /checkout/:checkoutId/pickup-location                                           |
+| GET    | `/customer/checkout/:checkoutId/pickup-slots`           | `asyncHandler(getPickupSlots)`             | Get available pickup time slots GET /checkout/:checkoutId/pickup-slots                                          |
+| PUT    | `/customer/checkout/:checkoutId/shipping-address`       | `asyncHandler(setShippingAddress)`         | Set shipping address PUT /checkout/:checkoutId/shipping-address                                                 |
+| PUT    | `/customer/checkout/:checkoutId/shipping-method`        | `asyncHandler(setShippingMethod)`          | Set shipping method PUT /checkout/:checkoutId/shipping-method                                                   |
+| GET    | `/customer/checkout/:checkoutId/shipping-methods`       | `asyncHandler(getShippingMethods)`         | Get available shipping methods GET /checkout/:checkoutId/shipping-methods                                       |
+| GET    | `/customer/checkout/:checkoutId/summary`                | `asyncHandler(getCheckoutSummary)`         | Get checkout summary GET /checkout/:checkoutId/summary                                                          |
+| PUT    | `/customer/checkout/:checkoutId/vat-number`             | `asyncHandler(setVatNumber)`               | Set customer VAT ID (B2B reverse charge) PUT /checkout/:checkoutId/vat-number                                   |
+| GET    | `/customer/checkout/payment-methods`                    | `asyncHandler(getPaymentMethods)`          | Get available payment methods (no checkout required) GET /checkout/payment-methods                              |
+| GET    | `/customer/checkout/pickup-locations`                   | `asyncHandler(getPickupLocations)`         | Get available pickup locations GET /checkout/pickup-locations                                                   |
 
 <!-- GENERATED:ENDPOINTS:END -->

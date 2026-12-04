@@ -27,29 +27,6 @@ The Supplier feature manages supplier/vendor relationships for inventory sourcin
 | UC-SUP-015 | Receive Purchase Order       | Merchant/Admin | Record received inventory from a purchase order, updating stock levels     |
 | UC-SUP-016 | Cancel Purchase Order        | Merchant/Admin | Cancel a purchase order with a reason                                      |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                              |
-| ---------- | ------ | ----------------------------------------------------- |
-| UC-SUP-001 | GET    | `/business/suppliers`                                 |
-| UC-SUP-002 | GET    | `/business/suppliers/:id`                             |
-| UC-SUP-003 | POST   | `/business/suppliers`                                 |
-| UC-SUP-004 | PUT    | `/business/suppliers/:id`                             |
-| UC-SUP-005 | DELETE | `/business/suppliers/:id`                             |
-| UC-SUP-006 | GET    | `/business/suppliers/:supplierId/products`            |
-| UC-SUP-007 | POST   | `/business/suppliers/:supplierId/products`            |
-| UC-SUP-008 | PUT    | `/business/suppliers/:supplierId/products/:productId` |
-| UC-SUP-009 | DELETE | `/business/suppliers/:supplierId/products/:productId` |
-| UC-SUP-010 | GET    | `/business/suppliers/purchase-orders`                 |
-| UC-SUP-011 | GET    | `/business/suppliers/purchase-orders/:id`             |
-| UC-SUP-012 | POST   | `/business/suppliers/purchase-orders`                 |
-| UC-SUP-013 | PUT    | `/business/suppliers/purchase-orders/:id`             |
-| UC-SUP-014 | POST   | `/business/suppliers/purchase-orders/:id/send`        |
-| UC-SUP-015 | POST   | `/business/suppliers/purchase-orders/:id/receive`     |
-| UC-SUP-016 | POST   | `/business/suppliers/purchase-orders/:id/cancel`      |
-
----
-
 ## Events Emitted
 
 | Event                   | Trigger          | Payload                     |
@@ -73,50 +50,61 @@ The Supplier feature manages supplier/vendor relationships for inventory sourcin
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                         | Controller                                    | Description                |
-| ------ | -------------------------------- | --------------------------------------------- | -------------------------- |
-| PUT    | `/purchase-order-items/:id`      | `asyncHandler(updatePurchaseOrderItem)`       | —                          |
-| DELETE | `/purchase-order-items/:id`      | `asyncHandler(deletePurchaseOrderItem)`       | —                          |
-| GET    | `/purchase-orders`               | `asyncHandler(getPurchaseOrders)`             | Purchase order CRUD        |
-| POST   | `/purchase-orders`               | `asyncHandler(createPurchaseOrder)`           | —                          |
-| GET    | `/purchase-orders/:id`           | `asyncHandler(getPurchaseOrderById)`          | —                          |
-| PUT    | `/purchase-orders/:id`           | `asyncHandler(updatePurchaseOrder)`           | —                          |
-| DELETE | `/purchase-orders/:id`           | `asyncHandler(deletePurchaseOrder)`           | —                          |
-| POST   | `/purchase-orders/:id/approve`   | `asyncHandler(approvePurchaseOrder)`          | Purchase order workflow    |
-| POST   | `/purchase-orders/:id/cancel`    | `asyncHandler(cancelPurchaseOrder)`           | —                          |
-| GET    | `/purchase-orders/:id/items`     | `asyncHandler(getPurchaseOrderItems)`         | Purchase order items       |
-| POST   | `/purchase-orders/:id/items`     | `asyncHandler(addPurchaseOrderItem)`          | —                          |
-| GET    | `/purchase-orders/:id/receiving` | `asyncHandler(getReceivingByPurchaseOrder)`   | —                          |
-| POST   | `/purchase-orders/:id/send`      | `asyncHandler(sendPurchaseOrder)`             | —                          |
-| GET    | `/receiving`                     | `asyncHandler(getReceivingRecords)`           | Receiving record CRUD      |
-| POST   | `/receiving`                     | `asyncHandler(createReceivingRecord)`         | —                          |
-| PUT    | `/receiving-items/:id`           | `asyncHandler(updateReceivingItem)`           | —                          |
-| POST   | `/receiving-items/:id/accept`    | `asyncHandler(acceptReceivingItem)`           | —                          |
-| POST   | `/receiving-items/:id/reject`    | `asyncHandler(rejectReceivingItem)`           | —                          |
-| GET    | `/receiving/:id`                 | `asyncHandler(getReceivingRecordById)`        | —                          |
-| PUT    | `/receiving/:id`                 | `asyncHandler(updateReceivingRecord)`         | —                          |
-| POST   | `/receiving/:id/complete`        | `asyncHandler(completeReceiving)`             | —                          |
-| GET    | `/receiving/:id/items`           | `asyncHandler(getReceivingItems)`             | Receiving items            |
-| POST   | `/receiving/:id/items`           | `asyncHandler(createReceivingItem)`           | —                          |
-| PUT    | `/supplier-addresses/:id`        | `asyncHandler(updateSupplierAddress)`         | —                          |
-| DELETE | `/supplier-addresses/:id`        | `asyncHandler(deleteSupplierAddress)`         | —                          |
-| PUT    | `/supplier-products/:id`         | `asyncHandler(updateSupplierProduct)`         | —                          |
-| DELETE | `/supplier-products/:id`         | `asyncHandler(removeProductFromSupplier)`     | —                          |
-| GET    | `/suppliers`                     | `asyncHandler(getSuppliers)`                  | Supplier CRUD              |
-| POST   | `/suppliers`                     | `asyncHandler(createSupplier)`                | —                          |
-| GET    | `/suppliers/:id`                 | `asyncHandler(getSupplierById)`               | —                          |
-| PUT    | `/suppliers/:id`                 | `asyncHandler(updateSupplier)`                | —                          |
-| DELETE | `/suppliers/:id`                 | `asyncHandler(deleteSupplier)`                | —                          |
-| GET    | `/suppliers/:id/addresses`       | `asyncHandler(getSupplierAddresses)`          | Supplier addresses         |
-| POST   | `/suppliers/:id/addresses`       | `asyncHandler(createSupplierAddress)`         | —                          |
-| POST   | `/suppliers/:id/approve`         | `asyncHandler(approveSupplier)`               | —                          |
-| GET    | `/suppliers/:id/products`        | `asyncHandler(getSupplierProducts)`           | Supplier products          |
-| POST   | `/suppliers/:id/products`        | `asyncHandler(addProductToSupplier)`          | —                          |
-| GET    | `/suppliers/:id/purchase-orders` | `asyncHandler(getPurchaseOrdersBySupplierId)` | —                          |
-| PATCH  | `/suppliers/:id/status`          | `asyncHandler(updateSupplierStatus)`          | Supplier status management |
-| POST   | `/suppliers/:id/suspend`         | `asyncHandler(suspendSupplier)`               | —                          |
-| PATCH  | `/suppliers/:id/visibility`      | `asyncHandler(updateSupplierVisibility)`      | —                          |
-| GET    | `/suppliers/code/:code`          | `asyncHandler(getSupplierByCode)`             | —                          |
-| GET    | `/suppliers/statistics`          | `asyncHandler(getSupplierStatistics)`         | —                          |
+| Method | Endpoint                                  | Controller                                    | Description                |
+| ------ | ----------------------------------------- | --------------------------------------------- | -------------------------- |
+| GET    | `/admin/suppliers`                        | `asyncHandler(listSuppliers)`                 | Supplier Management        |
+| POST   | `/admin/suppliers`                        | `asyncHandler(createSupplier)`                | —                          |
+| GET    | `/admin/suppliers/:supplierId`            | `asyncHandler(viewSupplier)`                  | —                          |
+| POST   | `/admin/suppliers/:supplierId`            | `asyncHandler(updateSupplier)`                | —                          |
+| DELETE | `/admin/suppliers/:supplierId`            | `asyncHandler(deleteSupplier)`                | —                          |
+| POST   | `/admin/suppliers/:supplierId/activate`   | `asyncHandler(activateSupplier)`              | —                          |
+| POST   | `/admin/suppliers/:supplierId/approve`    | `asyncHandler(approveSupplier)`               | —                          |
+| POST   | `/admin/suppliers/:supplierId/deactivate` | `asyncHandler(deactivateSupplier)`            | —                          |
+| GET    | `/admin/suppliers/:supplierId/edit`       | `asyncHandler(editSupplierForm)`              | —                          |
+| POST   | `/admin/suppliers/:supplierId/suspend`    | `asyncHandler(suspendSupplier)`               | —                          |
+| GET    | `/admin/suppliers/create`                 | `asyncHandler(createSupplierForm)`            | —                          |
+| PUT    | `/business/purchase-order-items/:id`      | `asyncHandler(updatePurchaseOrderItem)`       | —                          |
+| DELETE | `/business/purchase-order-items/:id`      | `asyncHandler(deletePurchaseOrderItem)`       | —                          |
+| GET    | `/business/purchase-orders`               | `asyncHandler(getPurchaseOrders)`             | Purchase order CRUD        |
+| POST   | `/business/purchase-orders`               | `asyncHandler(createPurchaseOrder)`           | —                          |
+| GET    | `/business/purchase-orders/:id`           | `asyncHandler(getPurchaseOrderById)`          | —                          |
+| PUT    | `/business/purchase-orders/:id`           | `asyncHandler(updatePurchaseOrder)`           | —                          |
+| DELETE | `/business/purchase-orders/:id`           | `asyncHandler(deletePurchaseOrder)`           | —                          |
+| POST   | `/business/purchase-orders/:id/approve`   | `asyncHandler(approvePurchaseOrder)`          | Purchase order workflow    |
+| POST   | `/business/purchase-orders/:id/cancel`    | `asyncHandler(cancelPurchaseOrder)`           | —                          |
+| GET    | `/business/purchase-orders/:id/items`     | `asyncHandler(getPurchaseOrderItems)`         | Purchase order items       |
+| POST   | `/business/purchase-orders/:id/items`     | `asyncHandler(addPurchaseOrderItem)`          | —                          |
+| GET    | `/business/purchase-orders/:id/receiving` | `asyncHandler(getReceivingByPurchaseOrder)`   | —                          |
+| POST   | `/business/purchase-orders/:id/send`      | `asyncHandler(sendPurchaseOrder)`             | —                          |
+| GET    | `/business/receiving`                     | `asyncHandler(getReceivingRecords)`           | Receiving record CRUD      |
+| POST   | `/business/receiving`                     | `asyncHandler(createReceivingRecord)`         | —                          |
+| PUT    | `/business/receiving-items/:id`           | `asyncHandler(updateReceivingItem)`           | —                          |
+| POST   | `/business/receiving-items/:id/accept`    | `asyncHandler(acceptReceivingItem)`           | —                          |
+| POST   | `/business/receiving-items/:id/reject`    | `asyncHandler(rejectReceivingItem)`           | —                          |
+| GET    | `/business/receiving/:id`                 | `asyncHandler(getReceivingRecordById)`        | —                          |
+| PUT    | `/business/receiving/:id`                 | `asyncHandler(updateReceivingRecord)`         | —                          |
+| POST   | `/business/receiving/:id/complete`        | `asyncHandler(completeReceiving)`             | —                          |
+| GET    | `/business/receiving/:id/items`           | `asyncHandler(getReceivingItems)`             | Receiving items            |
+| POST   | `/business/receiving/:id/items`           | `asyncHandler(createReceivingItem)`           | —                          |
+| PUT    | `/business/supplier-addresses/:id`        | `asyncHandler(updateSupplierAddress)`         | —                          |
+| DELETE | `/business/supplier-addresses/:id`        | `asyncHandler(deleteSupplierAddress)`         | —                          |
+| PUT    | `/business/supplier-products/:id`         | `asyncHandler(updateSupplierProduct)`         | —                          |
+| DELETE | `/business/supplier-products/:id`         | `asyncHandler(removeProductFromSupplier)`     | —                          |
+| GET    | `/business/suppliers`                     | `asyncHandler(getSuppliers)`                  | Supplier CRUD              |
+| POST   | `/business/suppliers`                     | `asyncHandler(createSupplier)`                | —                          |
+| GET    | `/business/suppliers/:id`                 | `asyncHandler(getSupplierById)`               | —                          |
+| PUT    | `/business/suppliers/:id`                 | `asyncHandler(updateSupplier)`                | —                          |
+| DELETE | `/business/suppliers/:id`                 | `asyncHandler(deleteSupplier)`                | —                          |
+| GET    | `/business/suppliers/:id/addresses`       | `asyncHandler(getSupplierAddresses)`          | Supplier addresses         |
+| POST   | `/business/suppliers/:id/addresses`       | `asyncHandler(createSupplierAddress)`         | —                          |
+| POST   | `/business/suppliers/:id/approve`         | `asyncHandler(approveSupplier)`               | —                          |
+| GET    | `/business/suppliers/:id/products`        | `asyncHandler(getSupplierProducts)`           | Supplier products          |
+| POST   | `/business/suppliers/:id/products`        | `asyncHandler(addProductToSupplier)`          | —                          |
+| GET    | `/business/suppliers/:id/purchase-orders` | `asyncHandler(getPurchaseOrdersBySupplierId)` | —                          |
+| PATCH  | `/business/suppliers/:id/status`          | `asyncHandler(updateSupplierStatus)`          | Supplier status management |
+| POST   | `/business/suppliers/:id/suspend`         | `asyncHandler(suspendSupplier)`               | —                          |
+| PATCH  | `/business/suppliers/:id/visibility`      | `asyncHandler(updateSupplierVisibility)`      | —                          |
+| GET    | `/business/suppliers/code/:code`          | `asyncHandler(getSupplierByCode)`             | —                          |
+| GET    | `/business/suppliers/statistics`          | `asyncHandler(getSupplierStatistics)`         | —                          |
 
 <!-- GENERATED:ENDPOINTS:END -->

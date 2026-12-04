@@ -253,41 +253,6 @@ Indexes: `importJobId`, `entityType`, `severity`, `createdAt`
 
 ---
 
-## Routes
-
-All routes are mounted under `/business/migration` and require organization authentication (`isOrganizationLoggedIn`).
-
-### Import Jobs
-
-| Method | Endpoint                                         | Description                               |
-| ------ | ------------------------------------------------ | ----------------------------------------- |
-| POST   | `/business/migration/jobs`                       | Create a new import job                   |
-| GET    | `/business/migration/jobs`                       | List jobs (filter by `status`, `jobType`) |
-| GET    | `/business/migration/jobs/:importJobId`          | Get job details                           |
-| POST   | `/business/migration/jobs/:importJobId/start`    | Start a pending or paused job             |
-| POST   | `/business/migration/jobs/:importJobId/complete` | Mark job as completed                     |
-| POST   | `/business/migration/jobs/:importJobId/fail`     | Mark job as failed (body: `errorMessage`) |
-| POST   | `/business/migration/jobs/:importJobId/pause`    | Pause a running job                       |
-| POST   | `/business/migration/jobs/:importJobId/cancel`   | Cancel a job                              |
-| DELETE | `/business/migration/jobs/:importJobId`          | Delete a job                              |
-
-### Import Mappings
-
-| Method | Endpoint                                                | Description                                 |
-| ------ | ------------------------------------------------------- | ------------------------------------------- |
-| GET    | `/business/migration/jobs/:importJobId/mappings`        | List mappings (filter by `entityType`)      |
-| POST   | `/business/migration/jobs/:importJobId/mappings`        | Create a mapping                            |
-| GET    | `/business/migration/jobs/:importJobId/mappings/lookup` | Lookup mapping by `entityType` + `sourceId` |
-
-### Import Errors
-
-| Method | Endpoint                                            | Description                                    |
-| ------ | --------------------------------------------------- | ---------------------------------------------- |
-| GET    | `/business/migration/jobs/:importJobId/errors`      | List errors (filter by `severity`, `resolved`) |
-| POST   | `/business/migration/errors/:importErrorId/resolve` | Mark an error as resolved                      |
-
----
-
 ## Use Cases
 
 ### ManageImportJobsUseCase
@@ -353,21 +318,32 @@ All routes are mounted under `/business/migration` and require organization auth
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                             | Controller                                        | Description     |
-| ------ | ------------------------------------ | ------------------------------------------------- | --------------- |
-| POST   | `/errors/:importErrorId/resolve`     | `asyncHandler(migrationController.resolveError)`  | —               |
-| POST   | `/jobs`                              | `asyncHandler(migrationController.createJob)`     | Import job CRUD |
-| GET    | `/jobs`                              | `asyncHandler(migrationController.listJobs)`      | —               |
-| GET    | `/jobs/:importJobId`                 | `asyncHandler(migrationController.getJob)`        | —               |
-| DELETE | `/jobs/:importJobId`                 | `asyncHandler(migrationController.deleteJob)`     | —               |
-| POST   | `/jobs/:importJobId/cancel`          | `asyncHandler(migrationController.cancelJob)`     | —               |
-| POST   | `/jobs/:importJobId/complete`        | `asyncHandler(migrationController.completeJob)`   | —               |
-| GET    | `/jobs/:importJobId/errors`          | `asyncHandler(migrationController.getErrors)`     | Import errors   |
-| POST   | `/jobs/:importJobId/fail`            | `asyncHandler(migrationController.failJob)`       | —               |
-| GET    | `/jobs/:importJobId/mappings`        | `asyncHandler(migrationController.getMappings)`   | Import mappings |
-| POST   | `/jobs/:importJobId/mappings`        | `asyncHandler(migrationController.createMapping)` | —               |
-| GET    | `/jobs/:importJobId/mappings/lookup` | `asyncHandler(migrationController.lookupMapping)` | —               |
-| POST   | `/jobs/:importJobId/pause`           | `asyncHandler(migrationController.pauseJob)`      | —               |
-| POST   | `/jobs/:importJobId/start`           | `asyncHandler(migrationController.startJob)`      | —               |
+| Method | Endpoint                                                      | Controller                                        | Description     |
+| ------ | ------------------------------------------------------------- | ------------------------------------------------- | --------------- |
+| GET    | `/admin/migration`                                            | `asyncHandler(listImportJobs)`                    | —               |
+| POST   | `/admin/migration`                                            | `asyncHandler(createImportJob)`                   | —               |
+| GET    | `/admin/migration/:importJobId`                               | `asyncHandler(viewImportJob)`                     | —               |
+| POST   | `/admin/migration/:importJobId/cancel`                        | `asyncHandler(cancelImportJob)`                   | —               |
+| POST   | `/admin/migration/:importJobId/delete`                        | `asyncHandler(deleteImportJob)`                   | —               |
+| GET    | `/admin/migration/:importJobId/errors`                        | `asyncHandler(viewImportErrors)`                  | —               |
+| POST   | `/admin/migration/:importJobId/errors/:importErrorId/resolve` | `asyncHandler(resolveImportError)`                | —               |
+| GET    | `/admin/migration/:importJobId/mappings`                      | `asyncHandler(viewImportMappings)`                | —               |
+| POST   | `/admin/migration/:importJobId/pause`                         | `asyncHandler(pauseImportJob)`                    | —               |
+| POST   | `/admin/migration/:importJobId/start`                         | `asyncHandler(startImportJob)`                    | —               |
+| GET    | `/admin/migration/create`                                     | `asyncHandler(createImportJobForm)`               | —               |
+| POST   | `/business/errors/:importErrorId/resolve`                     | `asyncHandler(migrationController.resolveError)`  | —               |
+| POST   | `/business/jobs`                                              | `asyncHandler(migrationController.createJob)`     | Import job CRUD |
+| GET    | `/business/jobs`                                              | `asyncHandler(migrationController.listJobs)`      | —               |
+| GET    | `/business/jobs/:importJobId`                                 | `asyncHandler(migrationController.getJob)`        | —               |
+| DELETE | `/business/jobs/:importJobId`                                 | `asyncHandler(migrationController.deleteJob)`     | —               |
+| POST   | `/business/jobs/:importJobId/cancel`                          | `asyncHandler(migrationController.cancelJob)`     | —               |
+| POST   | `/business/jobs/:importJobId/complete`                        | `asyncHandler(migrationController.completeJob)`   | —               |
+| GET    | `/business/jobs/:importJobId/errors`                          | `asyncHandler(migrationController.getErrors)`     | Import errors   |
+| POST   | `/business/jobs/:importJobId/fail`                            | `asyncHandler(migrationController.failJob)`       | —               |
+| GET    | `/business/jobs/:importJobId/mappings`                        | `asyncHandler(migrationController.getMappings)`   | Import mappings |
+| POST   | `/business/jobs/:importJobId/mappings`                        | `asyncHandler(migrationController.createMapping)` | —               |
+| GET    | `/business/jobs/:importJobId/mappings/lookup`                 | `asyncHandler(migrationController.lookupMapping)` | —               |
+| POST   | `/business/jobs/:importJobId/pause`                           | `asyncHandler(migrationController.pauseJob)`      | —               |
+| POST   | `/business/jobs/:importJobId/start`                           | `asyncHandler(migrationController.startJob)`      | —               |
 
 <!-- GENERATED:ENDPOINTS:END -->
