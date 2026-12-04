@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/commercefull/platform/compare/v1.7.4...v1.8.0) (2026-12-04)
+
+
+### Features
+
+* **media:** add DAM integration with asset import, linking, and proxy routes ([7a3f121](https://github.com/commercefull/platform/commit/7a3f12128083c16a5853f0f6048c640aca70f796))
+
 ## [1.7.4](https://github.com/commercefull/platform/compare/v1.7.3...v1.7.4) (2026-11-03)
 
 
