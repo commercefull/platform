@@ -21,23 +21,6 @@ The Basket (Shopping Cart) feature manages customer shopping sessions, allowing 
 | UC-BSK-009 | Merge Guest Basket with Customer Basket | Customer        | Merge anonymous guest basket items into the customer's basket upon login           |
 | UC-BSK-010 | Assign Basket to Customer               | System/Customer | Associate an anonymous basket with a customer after registration or login          |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                |
-| ---------- | ------ | --------------------------------------- |
-| UC-BSK-001 | POST   | `/basket`                               |
-| UC-BSK-002 | GET    | `/basket/me`                            |
-| UC-BSK-003 | GET    | `/basket/:basketId`                     |
-| UC-BSK-004 | GET    | `/basket/:basketId/summary`             |
-| UC-BSK-005 | POST   | `/basket/:basketId/items`               |
-| UC-BSK-006 | PATCH  | `/basket/:basketId/items/:basketItemId` |
-| UC-BSK-007 | DELETE | `/basket/:basketId/items/:basketItemId` |
-| UC-BSK-008 | DELETE | `/basket/:basketId/items`               |
-| UC-BSK-009 | POST   | `/basket/:basketId/merge`               |
-| UC-BSK-010 | POST   | `/basket/:basketId/assign`              |
-
----
-
 ## Events Emitted
 
 | Event                         | Trigger                  | Payload                         |
@@ -71,45 +54,37 @@ The Basket (Shopping Cart) feature manages customer shopping sessions, allowing 
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method                                          | Endpoint                                     | Controller                         | Description                                   |
-| ----------------------------------------------- | -------------------------------------------- | ---------------------------------- | --------------------------------------------- |
-| GET                                             | `/basket`                                    | `asyncHandler(listBaskets)`        | List/search baskets (admin)                   |
-| POST                                            | `/basket`                                    | `asyncHandler(getOrCreateBasket)`  | Get or create basket for current user/session |
-| POST /basket                                    |
-| GET                                             | `/basket/:basketId`                          | `asyncHandler(getBasket)`          | Get basket by ID                              |
-| DELETE                                          | `/basket/:basketId`                          | `asyncHandler(deleteBasket)`       | Delete basket                                 |
-| GET                                             | `/basket/:basketId`                          | `asyncHandler(getBasket)`          | Get basket by ID                              |
-| GET /basket/:basketId                           |
-| DELETE                                          | `/basket/:basketId`                          | `asyncHandler(deleteBasket)`       | Delete basket                                 |
-| DELETE /basket/:basketId                        |
-| POST                                            | `/basket/:basketId/assign`                   | `asyncHandler(assignToCustomer)`   | Assign basket to customer                     |
-| POST                                            | `/basket/:basketId/assign`                   | `asyncHandler(assignToCustomer)`   | Assign basket to customer                     |
-| POST /basket/:basketId/assign                   |
-| POST                                            | `/basket/:basketId/coupon`                   | `asyncHandler(applyCouponAdmin)`   | Apply coupon (admin override)                 |
-| DELETE                                          | `/basket/:basketId/coupon`                   | `asyncHandler(removeCoupon)`       | Remove coupon                                 |
-| POST                                            | `/basket/:basketId/coupon`                   | `asyncHandler(applyCoupon)`        | Apply coupon to basket                        |
-| POST /basket/:basketId/coupon                   |
-| DELETE                                          | `/basket/:basketId/coupon`                   | `asyncHandler(removeCoupon)`       | Remove coupon from basket                     |
-| DELETE /basket/:basketId/coupon                 |
-| PUT                                             | `/basket/:basketId/expiration`               | `asyncHandler(extendExpiration)`   | Extend expiration                             |
-| PUT                                             | `/basket/:basketId/expiration`               | `asyncHandler(extendExpiration)`   | Extend basket expiration                      |
-| PUT /basket/:basketId/expiration                |
-| POST                                            | `/basket/:basketId/items`                    | `asyncHandler(addItem)`            | Add item to basket                            |
-| POST /basket/:basketId/items                    |
-| DELETE                                          | `/basket/:basketId/items`                    | `asyncHandler(clearBasket)`        | Clear all items from basket                   |
-| DELETE /basket/:basketId/items                  |
-| PATCH                                           | `/basket/:basketId/items/:basketItemId`      | `asyncHandler(updateItemQuantity)` | Update item quantity                          |
-| PATCH /basket/:basketId/items/:basketItemId     |
-| DELETE                                          | `/basket/:basketId/items/:basketItemId`      | `asyncHandler(removeItem)`         | Remove item from basket                       |
-| DELETE /basket/:basketId/items/:basketItemId    |
-| POST                                            | `/basket/:basketId/items/:basketItemId/gift` | `asyncHandler(setItemAsGift)`      | Set item as gift                              |
-| POST /basket/:basketId/items/:basketItemId/gift |
-| GET                                             | `/basket/:basketId/summary`                  | `asyncHandler(getBasketSummary)`   | Get basket summary                            |
-| GET                                             | `/basket/:basketId/summary`                  | `asyncHandler(getBasketSummary)`   | Get basket summary (lightweight response)     |
-| GET /basket/:basketId/summary                   |
-| GET                                             | `/basket/me`                                 | `asyncHandler(getMyBasket)`        | Get current user's basket                     |
-| GET /basket/me                                  |
-| POST                                            | `/basket/merge`                              | `asyncHandler(mergeBaskets)`       | Merge baskets (typically when guest logs in)  |
-| POST /basket/merge                              |
+| Method | Endpoint                                              | Controller                            | Description                                                             |
+| ------ | ----------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------- |
+| GET    | `/admin/baskets/abandoned`                            | `asyncHandler(listAbandonedCarts)`    | Cart Analytics                                                          |
+| GET    | `/admin/baskets/abandoned/:basketId`                  | `asyncHandler(viewAbandonedCart)`     | —                                                                       |
+| POST   | `/admin/baskets/abandoned/:basketId/email`            | `asyncHandler(sendRecoveryEmail)`     | —                                                                       |
+| POST   | `/admin/baskets/abandoned/:basketId/recover`          | `asyncHandler(recoverAbandonedCart)`  | —                                                                       |
+| POST   | `/admin/baskets/abandoned/:basketId/recovered`        | `asyncHandler(markCartRecovered)`     | —                                                                       |
+| GET    | `/admin/baskets/analytics`                            | `asyncHandler(basketAnalytics)`       | —                                                                       |
+| POST   | `/admin/baskets/cleanup-expired`                      | `asyncHandler(cleanupExpiredBaskets)` | —                                                                       |
+| GET    | `/business/basket`                                    | `asyncHandler(listBaskets)`           | List/search baskets (admin)                                             |
+| GET    | `/business/basket/:basketId`                          | `asyncHandler(getBasket)`             | Get basket by ID                                                        |
+| DELETE | `/business/basket/:basketId`                          | `asyncHandler(deleteBasket)`          | Delete basket                                                           |
+| POST   | `/business/basket/:basketId/assign`                   | `asyncHandler(assignToCustomer)`      | Assign basket to customer                                               |
+| POST   | `/business/basket/:basketId/coupon`                   | `asyncHandler(applyCouponAdmin)`      | Apply coupon (admin override)                                           |
+| DELETE | `/business/basket/:basketId/coupon`                   | `asyncHandler(removeCoupon)`          | Remove coupon                                                           |
+| PUT    | `/business/basket/:basketId/expiration`               | `asyncHandler(extendExpiration)`      | Extend expiration                                                       |
+| GET    | `/business/basket/:basketId/summary`                  | `asyncHandler(getBasketSummary)`      | Get basket summary                                                      |
+| POST   | `/customer/basket`                                    | `asyncHandler(getOrCreateBasket)`     | Get or create basket for current user/session POST /basket              |
+| GET    | `/customer/basket/:basketId`                          | `asyncHandler(getBasket)`             | Get basket by ID GET /basket/:basketId                                  |
+| DELETE | `/customer/basket/:basketId`                          | `asyncHandler(deleteBasket)`          | Delete basket DELETE /basket/:basketId                                  |
+| POST   | `/customer/basket/:basketId/assign`                   | `asyncHandler(assignToCustomer)`      | Assign basket to customer POST /basket/:basketId/assign                 |
+| POST   | `/customer/basket/:basketId/coupon`                   | `asyncHandler(applyCoupon)`           | Apply coupon to basket POST /basket/:basketId/coupon                    |
+| DELETE | `/customer/basket/:basketId/coupon`                   | `asyncHandler(removeCoupon)`          | Remove coupon from basket DELETE /basket/:basketId/coupon               |
+| PUT    | `/customer/basket/:basketId/expiration`               | `asyncHandler(extendExpiration)`      | Extend basket expiration PUT /basket/:basketId/expiration               |
+| POST   | `/customer/basket/:basketId/items`                    | `asyncHandler(addItem)`               | Add item to basket POST /basket/:basketId/items                         |
+| DELETE | `/customer/basket/:basketId/items`                    | `asyncHandler(clearBasket)`           | Clear all items from basket DELETE /basket/:basketId/items              |
+| PATCH  | `/customer/basket/:basketId/items/:basketItemId`      | `asyncHandler(updateItemQuantity)`    | Update item quantity PATCH /basket/:basketId/items/:basketItemId        |
+| DELETE | `/customer/basket/:basketId/items/:basketItemId`      | `asyncHandler(removeItem)`            | Remove item from basket DELETE /basket/:basketId/items/:basketItemId    |
+| POST   | `/customer/basket/:basketId/items/:basketItemId/gift` | `asyncHandler(setItemAsGift)`         | Set item as gift POST /basket/:basketId/items/:basketItemId/gift        |
+| GET    | `/customer/basket/:basketId/summary`                  | `asyncHandler(getBasketSummary)`      | Get basket summary (lightweight response) GET /basket/:basketId/summary |
+| GET    | `/customer/basket/me`                                 | `asyncHandler(getMyBasket)`           | Get current user's basket GET /basket/me                                |
+| POST   | `/customer/basket/merge`                              | `asyncHandler(mergeBaskets)`          | Merge baskets (typically when guest logs in) POST /basket/merge         |
 
 <!-- GENERATED:ENDPOINTS:END -->

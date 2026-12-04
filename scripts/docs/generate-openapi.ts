@@ -74,6 +74,28 @@ function parseRouteMounts(): Map<string, string> {
     }
   }
 
+
+  // Router arrays built as [{ module, router: xRouter }] and mounted through
+  // filtered "enabled*Routers" variables do not match the direct patterns above.
+  // Resolve them by tracing the variable chain.
+  const enabledUseRegex = /app\.use\(\s*['"`]([^'"`]+)['"`]\s*,\s*(enabled\w+)/g;
+  while ((match = enabledUseRegex.exec(content)) !== null) {
+    const prefix = match[1];
+    const enabledVar = match[2];
+    const baseVar = enabledVar.replace(/^enabled/, '');
+    const arrayVar = baseVar.charAt(0).toLowerCase() + baseVar.slice(1);
+
+    const arrayRegex = new RegExp('const\\s+' + arrayVar + '[^=]*=\\s*\\[([\\s\\S]*?)\\];');
+    const arrayMatch = arrayRegex.exec(content);
+    if (!arrayMatch) continue;
+
+    const routerEntryRegex = /router:\s*(\w+)/g;
+    let entry: RegExpExecArray | null;
+    while ((entry = routerEntryRegex.exec(arrayMatch[1])) !== null) {
+      mounts.set(entry[1], prefix);
+    }
+  }
+
   const storefrontRegex = /app\.use\(\s*['"`]\/['"`]\s*,\s*(\w+)\s*\)/g;
   while ((match = storefrontRegex.exec(content)) !== null) {
     mounts.set(match[1], '/');
@@ -261,7 +283,8 @@ function extractRoutes(sourceFile: SourceFile, filePath: string): RouteInfo[] {
   const exportNames: string[] = [];
   for (const exportDecl of sourceFile.getExportDeclarations()) {
     for (const specifier of exportDecl.getNamedExports()) {
-      exportNames.push(specifier.getName());
+      // For `export { router as mediaRouter }` the mounted name is the alias.
+      exportNames.push(specifier.getAliasNode()?.getText() ?? specifier.getName());
     }
   }
   for (const varStmt of sourceFile.getVariableStatements()) {

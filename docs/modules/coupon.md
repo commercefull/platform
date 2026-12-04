@@ -18,19 +18,6 @@ The Coupon module manages discount codes and promotional rules. It supports perc
 | UC-CPN-006 | List Coupons    | Merchant/Admin | List coupons with filtering by active status, type, usage type, and pagination                           |
 | UC-CPN-007 | Delete Coupon   | Merchant/Admin | Delete a coupon by ID                                                                                    |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                           |
-| ---------- | ------ | ---------------------------------- |
-| UC-CPN-001 | POST   | `/business/coupons`                |
-| UC-CPN-002 | POST   | `/business/coupons/validate`       |
-| UC-CPN-002 | GET    | `/business/coupons/validate/:code` |
-| UC-CPN-003 | POST   | `/business/coupons/apply`          |
-| UC-CPN-004 | POST   | `/business/coupons/redeem`         |
-| UC-CPN-005 | GET    | `/business/coupons/:couponId`      |
-| UC-CPN-006 | GET    | `/business/coupons`                |
-| UC-CPN-007 | DELETE | `/business/coupons/:couponId`      |
-
 ### Customer API Endpoints
 
 | ID         | Method | Endpoint                           |
@@ -120,18 +107,18 @@ The Coupon module manages discount codes and promotional rules. It supports perc
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                  | Controller                     | Description |
-| ------ | ------------------------- | ------------------------------ | ----------- |
-| GET    | `/coupons`                | `asyncHandler(listCoupons)`    | —           |
-| POST   | `/coupons`                | `asyncHandler(createCoupon)`   | —           |
-| GET    | `/coupons/:couponId`      | `asyncHandler(getCoupon)`      | —           |
-| DELETE | `/coupons/:couponId`      | `asyncHandler(deleteCoupon)`   | —           |
-| POST   | `/coupons/apply`          | `asyncHandler(applyCoupon)`    | —           |
-| POST   | `/coupons/apply`          | `asyncHandler(applyCoupon)`    | —           |
-| POST   | `/coupons/redeem`         | `asyncHandler(redeemCoupon)`   | —           |
-| POST   | `/coupons/validate`       | `asyncHandler(validateCoupon)` | —           |
-| POST   | `/coupons/validate`       | `asyncHandler(validateCoupon)` | —           |
-| GET    | `/coupons/validate/:code` | `asyncHandler(validateCoupon)` | —           |
-| GET    | `/coupons/validate/:code` | `asyncHandler(validateCoupon)` | —           |
+| Method | Endpoint                           | Controller                     | Description |
+| ------ | ---------------------------------- | ------------------------------ | ----------- |
+| GET    | `/business/coupons`                | `asyncHandler(listCoupons)`    | —           |
+| POST   | `/business/coupons`                | `asyncHandler(createCoupon)`   | —           |
+| GET    | `/business/coupons/:couponId`      | `asyncHandler(getCoupon)`      | —           |
+| DELETE | `/business/coupons/:couponId`      | `asyncHandler(deleteCoupon)`   | —           |
+| POST   | `/business/coupons/apply`          | `asyncHandler(applyCoupon)`    | —           |
+| POST   | `/business/coupons/redeem`         | `asyncHandler(redeemCoupon)`   | —           |
+| POST   | `/business/coupons/validate`       | `asyncHandler(validateCoupon)` | —           |
+| GET    | `/business/coupons/validate/:code` | `asyncHandler(validateCoupon)` | —           |
+| POST   | `/customer/coupons/apply`          | `asyncHandler(applyCoupon)`    | —           |
+| POST   | `/customer/coupons/validate`       | `asyncHandler(validateCoupon)` | —           |
+| GET    | `/customer/coupons/validate/:code` | `asyncHandler(validateCoupon)` | —           |
 
 <!-- GENERATED:ENDPOINTS:END -->

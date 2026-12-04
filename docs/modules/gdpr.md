@@ -30,30 +30,6 @@ Privacy requirements are jurisdiction-driven rather than GDPR-only: `PrivacyPoli
 | UC-GDP-016 | Reject Request                | Merchant/Admin | Reject a GDPR data request with a required reason and notify the customer                                  |
 | UC-GDP-017 | Get Cookie Consent Statistics | Merchant/Admin | Retrieve cookie consent rates by category for compliance reporting                                         |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                            |
-| ---------- | ------ | --------------------------------------------------- |
-| UC-GDP-001 | POST   | `/gdpr/cookies/consent`                             |
-| UC-GDP-002 | GET    | `/gdpr/cookies/consent`                             |
-| UC-GDP-003 | POST   | `/gdpr/cookies/accept-all`                          |
-| UC-GDP-004 | POST   | `/gdpr/cookies/reject-all`                          |
-| UC-GDP-005 | PUT    | `/gdpr/cookies/consent/:cookieConsentId`            |
-| UC-GDP-006 | POST   | `/gdpr/requests`                                    |
-| UC-GDP-007 | GET    | `/gdpr/requests`                                    |
-| UC-GDP-008 | POST   | `/gdpr/requests/:gdprDataRequestId/cancel`          |
-| UC-GDP-009 | GET    | `/business/gdpr/requests`                           |
-| UC-GDP-010 | GET    | `/business/gdpr/requests/:gdprDataRequestId`        |
-| UC-GDP-011 | GET    | `/business/gdpr/requests/overdue`                   |
-| UC-GDP-012 | GET    | `/business/gdpr/statistics`                         |
-| UC-GDP-013 | POST   | `/business/gdpr/requests/:gdprDataRequestId/verify` |
-| UC-GDP-014 | POST   | `/business/gdpr/requests/:gdprDataRequestId/export` |
-| UC-GDP-015 | POST   | `/business/gdpr/requests/:gdprDataRequestId/delete` |
-| UC-GDP-016 | POST   | `/business/gdpr/requests/:gdprDataRequestId/reject` |
-| UC-GDP-017 | GET    | `/business/gdpr/cookies/statistics`                 |
-
----
-
 ## Events Emitted
 
 | Event                    | Trigger           | Payload                     |
@@ -116,24 +92,30 @@ Privacy requirements are jurisdiction-driven rather than GDPR-only: `PrivacyPoli
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                   | Controller                                 | Description                   |
-| ------ | ------------------------------------------ | ------------------------------------------ | ----------------------------- |
-| POST   | `/gdpr/cookies/accept-all`                 | `asyncHandler(acceptAllCookies)`           | Accept all cookies            |
-| POST   | `/gdpr/cookies/consent`                    | `asyncHandler(recordCookieConsent)`        | Record cookie consent         |
-| GET    | `/gdpr/cookies/consent`                    | `asyncHandler(getCookieConsent)`           | Get current consent           |
-| PUT    | `/gdpr/cookies/consent/:cookieConsentId`   | `asyncHandler(updateCookieConsent)`        | Update cookie preferences     |
-| POST   | `/gdpr/cookies/reject-all`                 | `asyncHandler(rejectAllCookies)`           | Reject all optional cookies   |
-| GET    | `/gdpr/cookies/statistics`                 | `asyncHandler(getCookieConsentStatistics)` | Get cookie consent statistics |
-| GET    | `/gdpr/requests`                           | `asyncHandler(listDataRequests)`           | List all GDPR requests        |
-| POST   | `/gdpr/requests`                           | `isCustomerLoggedIn`                       | Create a new data request     |
-| GET    | `/gdpr/requests`                           | `isCustomerLoggedIn`                       | Get my data requests          |
-| GET    | `/gdpr/requests/:gdprDataRequestId`        | `asyncHandler(getDataRequest)`             | Get a specific request        |
-| POST   | `/gdpr/requests/:gdprDataRequestId/cancel` | `isCustomerLoggedIn`                       | Cancel a request              |
-| POST   | `/gdpr/requests/:gdprDataRequestId/delete` | `asyncHandler(processDeletionRequest)`     | Process deletion request      |
-| POST   | `/gdpr/requests/:gdprDataRequestId/export` | `asyncHandler(processExportRequest)`       | Process export request        |
-| POST   | `/gdpr/requests/:gdprDataRequestId/reject` | `asyncHandler(rejectRequest)`              | Reject a request              |
-| POST   | `/gdpr/requests/:gdprDataRequestId/verify` | `asyncHandler(verifyIdentity)`             | Verify customer identity      |
-| GET    | `/gdpr/requests/overdue`                   | `asyncHandler(getOverdueRequests)`         | Get overdue requests          |
-| GET    | `/gdpr/statistics`                         | `asyncHandler(getGdprStatistics)`          | Get GDPR statistics           |
+| Method | Endpoint                                            | Controller                                 | Description                   |
+| ------ | --------------------------------------------------- | ------------------------------------------ | ----------------------------- |
+| GET    | `/admin/gdpr`                                       | `asyncHandler(gdprDashboard)`              | —                             |
+| GET    | `/admin/gdpr/consent`                               | `asyncHandler(consentManagement)`          | —                             |
+| POST   | `/admin/gdpr/requests`                              | `asyncHandler(createGdprRequest)`          | —                             |
+| GET    | `/admin/gdpr/requests/:requestId`                   | `asyncHandler(viewGdprRequest)`            | —                             |
+| POST   | `/admin/gdpr/requests/:requestId/complete`          | `asyncHandler(completeGdprRequest)`        | —                             |
+| POST   | `/admin/gdpr/requests/:requestId/process`           | `asyncHandler(processGdprRequest)`         | —                             |
+| GET    | `/business/gdpr/cookies/statistics`                 | `asyncHandler(getCookieConsentStatistics)` | Get cookie consent statistics |
+| GET    | `/business/gdpr/requests`                           | `asyncHandler(listDataRequests)`           | List all GDPR requests        |
+| GET    | `/business/gdpr/requests/:gdprDataRequestId`        | `asyncHandler(getDataRequest)`             | Get a specific request        |
+| POST   | `/business/gdpr/requests/:gdprDataRequestId/delete` | `asyncHandler(processDeletionRequest)`     | Process deletion request      |
+| POST   | `/business/gdpr/requests/:gdprDataRequestId/export` | `asyncHandler(processExportRequest)`       | Process export request        |
+| POST   | `/business/gdpr/requests/:gdprDataRequestId/reject` | `asyncHandler(rejectRequest)`              | Reject a request              |
+| POST   | `/business/gdpr/requests/:gdprDataRequestId/verify` | `asyncHandler(verifyIdentity)`             | Verify customer identity      |
+| GET    | `/business/gdpr/requests/overdue`                   | `asyncHandler(getOverdueRequests)`         | Get overdue requests          |
+| GET    | `/business/gdpr/statistics`                         | `asyncHandler(getGdprStatistics)`          | Get GDPR statistics           |
+| POST   | `/customer/gdpr/cookies/accept-all`                 | `asyncHandler(acceptAllCookies)`           | Accept all cookies            |
+| POST   | `/customer/gdpr/cookies/consent`                    | `asyncHandler(recordCookieConsent)`        | Record cookie consent         |
+| GET    | `/customer/gdpr/cookies/consent`                    | `asyncHandler(getCookieConsent)`           | Get current consent           |
+| PUT    | `/customer/gdpr/cookies/consent/:cookieConsentId`   | `asyncHandler(updateCookieConsent)`        | Update cookie preferences     |
+| POST   | `/customer/gdpr/cookies/reject-all`                 | `asyncHandler(rejectAllCookies)`           | Reject all optional cookies   |
+| POST   | `/customer/gdpr/requests`                           | `isCustomerLoggedIn`                       | Create a new data request     |
+| GET    | `/customer/gdpr/requests`                           | `isCustomerLoggedIn`                       | Get my data requests          |
+| POST   | `/customer/gdpr/requests/:gdprDataRequestId/cancel` | `isCustomerLoggedIn`                       | Cancel a request              |
 
 <!-- GENERATED:ENDPOINTS:END -->

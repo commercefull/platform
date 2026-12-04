@@ -51,36 +51,37 @@ Returns replay historical rules: refund and return evaluation uses the order's l
 | `storeCreditLedger` | Store credit balances and transactions                       |
 | `returnRule`        | Return eligibility rules (window, condition, restocking fee) |
 
-## Routes
-
-| Method | Endpoint                             | Description                 |
-| ------ | ------------------------------------ | --------------------------- |
-| POST   | `/business/returns`                  | Create return request       |
-| GET    | `/business/returns`                  | List returns                |
-| GET    | `/business/returns/:id`              | Get return details          |
-| PUT    | `/business/returns/:id/approve`      | Approve return              |
-| PUT    | `/business/returns/:id/deny`         | Deny return                 |
-| PUT    | `/business/returns/:id/receive`      | Mark return received        |
-| PUT    | `/business/returns/:id/complete`     | Complete return with refund |
-| GET    | `/business/store-credit`             | List store credit balances  |
-| GET    | `/business/store-credit/:customerId` | Get customer store credit   |
-
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                        | Controller               | Description                    |
-| ------ | ------------------------------- | ------------------------ | ------------------------------ |
-| GET    | `/returns`                      | `isOrganizationLoggedIn` | Return request CRUD + workflow |
-| POST   | `/returns`                      | `isOrganizationLoggedIn` | —                              |
-| GET    | `/returns/:returnId`            | `isOrganizationLoggedIn` | —                              |
-| POST   | `/returns/:returnId/approve`    | `isOrganizationLoggedIn` | —                              |
-| POST   | `/returns/:returnId/cancel`     | `isOrganizationLoggedIn` | —                              |
-| POST   | `/returns/:returnId/complete`   | `isOrganizationLoggedIn` | —                              |
-| POST   | `/returns/:returnId/deny`       | `isOrganizationLoggedIn` | —                              |
-| POST   | `/returns/:returnId/in-transit` | `isOrganizationLoggedIn` | —                              |
-| POST   | `/returns/:returnId/inspect`    | `isOrganizationLoggedIn` | —                              |
-| POST   | `/returns/:returnId/received`   | `isOrganizationLoggedIn` | —                              |
-| GET    | `/store-credit/balance`         | `isOrganizationLoggedIn` | Store credit                   |
-| POST   | `/store-credit/debit`           | `isOrganizationLoggedIn` | —                              |
-| GET    | `/store-credit/ledger`          | `isOrganizationLoggedIn` | —                              |
+| Method | Endpoint                                 | Controller                         | Description                    |
+| ------ | ---------------------------------------- | ---------------------------------- | ------------------------------ |
+| GET    | `/admin/returns`                         | `asyncHandler(listReturns)`        | —                              |
+| POST   | `/admin/returns`                         | `asyncHandler(createReturn)`       | —                              |
+| GET    | `/admin/returns/:returnId`               | `asyncHandler(viewReturn)`         | —                              |
+| POST   | `/admin/returns/:returnId/approve`       | `asyncHandler(approveReturn)`      | —                              |
+| POST   | `/admin/returns/:returnId/cancel`        | `asyncHandler(cancelReturn)`       | —                              |
+| POST   | `/admin/returns/:returnId/complete`      | `asyncHandler(completeReturn)`     | —                              |
+| POST   | `/admin/returns/:returnId/deny`          | `asyncHandler(denyReturn)`         | —                              |
+| POST   | `/admin/returns/:returnId/in-transit`    | `asyncHandler(markInTransit)`      | —                              |
+| POST   | `/admin/returns/:returnId/inspect`       | `asyncHandler(completeInspection)` | —                              |
+| POST   | `/admin/returns/:returnId/received`      | `asyncHandler(markReceived)`       | —                              |
+| GET    | `/admin/returns/create`                  | `asyncHandler(createReturnForm)`   | —                              |
+| GET    | `/admin/returns/rules`                   | `asyncHandler(listReturnRules)`    | Return Rules (Epic F + Epic I) |
+| POST   | `/admin/returns/rules`                   | `asyncHandler(createReturnRule)`   | —                              |
+| DELETE | `/admin/returns/rules/:returnRuleId`     | `asyncHandler(deleteReturnRule)`   | —                              |
+| GET    | `/admin/returns/store-credit`            | `asyncHandler(viewStoreCredit)`    | —                              |
+| GET    | `/business/returns`                      | `isOrganizationLoggedIn`           | Return request CRUD + workflow |
+| POST   | `/business/returns`                      | `isOrganizationLoggedIn`           | —                              |
+| GET    | `/business/returns/:returnId`            | `isOrganizationLoggedIn`           | —                              |
+| POST   | `/business/returns/:returnId/approve`    | `isOrganizationLoggedIn`           | —                              |
+| POST   | `/business/returns/:returnId/cancel`     | `isOrganizationLoggedIn`           | —                              |
+| POST   | `/business/returns/:returnId/complete`   | `isOrganizationLoggedIn`           | —                              |
+| POST   | `/business/returns/:returnId/deny`       | `isOrganizationLoggedIn`           | —                              |
+| POST   | `/business/returns/:returnId/in-transit` | `isOrganizationLoggedIn`           | —                              |
+| POST   | `/business/returns/:returnId/inspect`    | `isOrganizationLoggedIn`           | —                              |
+| POST   | `/business/returns/:returnId/received`   | `isOrganizationLoggedIn`           | —                              |
+| GET    | `/business/store-credit/balance`         | `isOrganizationLoggedIn`           | Store credit                   |
+| POST   | `/business/store-credit/debit`           | `isOrganizationLoggedIn`           | —                              |
+| GET    | `/business/store-credit/ledger`          | `isOrganizationLoggedIn`           | —                              |
 
 <!-- GENERATED:ENDPOINTS:END -->

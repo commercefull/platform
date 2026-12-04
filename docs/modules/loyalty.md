@@ -31,33 +31,6 @@ The Loyalty feature manages customer loyalty programs including points earning, 
 | UC-LOY-019 | Get My Redemptions        | Customer        | Retrieve the customer's own reward redemption history                                                         |
 | UC-LOY-020 | Redeem Reward             | Customer        | Redeem a reward by spending loyalty points, creating a redemption record                                      |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                                |
-| ---------- | ------ | ------------------------------------------------------- |
-| UC-LOY-001 | GET    | `/business/loyalty/tiers`                               |
-| UC-LOY-002 | GET    | `/business/loyalty/tiers/:id`                           |
-| UC-LOY-003 | POST   | `/business/loyalty/tiers`                               |
-| UC-LOY-004 | PUT    | `/business/loyalty/tiers/:id`                           |
-| UC-LOY-005 | GET    | `/business/loyalty/rewards`                             |
-| UC-LOY-006 | GET    | `/business/loyalty/rewards/:id`                         |
-| UC-LOY-007 | POST   | `/business/loyalty/rewards`                             |
-| UC-LOY-008 | PUT    | `/business/loyalty/rewards/:id`                         |
-| UC-LOY-009 | GET    | `/business/loyalty/customers/:customerId/points`        |
-| UC-LOY-010 | GET    | `/business/loyalty/customers/:customerId/transactions`  |
-| UC-LOY-011 | POST   | `/business/loyalty/customers/:customerId/points/adjust` |
-| UC-LOY-012 | GET    | `/business/loyalty/customers/:customerId/redemptions`   |
-| UC-LOY-013 | PUT    | `/business/loyalty/redemptions/:id/status`              |
-| UC-LOY-014 | POST   | `/business/loyalty/orders/:orderId/points`              |
-| UC-LOY-015 | GET    | `/loyalty/tiers`                                        |
-| UC-LOY-016 | GET    | `/loyalty/rewards`                                      |
-| UC-LOY-017 | GET    | `/loyalty/my-status`                                    |
-| UC-LOY-018 | GET    | `/loyalty/my-transactions`                              |
-| UC-LOY-019 | GET    | `/loyalty/my-redemptions`                               |
-| UC-LOY-020 | POST   | `/loyalty/redeem`                                       |
-
----
-
 ## Events Emitted
 
 | Event                     | Trigger           | Payload                            |
@@ -82,27 +55,38 @@ The Loyalty feature manages customer loyalty programs including points earning, 
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                       | Controller                                    | Description                                |
-| ------ | ---------------------------------------------- | --------------------------------------------- | ------------------------------------------ |
-| GET    | `/loyalty/customers/:customerId/points`        | `asyncHandler(getCustomerPoints)`             | Customer Management                        |
-| POST   | `/loyalty/customers/:customerId/points/adjust` | `asyncHandler(adjustCustomerPoints)`          | —                                          |
-| GET    | `/loyalty/customers/:customerId/redemptions`   | `asyncHandler(getCustomerRedemptions)`        | —                                          |
-| GET    | `/loyalty/customers/:customerId/transactions`  | `asyncHandler(getCustomerPointsTransactions)` | —                                          |
-| GET    | `/loyalty/my-redemptions`                      | `isCustomerLoggedIn`                          | —                                          |
-| GET    | `/loyalty/my-status`                           | `isCustomerLoggedIn`                          | Customer authenticated routes              |
-| GET    | `/loyalty/my-transactions`                     | `isCustomerLoggedIn`                          | —                                          |
-| POST   | `/loyalty/orders/:orderId/points`              | `asyncHandler(processOrderPoints)`            | Order Processing                           |
-| POST   | `/loyalty/redeem`                              | `isCustomerLoggedIn`                          | —                                          |
-| PUT    | `/loyalty/redemptions/:id/status`              | `asyncHandler(updateRedemptionStatus)`        | Redemption Management                      |
-| GET    | `/loyalty/rewards`                             | `asyncHandler(getRewards)`                    | Reward Management                          |
-| POST   | `/loyalty/rewards`                             | `asyncHandler(createReward)`                  | —                                          |
-| GET    | `/loyalty/rewards`                             | `asyncHandler(getPublicRewards)`              | —                                          |
-| GET    | `/loyalty/rewards/:id`                         | `asyncHandler(getRewardById)`                 | —                                          |
-| PUT    | `/loyalty/rewards/:id`                         | `asyncHandler(updateReward)`                  | —                                          |
-| GET    | `/loyalty/tiers`                               | `asyncHandler(getTiers)`                      | Tier Management                            |
-| POST   | `/loyalty/tiers`                               | `asyncHandler(createTier)`                    | —                                          |
-| GET    | `/loyalty/tiers`                               | `asyncHandler(getPublicTiers)`                | Public routes (no authentication required) |
-| GET    | `/loyalty/tiers/:id`                           | `asyncHandler(getTierById)`                   | —                                          |
-| PUT    | `/loyalty/tiers/:id`                           | `asyncHandler(updateTier)`                    | —                                          |
+| Method | Endpoint                                                | Controller                                    | Description                                |
+| ------ | ------------------------------------------------------- | --------------------------------------------- | ------------------------------------------ |
+| GET    | `/admin/loyalty/analytics`                              | `asyncHandler(loyaltyAnalytics)`              | Loyalty Analytics                          |
+| GET    | `/admin/loyalty/customers`                              | `asyncHandler(listCustomerLoyalty)`           | Customer Loyalty                           |
+| GET    | `/admin/loyalty/customers/:customerId`                  | `asyncHandler(viewCustomerLoyalty)`           | —                                          |
+| GET    | `/admin/loyalty/rewards`                                | `asyncHandler(listLoyaltyRewards)`            | Loyalty Rewards                            |
+| POST   | `/admin/loyalty/rewards`                                | `asyncHandler(createLoyaltyReward)`           | —                                          |
+| GET    | `/admin/loyalty/rewards/:rewardId`                      | `asyncHandler(viewLoyaltyReward)`             | —                                          |
+| POST   | `/admin/loyalty/rewards/:rewardId`                      | `asyncHandler(updateLoyaltyReward)`           | —                                          |
+| DELETE | `/admin/loyalty/rewards/:rewardId`                      | `asyncHandler(deleteLoyaltyReward)`           | —                                          |
+| GET    | `/admin/loyalty/rewards/:rewardId/edit`                 | `asyncHandler(editLoyaltyRewardForm)`         | —                                          |
+| GET    | `/admin/loyalty/rewards/create`                         | `asyncHandler(createLoyaltyRewardForm)`       | —                                          |
+| GET    | `/admin/loyalty/tiers`                                  | `asyncHandler(listLoyaltyTiers)`              | Loyalty Tiers                              |
+| GET    | `/business/loyalty/customers/:customerId/points`        | `asyncHandler(getCustomerPoints)`             | Customer Management                        |
+| POST   | `/business/loyalty/customers/:customerId/points/adjust` | `asyncHandler(adjustCustomerPoints)`          | —                                          |
+| GET    | `/business/loyalty/customers/:customerId/redemptions`   | `asyncHandler(getCustomerRedemptions)`        | —                                          |
+| GET    | `/business/loyalty/customers/:customerId/transactions`  | `asyncHandler(getCustomerPointsTransactions)` | —                                          |
+| POST   | `/business/loyalty/orders/:orderId/points`              | `asyncHandler(processOrderPoints)`            | Order Processing                           |
+| PUT    | `/business/loyalty/redemptions/:id/status`              | `asyncHandler(updateRedemptionStatus)`        | Redemption Management                      |
+| GET    | `/business/loyalty/rewards`                             | `asyncHandler(getRewards)`                    | Reward Management                          |
+| POST   | `/business/loyalty/rewards`                             | `asyncHandler(createReward)`                  | —                                          |
+| GET    | `/business/loyalty/rewards/:id`                         | `asyncHandler(getRewardById)`                 | —                                          |
+| PUT    | `/business/loyalty/rewards/:id`                         | `asyncHandler(updateReward)`                  | —                                          |
+| GET    | `/business/loyalty/tiers`                               | `asyncHandler(getTiers)`                      | Tier Management                            |
+| POST   | `/business/loyalty/tiers`                               | `asyncHandler(createTier)`                    | —                                          |
+| GET    | `/business/loyalty/tiers/:id`                           | `asyncHandler(getTierById)`                   | —                                          |
+| PUT    | `/business/loyalty/tiers/:id`                           | `asyncHandler(updateTier)`                    | —                                          |
+| GET    | `/customer/loyalty/my-redemptions`                      | `isCustomerLoggedIn`                          | —                                          |
+| GET    | `/customer/loyalty/my-status`                           | `isCustomerLoggedIn`                          | Customer authenticated routes              |
+| GET    | `/customer/loyalty/my-transactions`                     | `isCustomerLoggedIn`                          | —                                          |
+| POST   | `/customer/loyalty/redeem`                              | `isCustomerLoggedIn`                          | —                                          |
+| GET    | `/customer/loyalty/rewards`                             | `asyncHandler(getPublicRewards)`              | —                                          |
+| GET    | `/customer/loyalty/tiers`                               | `asyncHandler(getPublicTiers)`                | Public routes (no authentication required) |
 
 <!-- GENERATED:ENDPOINTS:END -->

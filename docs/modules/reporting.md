@@ -19,21 +19,6 @@ The Reporting module provides scheduled report generation and on-demand report e
 | UC-RPT-007 | Delete Report Schedule | Merchant/Admin | Delete a report schedule by ID                                                               |
 | UC-RPT-008 | List Report Executions | Merchant/Admin | List execution history for a specific report schedule                                        |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                             |
-| ---------- | ------ | ---------------------------------------------------- |
-| UC-RPT-001 | POST   | `/business/reports/generate`                         |
-| UC-RPT-002 | GET    | `/business/reports/templates`                        |
-| UC-RPT-003 | POST   | `/business/reports/schedules`                        |
-| UC-RPT-004 | GET    | `/business/reports/schedules`                        |
-| UC-RPT-005 | GET    | `/business/reports/schedules/:scheduleId`            |
-| UC-RPT-006 | PUT    | `/business/reports/schedules/:scheduleId`            |
-| UC-RPT-007 | DELETE | `/business/reports/schedules/:scheduleId`            |
-| UC-RPT-008 | GET    | `/business/reports/schedules/:scheduleId/executions` |
-
----
-
 ## Domain Errors
 
 | Error Class                     | Code                                  | Status | Description                       |
@@ -106,15 +91,24 @@ The reporting module does not currently emit domain events.
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                    | Controller                         | Description                   |
-| ------ | ------------------------------------------- | ---------------------------------- | ----------------------------- |
-| POST   | `/reports/generate`                         | `asyncHandler(generateReport)`     | Report generation (on-demand) |
-| GET    | `/reports/schedules`                        | `asyncHandler(listSchedules)`      | Report schedule CRUD          |
-| POST   | `/reports/schedules`                        | `asyncHandler(createSchedule)`     | —                             |
-| GET    | `/reports/schedules/:scheduleId`            | `asyncHandler(getSchedule)`        | —                             |
-| PUT    | `/reports/schedules/:scheduleId`            | `asyncHandler(updateSchedule)`     | —                             |
-| DELETE | `/reports/schedules/:scheduleId`            | `asyncHandler(deleteSchedule)`     | —                             |
-| GET    | `/reports/schedules/:scheduleId/executions` | `asyncHandler(listExecutions)`     | Report executions (history)   |
-| GET    | `/reports/templates`                        | `asyncHandler(getReportTemplates)` | Report templates              |
+| Method | Endpoint                                             | Controller                         | Description                   |
+| ------ | ---------------------------------------------------- | ---------------------------------- | ----------------------------- |
+| GET    | `/admin/reporting`                                   | `asyncHandler(reportingDashboard)` | —                             |
+| POST   | `/admin/reporting/generate`                          | `asyncHandler(generateReport)`     | —                             |
+| GET    | `/admin/reporting/schedules`                         | `asyncHandler(listSchedules)`      | —                             |
+| POST   | `/admin/reporting/schedules`                         | `asyncHandler(createSchedule)`     | —                             |
+| GET    | `/admin/reporting/schedules/:scheduleId`             | `asyncHandler(viewSchedule)`       | —                             |
+| POST   | `/admin/reporting/schedules/:scheduleId`             | `asyncHandler(updateSchedule)`     | —                             |
+| DELETE | `/admin/reporting/schedules/:scheduleId`             | `asyncHandler(deleteSchedule)`     | —                             |
+| GET    | `/admin/reporting/schedules/:scheduleId/edit`        | `asyncHandler(editScheduleForm)`   | —                             |
+| GET    | `/admin/reporting/schedules/create`                  | `asyncHandler(createScheduleForm)` | —                             |
+| POST   | `/business/reports/generate`                         | `asyncHandler(generateReport)`     | Report generation (on-demand) |
+| GET    | `/business/reports/schedules`                        | `asyncHandler(listSchedules)`      | Report schedule CRUD          |
+| POST   | `/business/reports/schedules`                        | `asyncHandler(createSchedule)`     | —                             |
+| GET    | `/business/reports/schedules/:scheduleId`            | `asyncHandler(getSchedule)`        | —                             |
+| PUT    | `/business/reports/schedules/:scheduleId`            | `asyncHandler(updateSchedule)`     | —                             |
+| DELETE | `/business/reports/schedules/:scheduleId`            | `asyncHandler(deleteSchedule)`     | —                             |
+| GET    | `/business/reports/schedules/:scheduleId/executions` | `asyncHandler(listExecutions)`     | Report executions (history)   |
+| GET    | `/business/reports/templates`                        | `asyncHandler(getReportTemplates)` | Report templates              |
 
 <!-- GENERATED:ENDPOINTS:END -->

@@ -28,30 +28,6 @@ The Analytics feature provides analytics and reporting capabilities, tracking ev
 | UC-ANA-016 | Update Dashboard         | Merchant/Admin | Update an existing dashboard's name, layout, widgets, filters, or sharing settings               |
 | UC-ANA-017 | Delete Dashboard         | Merchant/Admin | Permanently delete a custom dashboard (system defaults cannot be deleted)                        |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                  |
-| ---------- | ------ | ----------------------------------------- |
-| UC-ANA-001 | GET    | `/business/analytics/sales/dashboard`     |
-| UC-ANA-002 | GET    | `/business/analytics/sales/daily`         |
-| UC-ANA-003 | GET    | `/business/analytics/products`            |
-| UC-ANA-004 | GET    | `/business/analytics/products/top`        |
-| UC-ANA-005 | GET    | `/business/analytics/search`              |
-| UC-ANA-006 | GET    | `/business/analytics/search/zero-results` |
-| UC-ANA-007 | GET    | `/business/analytics/customers/cohorts`   |
-| UC-ANA-008 | GET    | `/business/analytics/events`              |
-| UC-ANA-009 | GET    | `/business/analytics/events/counts`       |
-| UC-ANA-010 | GET    | `/business/analytics/snapshots`           |
-| UC-ANA-011 | GET    | `/business/analytics/snapshots/latest`    |
-| UC-ANA-012 | GET    | `/business/analytics/realtime`            |
-| UC-ANA-013 | GET    | `/business/analytics/dashboards`          |
-| UC-ANA-014 | GET    | `/business/analytics/dashboards/:id`      |
-| UC-ANA-015 | POST   | `/business/analytics/dashboards`          |
-| UC-ANA-016 | PUT    | `/business/analytics/dashboards/:id`      |
-| UC-ANA-017 | DELETE | `/business/analytics/dashboards/:id`      |
-
----
-
 ## Events Tracked
 
 The analytics system listens to and tracks these events:
@@ -95,24 +71,38 @@ The analytics system listens to and tracks these events:
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                         | Controller                            | Description                                                                |
-| ------ | -------------------------------- | ------------------------------------- | -------------------------------------------------------------------------- |
-| GET    | `/analytics/customers/cohorts`   | `asyncHandler(getCustomerCohorts)`    | GET /business/analytics/customers/cohorts - Get customer cohort analysis   |
-| GET    | `/analytics/dashboards`          | `asyncHandler(getDashboards)`         | GET /business/analytics/dashboards - List dashboards                       |
-| POST   | `/analytics/dashboards`          | `asyncHandler(createDashboard)`       | POST /business/analytics/dashboards - Create dashboard                     |
-| GET    | `/analytics/dashboards/:id`      | `asyncHandler(getDashboard)`          | GET /business/analytics/dashboards/:id - Get dashboard                     |
-| PUT    | `/analytics/dashboards/:id`      | `asyncHandler(updateDashboard)`       | PUT /business/analytics/dashboards/:id - Update dashboard                  |
-| DELETE | `/analytics/dashboards/:id`      | `asyncHandler(deleteDashboard)`       | DELETE /business/analytics/dashboards/:id - Delete dashboard               |
-| GET    | `/analytics/events`              | `asyncHandler(getEvents)`             | GET /business/analytics/events - Get tracked events                        |
-| GET    | `/analytics/events/counts`       | `asyncHandler(getEventCounts)`        | GET /business/analytics/events/counts - Get event counts by period         |
-| GET    | `/analytics/products`            | `asyncHandler(getProductPerformance)` | GET /business/analytics/products - Get product performance data            |
-| GET    | `/analytics/products/top`        | `asyncHandler(getTopProducts)`        | GET /business/analytics/products/top - Get top performing products         |
-| GET    | `/analytics/realtime`            | `asyncHandler(getRealTimeMetrics)`    | GET /business/analytics/realtime - Get real-time metrics                   |
-| GET    | `/analytics/sales/daily`         | `asyncHandler(getSalesDaily)`         | GET /business/analytics/sales/daily - Get daily sales data                 |
-| GET    | `/analytics/sales/dashboard`     | `asyncHandler(getSalesDashboard)`     | GET /business/analytics/sales/dashboard - Get sales dashboard with summary |
-| GET    | `/analytics/search`              | `asyncHandler(getSearchAnalytics)`    | GET /business/analytics/search - Get search analytics                      |
-| GET    | `/analytics/search/zero-results` | `asyncHandler(getZeroResultSearches)` | GET /business/analytics/search/zero-results - Get zero result searches     |
-| GET    | `/analytics/snapshots`           | `asyncHandler(getSnapshots)`          | GET /business/analytics/snapshots - Get historical snapshots               |
-| GET    | `/analytics/snapshots/latest`    | `asyncHandler(getLatestSnapshot)`     | GET /business/analytics/snapshots/latest - Get latest snapshot             |
+| Method | Endpoint                                         | Controller                            | Description                                                                |
+| ------ | ------------------------------------------------ | ------------------------------------- | -------------------------------------------------------------------------- |
+| GET    | `/admin/analytics`                               | `asyncHandler(analyticsDashboard)`    | Analytics Dashboard                                                        |
+| GET    | `/admin/analytics/ai-recommendations`            | `asyncHandler(aiRecommendations)`     | AI Recommendations                                                         |
+| GET    | `/admin/analytics/customers`                     | `asyncHandler(customerAnalytics)`     | Customer Analytics                                                         |
+| GET    | `/admin/analytics/customers/:segmentId`          | `asyncHandler(customerAnalytics)`     | —                                                                          |
+| GET    | `/admin/analytics/dashboard`                     | `asyncHandler(analyticsDashboard)`    | —                                                                          |
+| GET    | `/admin/analytics/executive`                     | `asyncHandler(executiveDashboard)`    | Executive Dashboard                                                        |
+| GET    | `/admin/analytics/predictive`                    | `asyncHandler(predictiveAnalytics)`   | Predictive Analytics                                                       |
+| GET    | `/admin/analytics/reports`                       | `asyncHandler(automatedReports)`      | Automated Reporting Management                                             |
+| POST   | `/admin/analytics/reports/run-now`               | `asyncHandler(runReportNow)`          | —                                                                          |
+| POST   | `/admin/analytics/reports/schedules`             | `asyncHandler(createReportSchedule)`  | —                                                                          |
+| PUT    | `/admin/analytics/reports/schedules/:scheduleId` | `asyncHandler(updateReportSchedule)`  | —                                                                          |
+| DELETE | `/admin/analytics/reports/schedules/:scheduleId` | `asyncHandler(deleteReportSchedule)`  | —                                                                          |
+| GET    | `/admin/analytics/store-sales`                   | `asyncHandler(storeSalesDashboard)`   | —                                                                          |
+| GET    | `/admin/api/analytics/realtime`                  | `asyncHandler(realTimeMetrics)`       | Real-time Metrics API                                                      |
+| GET    | `/business/analytics/customers/cohorts`          | `asyncHandler(getCustomerCohorts)`    | GET /business/analytics/customers/cohorts - Get customer cohort analysis   |
+| GET    | `/business/analytics/dashboards`                 | `asyncHandler(getDashboards)`         | GET /business/analytics/dashboards - List dashboards                       |
+| POST   | `/business/analytics/dashboards`                 | `asyncHandler(createDashboard)`       | POST /business/analytics/dashboards - Create dashboard                     |
+| GET    | `/business/analytics/dashboards/:id`             | `asyncHandler(getDashboard)`          | GET /business/analytics/dashboards/:id - Get dashboard                     |
+| PUT    | `/business/analytics/dashboards/:id`             | `asyncHandler(updateDashboard)`       | PUT /business/analytics/dashboards/:id - Update dashboard                  |
+| DELETE | `/business/analytics/dashboards/:id`             | `asyncHandler(deleteDashboard)`       | DELETE /business/analytics/dashboards/:id - Delete dashboard               |
+| GET    | `/business/analytics/events`                     | `asyncHandler(getEvents)`             | GET /business/analytics/events - Get tracked events                        |
+| GET    | `/business/analytics/events/counts`              | `asyncHandler(getEventCounts)`        | GET /business/analytics/events/counts - Get event counts by period         |
+| GET    | `/business/analytics/products`                   | `asyncHandler(getProductPerformance)` | GET /business/analytics/products - Get product performance data            |
+| GET    | `/business/analytics/products/top`               | `asyncHandler(getTopProducts)`        | GET /business/analytics/products/top - Get top performing products         |
+| GET    | `/business/analytics/realtime`                   | `asyncHandler(getRealTimeMetrics)`    | GET /business/analytics/realtime - Get real-time metrics                   |
+| GET    | `/business/analytics/sales/daily`                | `asyncHandler(getSalesDaily)`         | GET /business/analytics/sales/daily - Get daily sales data                 |
+| GET    | `/business/analytics/sales/dashboard`            | `asyncHandler(getSalesDashboard)`     | GET /business/analytics/sales/dashboard - Get sales dashboard with summary |
+| GET    | `/business/analytics/search`                     | `asyncHandler(getSearchAnalytics)`    | GET /business/analytics/search - Get search analytics                      |
+| GET    | `/business/analytics/search/zero-results`        | `asyncHandler(getZeroResultSearches)` | GET /business/analytics/search/zero-results - Get zero result searches     |
+| GET    | `/business/analytics/snapshots`                  | `asyncHandler(getSnapshots)`          | GET /business/analytics/snapshots - Get historical snapshots               |
+| GET    | `/business/analytics/snapshots/latest`           | `asyncHandler(getLatestSnapshot)`     | GET /business/analytics/snapshots/latest - Get latest snapshot             |
 
 <!-- GENERATED:ENDPOINTS:END -->

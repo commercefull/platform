@@ -48,34 +48,30 @@ The Segment module provides customer data platform (CDP) capabilities — custom
 | `segmentMembership`      | Membership records linking customers to segments |
 | `segmentCustomerProfile` | Aggregated customer profiles with metrics        |
 
-## Routes
-
-| Method | Endpoint                                 | Description            |
-| ------ | ---------------------------------------- | ---------------------- |
-| GET    | `/business/segment/segments`             | List segments          |
-| POST   | `/business/segment/segments`             | Create segment         |
-| GET    | `/business/segment/segments/:id`         | Get segment details    |
-| PUT    | `/business/segment/segments/:id`         | Update segment         |
-| DELETE | `/business/segment/segments/:id`         | Delete segment         |
-| GET    | `/business/segment/segments/:id/members` | List segment members   |
-| GET    | `/business/segment/profiles`             | List customer profiles |
-| GET    | `/business/segment/profiles/:customerId` | Get customer profile   |
-
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                 | Controller               | Description                                                                    |
-| ------ | ---------------------------------------- | ------------------------ | ------------------------------------------------------------------------------ |
-| GET    | `/segment`                               | `isOrganizationLoggedIn` | Segment CRUD                                                                   |
-| POST   | `/segment`                               | `isOrganizationLoggedIn` | —                                                                              |
-| GET    | `/segment/:segmentId`                    | `isOrganizationLoggedIn` | —                                                                              |
-| PUT    | `/segment/:segmentId`                    | `isOrganizationLoggedIn` | —                                                                              |
-| DELETE | `/segment/:segmentId`                    | `isOrganizationLoggedIn` | —                                                                              |
-| POST   | `/segment/:segmentId/evaluate`           | `isOrganizationLoggedIn` | Segment evaluation & members                                                   |
-| GET    | `/segment/:segmentId/members`            | `isOrganizationLoggedIn` | —                                                                              |
-| GET    | `/segment/profiles`                      | `isOrganizationLoggedIn` | Customer profiles (must be before /segment/:segmentId to avoid param matching) |
-| GET    | `/segment/profiles/:customerId`          | `isOrganizationLoggedIn` | —                                                                              |
-| POST   | `/segment/profiles/:customerId/compute`  | `isOrganizationLoggedIn` | —                                                                              |
-| GET    | `/segment/profiles/:customerId/segments` | `isOrganizationLoggedIn` | —                                                                              |
-| POST   | `/segment/profiles/recompute-all`        | `isOrganizationLoggedIn` | —                                                                              |
+| Method | Endpoint                                          | Controller                         | Description                                                                    |
+| ------ | ------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
+| GET    | `/admin/segments`                                 | `asyncHandler(listSegments)`       | —                                                                              |
+| POST   | `/admin/segments`                                 | `asyncHandler(createSegment)`      | —                                                                              |
+| GET    | `/admin/segments/:segmentId`                      | `asyncHandler(viewSegment)`        | —                                                                              |
+| POST   | `/admin/segments/:segmentId`                      | `asyncHandler(updateSegment)`      | —                                                                              |
+| POST   | `/admin/segments/:segmentId/delete`               | `asyncHandler(deleteSegment)`      | —                                                                              |
+| GET    | `/admin/segments/:segmentId/edit`                 | `asyncHandler(editSegmentForm)`    | —                                                                              |
+| POST   | `/admin/segments/:segmentId/evaluate`             | `asyncHandler(evaluateSegment)`    | —                                                                              |
+| GET    | `/admin/segments/:segmentId/members`              | `asyncHandler(viewSegmentMembers)` | —                                                                              |
+| GET    | `/admin/segments/create`                          | `asyncHandler(createSegmentForm)`  | —                                                                              |
+| GET    | `/business/segment`                               | `isOrganizationLoggedIn`           | Segment CRUD                                                                   |
+| POST   | `/business/segment`                               | `isOrganizationLoggedIn`           | —                                                                              |
+| GET    | `/business/segment/:segmentId`                    | `isOrganizationLoggedIn`           | —                                                                              |
+| PUT    | `/business/segment/:segmentId`                    | `isOrganizationLoggedIn`           | —                                                                              |
+| DELETE | `/business/segment/:segmentId`                    | `isOrganizationLoggedIn`           | —                                                                              |
+| POST   | `/business/segment/:segmentId/evaluate`           | `isOrganizationLoggedIn`           | Segment evaluation & members                                                   |
+| GET    | `/business/segment/:segmentId/members`            | `isOrganizationLoggedIn`           | —                                                                              |
+| GET    | `/business/segment/profiles`                      | `isOrganizationLoggedIn`           | Customer profiles (must be before /segment/:segmentId to avoid param matching) |
+| GET    | `/business/segment/profiles/:customerId`          | `isOrganizationLoggedIn`           | —                                                                              |
+| POST   | `/business/segment/profiles/:customerId/compute`  | `isOrganizationLoggedIn`           | —                                                                              |
+| GET    | `/business/segment/profiles/:customerId/segments` | `isOrganizationLoggedIn`           | —                                                                              |
+| POST   | `/business/segment/profiles/recompute-all`        | `isOrganizationLoggedIn`           | —                                                                              |
 
 <!-- GENERATED:ENDPOINTS:END -->

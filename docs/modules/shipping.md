@@ -23,23 +23,6 @@ Rate calculation is lane-aware: `CalculateShippingRates` evaluates conditions wi
 | UC-SHP-009 | Void Shipping Label   | Merchant/Admin | Void a previously generated shipping label                                            |
 | UC-SHP-010 | Get Tracking Info     | Customer       | Retrieve shipment tracking status by tracking number                                  |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                             |
-| ---------- | ------ | ------------------------------------ |
-| UC-SHP-001 | GET    | `/business/shipping/carriers`        |
-| UC-SHP-002 | GET    | `/business/shipping/carriers/:id`    |
-| UC-SHP-003 | POST   | `/business/shipping/carriers`        |
-| UC-SHP-004 | PUT    | `/business/shipping/carriers/:id`    |
-| UC-SHP-005 | DELETE | `/business/shipping/carriers/:id`    |
-| UC-SHP-006 | POST   | `/shipping/rates`                    |
-| UC-SHP-007 | POST   | `/business/shipping/labels`          |
-| UC-SHP-008 | GET    | `/business/shipping/labels/:id`      |
-| UC-SHP-009 | POST   | `/business/shipping/labels/:id/void` |
-| UC-SHP-010 | GET    | `/shipping/tracking/:trackingNumber` |
-
----
-
 ## Events Emitted
 
 | Event                       | Trigger           | Payload                          |
@@ -62,48 +45,83 @@ Rate calculation is lane-aware: `CalculateShippingRates` evaluates conditions wi
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                    | Controller                           | Description                                   |
-| ------ | --------------------------- | ------------------------------------ | --------------------------------------------- |
-| POST   | `/calculate-rates`          | `asyncHandler(calculateRates)`       | —                                             |
-| POST   | `/calculate-rates`          | `asyncHandler(calculateRates)`       | Calculate shipping rates for an order         |
-| GET    | `/carriers`                 | `asyncHandler(getCarriers)`          | —                                             |
-| POST   | `/carriers`                 | `asyncHandler(createCarrier)`        | —                                             |
-| GET    | `/carriers/:id`             | `asyncHandler(getCarrierById)`       | —                                             |
-| PUT    | `/carriers/:id`             | `asyncHandler(updateCarrier)`        | —                                             |
-| DELETE | `/carriers/:id`             | `asyncHandler(deleteCarrier)`        | —                                             |
-| POST   | `/estimate-delivery`        | `asyncHandler(estimateDelivery)`     | Estimate delivery time for a shipping method  |
-| POST   | `/labels`                   | `asyncHandler(createLabel)`          | —                                             |
-| GET    | `/labels/:id`               | `asyncHandler(getLabel)`             | —                                             |
-| POST   | `/labels/:id/void`          | `asyncHandler(voidLabel)`            | —                                             |
-| GET    | `/labels/order/:orderId`    | `asyncHandler(getLabelsByOrder)`     | —                                             |
-| GET    | `/methods`                  | `asyncHandler(getMethods)`           | —                                             |
-| POST   | `/methods`                  | `asyncHandler(createMethod)`         | —                                             |
-| GET    | `/methods`                  | `asyncHandler(getMethods)`           | Get available shipping methods (for checkout) |
-| GET    | `/methods/:id`              | `asyncHandler(getMethodById)`        | —                                             |
-| PUT    | `/methods/:id`              | `asyncHandler(updateMethod)`         | —                                             |
-| DELETE | `/methods/:id`              | `asyncHandler(deleteMethod)`         | —                                             |
-| GET    | `/packaging-types`          | `asyncHandler(getPackagingTypes)`    | —                                             |
-| POST   | `/packaging-types`          | `asyncHandler(createPackagingType)`  | —                                             |
-| GET    | `/packaging-types`          | `asyncHandler(getPackagingTypes)`    | Get packaging types (for reference)           |
-| GET    | `/packaging-types/:id`      | `asyncHandler(getPackagingTypeById)` | —                                             |
-| PUT    | `/packaging-types/:id`      | `asyncHandler(updatePackagingType)`  | —                                             |
-| DELETE | `/packaging-types/:id`      | `asyncHandler(deletePackagingType)`  | —                                             |
-| GET    | `/rates`                    | `asyncHandler(getRates)`             | —                                             |
-| POST   | `/rates`                    | `asyncHandler(createRate)`           | —                                             |
-| GET    | `/rates/:id`                | `asyncHandler(getRateById)`          | —                                             |
-| PUT    | `/rates/:id`                | `asyncHandler(updateRate)`           | —                                             |
-| DELETE | `/rates/:id`                | `asyncHandler(deleteRate)`           | —                                             |
-| GET    | `/rates/:rateId/surcharges` | `asyncHandler(getSurchargesByRate)`  | —                                             |
-| POST   | `/surcharges`               | `asyncHandler(createSurcharge)`      | —                                             |
-| GET    | `/surcharges/:id`           | `asyncHandler(getSurchargeById)`     | —                                             |
-| PUT    | `/surcharges/:id`           | `asyncHandler(updateSurcharge)`      | —                                             |
-| DELETE | `/surcharges/:id`           | `asyncHandler(deleteSurcharge)`      | —                                             |
-| GET    | `/track`                    | `asyncHandler(trackShipment)`        | —                                             |
-| GET    | `/track/:id`                | `asyncHandler(trackShipment)`        | —                                             |
-| GET    | `/zones`                    | `asyncHandler(getZones)`             | —                                             |
-| POST   | `/zones`                    | `asyncHandler(createZone)`           | —                                             |
-| GET    | `/zones/:id`                | `asyncHandler(getZoneById)`          | —                                             |
-| PUT    | `/zones/:id`                | `asyncHandler(updateZone)`           | —                                             |
-| DELETE | `/zones/:id`                | `asyncHandler(deleteZone)`           | —                                             |
+| Method | Endpoint                                       | Controller                                  | Description                                   |
+| ------ | ---------------------------------------------- | ------------------------------------------- | --------------------------------------------- |
+| GET    | `/admin/shipping`                              | `asyncHandler(listShippingMethods)`         | Shipping overview - redirect to methods       |
+| POST   | `/admin/shipping/methods`                      | `asyncHandler(createShippingMethod)`        | —                                             |
+| GET    | `/admin/shipping/methods/:methodId`            | `asyncHandler(viewShippingMethod)`          | —                                             |
+| POST   | `/admin/shipping/methods/:methodId`            | `asyncHandler(updateShippingMethod)`        | —                                             |
+| DELETE | `/admin/shipping/methods/:methodId`            | `asyncHandler(deleteShippingMethod)`        | —                                             |
+| POST   | `/admin/shipping/methods/:methodId/activate`   | `asyncHandler(activateShippingMethod)`      | —                                             |
+| POST   | `/admin/shipping/methods/:methodId/deactivate` | `asyncHandler(deactivateShippingMethod)`    | —                                             |
+| GET    | `/admin/shipping/methods/:methodId/edit`       | `asyncHandler(editShippingMethodForm)`      | —                                             |
+| GET    | `/admin/shipping/methods/create`               | `asyncHandler(createShippingMethodForm)`    | —                                             |
+| GET    | `/admin/shipping/rates`                        | `asyncHandler(listShippingRates)`           | —                                             |
+| POST   | `/admin/shipping/rates`                        | `asyncHandler(createShippingRate)`          | —                                             |
+| GET    | `/admin/shipping/rates/:rateId`                | `asyncHandler(viewShippingRate)`            | —                                             |
+| POST   | `/admin/shipping/rates/:rateId`                | `asyncHandler(updateShippingRate)`          | —                                             |
+| DELETE | `/admin/shipping/rates/:rateId`                | `asyncHandler(deleteShippingRate)`          | —                                             |
+| POST   | `/admin/shipping/rates/:rateId/activate`       | `asyncHandler(activateShippingRate)`        | —                                             |
+| POST   | `/admin/shipping/rates/:rateId/deactivate`     | `asyncHandler(deactivateShippingRate)`      | —                                             |
+| GET    | `/admin/shipping/rates/:rateId/edit`           | `asyncHandler(editShippingRateForm)`        | —                                             |
+| POST   | `/admin/shipping/rates/calculate`              | `asyncHandler(calculateShippingRate)`       | —                                             |
+| GET    | `/admin/shipping/rates/create`                 | `asyncHandler(createShippingRateForm)`      | —                                             |
+| GET    | `/admin/shipping/surcharges`                   | `asyncHandler(listShippingSurcharges)`      | —                                             |
+| POST   | `/admin/shipping/surcharges`                   | `asyncHandler(createShippingSurcharge)`     | —                                             |
+| GET    | `/admin/shipping/surcharges/:surchargeId`      | `asyncHandler(viewShippingSurcharge)`       | —                                             |
+| POST   | `/admin/shipping/surcharges/:surchargeId`      | `asyncHandler(updateShippingSurcharge)`     | —                                             |
+| DELETE | `/admin/shipping/surcharges/:surchargeId`      | `asyncHandler(deleteShippingSurcharge)`     | —                                             |
+| GET    | `/admin/shipping/surcharges/:surchargeId/edit` | `asyncHandler(editShippingSurchargeForm)`   | —                                             |
+| GET    | `/admin/shipping/surcharges/create`            | `asyncHandler(createShippingSurchargeForm)` | —                                             |
+| GET    | `/admin/shipping/zones`                        | `asyncHandler(listShippingZones)`           | —                                             |
+| POST   | `/admin/shipping/zones`                        | `asyncHandler(createShippingZone)`          | —                                             |
+| GET    | `/admin/shipping/zones/:zoneId`                | `asyncHandler(viewShippingZone)`            | —                                             |
+| POST   | `/admin/shipping/zones/:zoneId`                | `asyncHandler(updateShippingZone)`          | —                                             |
+| DELETE | `/admin/shipping/zones/:zoneId`                | `asyncHandler(deleteShippingZone)`          | —                                             |
+| POST   | `/admin/shipping/zones/:zoneId/activate`       | `asyncHandler(activateShippingZone)`        | —                                             |
+| POST   | `/admin/shipping/zones/:zoneId/deactivate`     | `asyncHandler(deactivateShippingZone)`      | —                                             |
+| GET    | `/admin/shipping/zones/:zoneId/edit`           | `asyncHandler(editShippingZoneForm)`        | —                                             |
+| GET    | `/admin/shipping/zones/create`                 | `asyncHandler(createShippingZoneForm)`      | —                                             |
+| POST   | `/business/calculate-rates`                    | `asyncHandler(calculateRates)`              | —                                             |
+| GET    | `/business/carriers`                           | `asyncHandler(getCarriers)`                 | —                                             |
+| POST   | `/business/carriers`                           | `asyncHandler(createCarrier)`               | —                                             |
+| GET    | `/business/carriers/:id`                       | `asyncHandler(getCarrierById)`              | —                                             |
+| PUT    | `/business/carriers/:id`                       | `asyncHandler(updateCarrier)`               | —                                             |
+| DELETE | `/business/carriers/:id`                       | `asyncHandler(deleteCarrier)`               | —                                             |
+| POST   | `/business/labels`                             | `asyncHandler(createLabel)`                 | —                                             |
+| GET    | `/business/labels/:id`                         | `asyncHandler(getLabel)`                    | —                                             |
+| POST   | `/business/labels/:id/void`                    | `asyncHandler(voidLabel)`                   | —                                             |
+| GET    | `/business/labels/order/:orderId`              | `asyncHandler(getLabelsByOrder)`            | —                                             |
+| GET    | `/business/methods`                            | `asyncHandler(getMethods)`                  | —                                             |
+| POST   | `/business/methods`                            | `asyncHandler(createMethod)`                | —                                             |
+| GET    | `/business/methods/:id`                        | `asyncHandler(getMethodById)`               | —                                             |
+| PUT    | `/business/methods/:id`                        | `asyncHandler(updateMethod)`                | —                                             |
+| DELETE | `/business/methods/:id`                        | `asyncHandler(deleteMethod)`                | —                                             |
+| GET    | `/business/packaging-types`                    | `asyncHandler(getPackagingTypes)`           | —                                             |
+| POST   | `/business/packaging-types`                    | `asyncHandler(createPackagingType)`         | —                                             |
+| GET    | `/business/packaging-types/:id`                | `asyncHandler(getPackagingTypeById)`        | —                                             |
+| PUT    | `/business/packaging-types/:id`                | `asyncHandler(updatePackagingType)`         | —                                             |
+| DELETE | `/business/packaging-types/:id`                | `asyncHandler(deletePackagingType)`         | —                                             |
+| GET    | `/business/rates`                              | `asyncHandler(getRates)`                    | —                                             |
+| POST   | `/business/rates`                              | `asyncHandler(createRate)`                  | —                                             |
+| GET    | `/business/rates/:id`                          | `asyncHandler(getRateById)`                 | —                                             |
+| PUT    | `/business/rates/:id`                          | `asyncHandler(updateRate)`                  | —                                             |
+| DELETE | `/business/rates/:id`                          | `asyncHandler(deleteRate)`                  | —                                             |
+| GET    | `/business/rates/:rateId/surcharges`           | `asyncHandler(getSurchargesByRate)`         | —                                             |
+| POST   | `/business/surcharges`                         | `asyncHandler(createSurcharge)`             | —                                             |
+| GET    | `/business/surcharges/:id`                     | `asyncHandler(getSurchargeById)`            | —                                             |
+| PUT    | `/business/surcharges/:id`                     | `asyncHandler(updateSurcharge)`             | —                                             |
+| DELETE | `/business/surcharges/:id`                     | `asyncHandler(deleteSurcharge)`             | —                                             |
+| GET    | `/business/track`                              | `asyncHandler(trackShipment)`               | —                                             |
+| GET    | `/business/track/:id`                          | `asyncHandler(trackShipment)`               | —                                             |
+| GET    | `/business/zones`                              | `asyncHandler(getZones)`                    | —                                             |
+| POST   | `/business/zones`                              | `asyncHandler(createZone)`                  | —                                             |
+| GET    | `/business/zones/:id`                          | `asyncHandler(getZoneById)`                 | —                                             |
+| PUT    | `/business/zones/:id`                          | `asyncHandler(updateZone)`                  | —                                             |
+| DELETE | `/business/zones/:id`                          | `asyncHandler(deleteZone)`                  | —                                             |
+| POST   | `/customer/calculate-rates`                    | `asyncHandler(calculateRates)`              | Calculate shipping rates for an order         |
+| POST   | `/customer/estimate-delivery`                  | `asyncHandler(estimateDelivery)`            | Estimate delivery time for a shipping method  |
+| GET    | `/customer/methods`                            | `asyncHandler(getMethods)`                  | Get available shipping methods (for checkout) |
+| GET    | `/customer/packaging-types`                    | `asyncHandler(getPackagingTypes)`           | Get packaging types (for reference)           |
 
 <!-- GENERATED:ENDPOINTS:END -->

@@ -31,7 +31,7 @@ import { promotionBusinessRouter, promotionCustomerRouter } from '../modules/pro
 import { storeCustomerRouter, storeRouter } from '../modules/store';
 import { fulfillmentBusinessRouter, fulfillmentCustomerRouter, fulfillmentLocationRouter } from '../modules/fulfillment';
 import { contentCustomerRouter, contentRouterAdmin } from '../modules/content';
-import { mediaRouter } from '../modules/media';
+import { damProxyRouter, mediaRouter } from '../modules/media';
 import { systemConfigurationRouter } from '../modules/configuration';
 import { webhookBusinessRouter } from '../modules/webhook';
 import { reportingBusinessRouter } from '../modules/reporting';
@@ -59,6 +59,12 @@ import { initSearchAdapter } from '../libs/search/init';
 import { configureGraphQL } from './graphql';
 import { moduleRegistry } from './moduleManifests';
 
+/** Public edge mounts: the DAM image proxy (unauthenticated; upstream DAM enforces publication) and the storefront. */
+function mountPublicEdgeRouters(app: HttpApplication): void {
+  app.use('/', damProxyRouter);
+  app.use('/', storefrontCustomerRouter);
+}
+
 /**
  * Configure all application routes
  */
@@ -78,8 +84,7 @@ export function configureRoutes(app: HttpApplication): void {
   // GraphQL endpoint — alongside REST, shares auth via context
   configureGraphQL(app);
 
-  // Storefront routes (public website)
-  app.use('/', storefrontCustomerRouter);
+  mountPublicEdgeRouters(app);
 
   app.use('/admin', adminRouter);
 

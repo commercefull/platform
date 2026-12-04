@@ -46,48 +46,6 @@ The Subscription feature manages recurring billing products, subscription plans,
 | UC-SUB-034 | Skip Next Delivery           | Customer       | Skip the next scheduled delivery for the customer's subscription                     |
 | UC-SUB-035 | Get Billing History          | Customer       | Retrieve the billing/order history for the customer's subscription                   |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                                        |
-| ---------- | ------ | --------------------------------------------------------------- |
-| UC-SUB-001 | GET    | `/business/subscriptions/products`                              |
-| UC-SUB-002 | GET    | `/business/subscriptions/products/:id`                          |
-| UC-SUB-003 | POST   | `/business/subscriptions/products`                              |
-| UC-SUB-004 | PUT    | `/business/subscriptions/products/:id`                          |
-| UC-SUB-005 | DELETE | `/business/subscriptions/products/:id`                          |
-| UC-SUB-006 | GET    | `/business/subscriptions/products/:productId/plans`             |
-| UC-SUB-007 | POST   | `/business/subscriptions/products/:productId/plans`             |
-| UC-SUB-008 | PUT    | `/business/subscriptions/products/:productId/plans/:planId`     |
-| UC-SUB-009 | DELETE | `/business/subscriptions/products/:productId/plans/:planId`     |
-| UC-SUB-010 | GET    | `/business/subscriptions/subscriptions`                         |
-| UC-SUB-011 | GET    | `/business/subscriptions/subscriptions/:id`                     |
-| UC-SUB-012 | POST   | `/business/subscriptions/subscriptions/:id/cancel`              |
-| UC-SUB-013 | POST   | `/business/subscriptions/subscriptions/:id/pause`               |
-| UC-SUB-014 | POST   | `/business/subscriptions/subscriptions/:id/resume`              |
-| UC-SUB-015 | PUT    | `/business/subscriptions/subscriptions/:id/status`              |
-| UC-SUB-016 | GET    | `/business/subscriptions/subscriptions/:subscriptionId/orders`  |
-| UC-SUB-017 | POST   | `/business/subscriptions/orders/:orderId/retry`                 |
-| UC-SUB-018 | POST   | `/business/subscriptions/orders/:orderId/skip`                  |
-| UC-SUB-019 | GET    | `/business/subscriptions/subscriptions/:subscriptionId/dunning` |
-| UC-SUB-020 | GET    | `/business/subscriptions/dunning/pending`                       |
-| UC-SUB-021 | GET    | `/business/subscriptions/billing/due`                           |
-| UC-SUB-022 | POST   | `/business/subscriptions/subscriptions/:id/bill`                |
-| UC-SUB-023 | GET    | `/subscriptions/products`                                       |
-| UC-SUB-024 | GET    | `/subscriptions/products/:productId`                            |
-| UC-SUB-025 | GET    | `/subscriptions/plans/:planId`                                  |
-| UC-SUB-026 | GET    | `/subscriptions/mine`                                           |
-| UC-SUB-027 | POST   | `/subscriptions/subscribe`                                      |
-| UC-SUB-028 | PUT    | `/subscriptions/mine/:id`                                       |
-| UC-SUB-029 | POST   | `/subscriptions/mine/:id/change-plan`                           |
-| UC-SUB-030 | POST   | `/subscriptions/mine/:id/pause`                                 |
-| UC-SUB-031 | POST   | `/subscriptions/mine/:id/resume`                                |
-| UC-SUB-032 | POST   | `/subscriptions/mine/:id/cancel`                                |
-| UC-SUB-033 | POST   | `/subscriptions/mine/:id/reactivate`                            |
-| UC-SUB-034 | POST   | `/subscriptions/mine/:id/skip`                                  |
-| UC-SUB-035 | GET    | `/subscriptions/mine/:id/orders`                                |
-
----
-
 ## Events Emitted
 
 | Event                         | Trigger                | Payload                              |
@@ -115,44 +73,58 @@ The Subscription feature manages recurring billing products, subscription plans,
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                           | Controller                                       | Description                 |
-| ------ | -------------------------------------------------- | ------------------------------------------------ | --------------------------- |
-| GET    | `/subscriptions`                                   | `asyncHandler(getCustomerSubscriptions)`         | —                           |
-| GET    | `/subscriptions/:id`                               | `asyncHandler(getCustomerSubscription)`          | —                           |
-| POST   | `/subscriptions/:id/bill`                          | `asyncHandler(processBillingCycle)`              | —                           |
-| POST   | `/subscriptions/:id/cancel`                        | `asyncHandler(cancelSubscriptionAdmin)`          | —                           |
-| POST   | `/subscriptions/:id/pause`                         | `asyncHandler(pauseSubscriptionAdmin)`           | —                           |
-| POST   | `/subscriptions/:id/resume`                        | `asyncHandler(resumeSubscriptionAdmin)`          | —                           |
-| PUT    | `/subscriptions/:id/status`                        | `asyncHandler(updateSubscriptionStatus)`         | —                           |
-| GET    | `/subscriptions/:subscriptionId/dunning`           | `asyncHandler(getDunningAttempts)`               | —                           |
-| GET    | `/subscriptions/:subscriptionId/orders`            | `asyncHandler(getSubscriptionOrders)`            | Subscription Orders         |
-| GET    | `/subscriptions/billing/due`                       | `asyncHandler(getSubscriptionsDueBilling)`       | —                           |
-| GET    | `/subscriptions/dunning/pending`                   | `asyncHandler(getPendingDunning)`                | —                           |
-| GET    | `/subscriptions/mine`                              | `isCustomerLoggedIn`                             | List and view subscriptions |
-| GET    | `/subscriptions/mine/:id`                          | `isCustomerLoggedIn`                             | —                           |
-| PUT    | `/subscriptions/mine/:id`                          | `isCustomerLoggedIn`                             | Manage subscription         |
-| POST   | `/subscriptions/mine/:id/cancel`                   | `asyncHandler(cancelMySubscription)`             | —                           |
-| POST   | `/subscriptions/mine/:id/change-plan`              | `asyncHandler(changePlan)`                       | —                           |
-| GET    | `/subscriptions/mine/:id/orders`                   | `asyncHandler(getMySubscriptionOrders)`          | Billing history             |
-| POST   | `/subscriptions/mine/:id/pause`                    | `asyncHandler(pauseMySubscription)`              | —                           |
-| POST   | `/subscriptions/mine/:id/reactivate`               | `asyncHandler(reactivateMySubscription)`         | —                           |
-| POST   | `/subscriptions/mine/:id/resume`                   | `asyncHandler(resumeMySubscription)`             | —                           |
-| POST   | `/subscriptions/mine/:id/skip`                     | `asyncHandler(skipNextDelivery)`                 | Skip delivery               |
-| POST   | `/subscriptions/orders/:orderId/retry`             | `asyncHandler(retrySubscriptionOrder)`           | —                           |
-| POST   | `/subscriptions/orders/:orderId/skip`              | `asyncHandler(skipSubscriptionOrder)`            | —                           |
-| GET    | `/subscriptions/plans/:planId`                     | `asyncHandler(getSubscriptionPlanDetails)`       | —                           |
-| GET    | `/subscriptions/products`                          | `asyncHandler(getSubscriptionProducts)`          | —                           |
-| POST   | `/subscriptions/products`                          | `asyncHandler(createSubscriptionProduct)`        | —                           |
-| GET    | `/subscriptions/products`                          | `asyncHandler(getAvailableSubscriptionProducts)` | —                           |
-| GET    | `/subscriptions/products/:id`                      | `asyncHandler(getSubscriptionProduct)`           | —                           |
-| PUT    | `/subscriptions/products/:id`                      | `asyncHandler(updateSubscriptionProduct)`        | —                           |
-| DELETE | `/subscriptions/products/:id`                      | `asyncHandler(deleteSubscriptionProduct)`        | —                           |
-| GET    | `/subscriptions/products/:productId`               | `asyncHandler(getSubscriptionProductDetails)`    | —                           |
-| GET    | `/subscriptions/products/:productId/plans`         | `asyncHandler(getSubscriptionPlans)`             | —                           |
-| POST   | `/subscriptions/products/:productId/plans`         | `asyncHandler(createSubscriptionPlan)`           | —                           |
-| GET    | `/subscriptions/products/:productId/plans/:planId` | `asyncHandler(getSubscriptionPlan)`              | —                           |
-| PUT    | `/subscriptions/products/:productId/plans/:planId` | `asyncHandler(updateSubscriptionPlan)`           | —                           |
-| DELETE | `/subscriptions/products/:productId/plans/:planId` | `asyncHandler(deleteSubscriptionPlan)`           | —                           |
-| POST   | `/subscriptions/subscribe`                         | `isCustomerLoggedIn`                             | Create subscription         |
+| Method | Endpoint                                                    | Controller                                       | Description                 |
+| ------ | ----------------------------------------------------------- | ------------------------------------------------ | --------------------------- |
+| GET    | `/admin/subscription/billing`                               | `asyncHandler(subscriptionBilling)`              | Subscription Billing        |
+| POST   | `/admin/subscription/billing/:subscriptionId/manage`        | `asyncHandler(manageFailedPayments)`             | —                           |
+| POST   | `/admin/subscription/billing/:subscriptionId/process`       | `asyncHandler(processSubscriptionBilling)`       | —                           |
+| GET    | `/admin/subscription/plans`                                 | `asyncHandler(listSubscriptionPlans)`            | Subscription Plans          |
+| POST   | `/admin/subscription/plans`                                 | `asyncHandler(createSubscriptionPlan)`           | —                           |
+| GET    | `/admin/subscription/plans/:planId`                         | `asyncHandler(viewSubscriptionPlan)`             | —                           |
+| POST   | `/admin/subscription/plans/:planId`                         | `asyncHandler(updateSubscriptionPlan)`           | —                           |
+| DELETE | `/admin/subscription/plans/:planId`                         | `asyncHandler(deleteSubscriptionPlan)`           | —                           |
+| GET    | `/admin/subscription/plans/:planId/edit`                    | `asyncHandler(editSubscriptionPlanForm)`         | —                           |
+| GET    | `/admin/subscription/plans/create`                          | `asyncHandler(createSubscriptionPlanForm)`       | —                           |
+| GET    | `/admin/subscription/subscriptions`                         | `asyncHandler(listCustomerSubscriptions)`        | Customer Subscriptions      |
+| GET    | `/admin/subscription/subscriptions/:subscriptionId`         | `asyncHandler(viewCustomerSubscription)`         | —                           |
+| POST   | `/admin/subscription/subscriptions/:subscriptionId/cancel`  | `asyncHandler(cancelCustomerSubscription)`       | —                           |
+| POST   | `/admin/subscription/subscriptions/:subscriptionId/status`  | `asyncHandler(updateSubscriptionStatus)`         | —                           |
+| GET    | `/business/subscriptions`                                   | `asyncHandler(getCustomerSubscriptions)`         | —                           |
+| GET    | `/business/subscriptions/:id`                               | `asyncHandler(getCustomerSubscription)`          | —                           |
+| POST   | `/business/subscriptions/:id/bill`                          | `asyncHandler(processBillingCycle)`              | —                           |
+| POST   | `/business/subscriptions/:id/cancel`                        | `asyncHandler(cancelSubscriptionAdmin)`          | —                           |
+| POST   | `/business/subscriptions/:id/pause`                         | `asyncHandler(pauseSubscriptionAdmin)`           | —                           |
+| POST   | `/business/subscriptions/:id/resume`                        | `asyncHandler(resumeSubscriptionAdmin)`          | —                           |
+| PUT    | `/business/subscriptions/:id/status`                        | `asyncHandler(updateSubscriptionStatus)`         | —                           |
+| GET    | `/business/subscriptions/:subscriptionId/dunning`           | `asyncHandler(getDunningAttempts)`               | —                           |
+| GET    | `/business/subscriptions/:subscriptionId/orders`            | `asyncHandler(getSubscriptionOrders)`            | Subscription Orders         |
+| GET    | `/business/subscriptions/billing/due`                       | `asyncHandler(getSubscriptionsDueBilling)`       | —                           |
+| GET    | `/business/subscriptions/dunning/pending`                   | `asyncHandler(getPendingDunning)`                | —                           |
+| POST   | `/business/subscriptions/orders/:orderId/retry`             | `asyncHandler(retrySubscriptionOrder)`           | —                           |
+| POST   | `/business/subscriptions/orders/:orderId/skip`              | `asyncHandler(skipSubscriptionOrder)`            | —                           |
+| GET    | `/business/subscriptions/products`                          | `asyncHandler(getSubscriptionProducts)`          | —                           |
+| POST   | `/business/subscriptions/products`                          | `asyncHandler(createSubscriptionProduct)`        | —                           |
+| GET    | `/business/subscriptions/products/:id`                      | `asyncHandler(getSubscriptionProduct)`           | —                           |
+| PUT    | `/business/subscriptions/products/:id`                      | `asyncHandler(updateSubscriptionProduct)`        | —                           |
+| DELETE | `/business/subscriptions/products/:id`                      | `asyncHandler(deleteSubscriptionProduct)`        | —                           |
+| GET    | `/business/subscriptions/products/:productId/plans`         | `asyncHandler(getSubscriptionPlans)`             | —                           |
+| POST   | `/business/subscriptions/products/:productId/plans`         | `asyncHandler(createSubscriptionPlan)`           | —                           |
+| GET    | `/business/subscriptions/products/:productId/plans/:planId` | `asyncHandler(getSubscriptionPlan)`              | —                           |
+| PUT    | `/business/subscriptions/products/:productId/plans/:planId` | `asyncHandler(updateSubscriptionPlan)`           | —                           |
+| DELETE | `/business/subscriptions/products/:productId/plans/:planId` | `asyncHandler(deleteSubscriptionPlan)`           | —                           |
+| GET    | `/customer/subscriptions/mine`                              | `isCustomerLoggedIn`                             | List and view subscriptions |
+| GET    | `/customer/subscriptions/mine/:id`                          | `isCustomerLoggedIn`                             | —                           |
+| PUT    | `/customer/subscriptions/mine/:id`                          | `isCustomerLoggedIn`                             | Manage subscription         |
+| POST   | `/customer/subscriptions/mine/:id/cancel`                   | `asyncHandler(cancelMySubscription)`             | —                           |
+| POST   | `/customer/subscriptions/mine/:id/change-plan`              | `asyncHandler(changePlan)`                       | —                           |
+| GET    | `/customer/subscriptions/mine/:id/orders`                   | `asyncHandler(getMySubscriptionOrders)`          | Billing history             |
+| POST   | `/customer/subscriptions/mine/:id/pause`                    | `asyncHandler(pauseMySubscription)`              | —                           |
+| POST   | `/customer/subscriptions/mine/:id/reactivate`               | `asyncHandler(reactivateMySubscription)`         | —                           |
+| POST   | `/customer/subscriptions/mine/:id/resume`                   | `asyncHandler(resumeMySubscription)`             | —                           |
+| POST   | `/customer/subscriptions/mine/:id/skip`                     | `asyncHandler(skipNextDelivery)`                 | Skip delivery               |
+| GET    | `/customer/subscriptions/plans/:planId`                     | `asyncHandler(getSubscriptionPlanDetails)`       | —                           |
+| GET    | `/customer/subscriptions/products`                          | `asyncHandler(getAvailableSubscriptionProducts)` | —                           |
+| GET    | `/customer/subscriptions/products/:productId`               | `asyncHandler(getSubscriptionProductDetails)`    | —                           |
+| POST   | `/customer/subscriptions/subscribe`                         | `isCustomerLoggedIn`                             | Create subscription         |
 
 <!-- GENERATED:ENDPOINTS:END -->

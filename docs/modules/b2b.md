@@ -55,67 +55,61 @@ The B2B module provides business-to-business commerce capabilities — company h
 | `b2bQuote`            | Quotes with line items and status lifecycle         |
 | `b2bApprovalWorkflow` | Approval workflows with thresholds and approvers    |
 
-## Routes
-
-| Method | Endpoint                              | Description                |
-| ------ | ------------------------------------- | -------------------------- |
-| POST   | `/business/b2b/companies`             | Register a new B2B company |
-| GET    | `/business/b2b/companies`             | List companies             |
-| GET    | `/business/b2b/companies/:id`         | Get company details        |
-| PUT    | `/business/b2b/companies/:id/approve` | Approve company            |
-| PUT    | `/business/b2b/companies/:id/suspend` | Suspend company            |
-| POST   | `/business/b2b/quotes`                | Create a quote             |
-| GET    | `/business/b2b/quotes`                | List quotes                |
-| GET    | `/business/b2b/quotes/:id`            | Get quote details          |
-| POST   | `/business/b2b/quotes/:id/send`       | Send quote to customer     |
-| POST   | `/business/b2b/approvals`             | Create approval workflow   |
-| PUT    | `/business/b2b/approvals/:id/approve` | Approve request            |
-| PUT    | `/business/b2b/approvals/:id/reject`  | Reject request             |
-
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                  | Controller               | Description              |
-| ------ | ----------------------------------------- | ------------------------ | ------------------------ |
-| GET    | `/approvals`                              | `isOrganizationLoggedIn` | Approval workflows       |
-| POST   | `/approvals`                              | `isOrganizationLoggedIn` | —                        |
-| GET    | `/approvals/:workflowId`                  | `isOrganizationLoggedIn` | —                        |
-| POST   | `/approvals/:workflowId/approve`          | `isOrganizationLoggedIn` | —                        |
-| POST   | `/approvals/:workflowId/cancel`           | `isOrganizationLoggedIn` | —                        |
-| POST   | `/approvals/:workflowId/escalate`         | `isOrganizationLoggedIn` | —                        |
-| POST   | `/approvals/:workflowId/reject`           | `isOrganizationLoggedIn` | —                        |
-| GET    | `/companies`                              | `isOrganizationLoggedIn` | Company CRUD + lifecycle |
-| POST   | `/companies`                              | `isOrganizationLoggedIn` | —                        |
-| GET    | `/companies/:companyId`                   | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/companies/:companyId`                   | `isOrganizationLoggedIn` | —                        |
-| POST   | `/companies/:companyId/approve`           | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/companies/:companyId/credit-limit`      | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/companies/:companyId/payment-terms`     | `isOrganizationLoggedIn` | —                        |
-| POST   | `/companies/:companyId/reactivate`        | `isOrganizationLoggedIn` | —                        |
-| GET    | `/companies/:companyId/subsidiaries`      | `isOrganizationLoggedIn` | —                        |
-| POST   | `/companies/:companyId/suspend`           | `isOrganizationLoggedIn` | —                        |
-| POST   | `/companies/:companyId/terminate`         | `isOrganizationLoggedIn` | —                        |
-| GET    | `/quotes`                                 | `isOrganizationLoggedIn` | Quote management         |
-| POST   | `/quotes`                                 | `isOrganizationLoggedIn` | —                        |
-| GET    | `/quotes/:quoteId`                        | `isOrganizationLoggedIn` | —                        |
-| POST   | `/quotes/:quoteId/accept`                 | `isOrganizationLoggedIn` | —                        |
-| POST   | `/quotes/:quoteId/convert`                | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/quotes/:quoteId/internal-notes`         | `isOrganizationLoggedIn` | —                        |
-| POST   | `/quotes/:quoteId/line-items`             | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/quotes/:quoteId/line-items/:lineItemId` | `isOrganizationLoggedIn` | —                        |
-| DELETE | `/quotes/:quoteId/line-items/:lineItemId` | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/quotes/:quoteId/notes`                  | `isOrganizationLoggedIn` | —                        |
-| POST   | `/quotes/:quoteId/reject`                 | `isOrganizationLoggedIn` | —                        |
-| POST   | `/quotes/:quoteId/send`                   | `isOrganizationLoggedIn` | —                        |
-| POST   | `/quotes/:quoteId/viewed`                 | `isOrganizationLoggedIn` | —                        |
-| GET    | `/users`                                  | `isOrganizationLoggedIn` | B2B User management      |
-| GET    | `/users/:userId`                          | `isOrganizationLoggedIn` | —                        |
-| DELETE | `/users/:userId`                          | `isOrganizationLoggedIn` | —                        |
-| POST   | `/users/:userId/activate`                 | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/users/:userId/profile`                  | `isOrganizationLoggedIn` | —                        |
-| POST   | `/users/:userId/reactivate`               | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/users/:userId/role`                     | `isOrganizationLoggedIn` | —                        |
-| PUT    | `/users/:userId/spending-limits`          | `isOrganizationLoggedIn` | —                        |
-| POST   | `/users/:userId/suspend`                  | `isOrganizationLoggedIn` | —                        |
-| POST   | `/users/invite`                           | `isOrganizationLoggedIn` | —                        |
+| Method | Endpoint                                           | Controller                           | Description              |
+| ------ | -------------------------------------------------- | ------------------------------------ | ------------------------ |
+| GET    | `/admin/b2b/companies`                             | `asyncHandler(listB2BCompanies)`     | —                        |
+| POST   | `/admin/b2b/companies`                             | `asyncHandler(createB2BCompany)`     | —                        |
+| GET    | `/admin/b2b/companies/:companyId`                  | `asyncHandler(viewB2BCompany)`       | —                        |
+| POST   | `/admin/b2b/companies/:companyId`                  | `asyncHandler(updateB2BCompany)`     | —                        |
+| POST   | `/admin/b2b/companies/:companyId/approve`          | `asyncHandler(approveB2BCompany)`    | —                        |
+| GET    | `/admin/b2b/companies/:companyId/edit`             | `asyncHandler(editB2BCompanyForm)`   | —                        |
+| POST   | `/admin/b2b/companies/:companyId/reactivate`       | `asyncHandler(reactivateB2BCompany)` | —                        |
+| POST   | `/admin/b2b/companies/:companyId/suspend`          | `asyncHandler(suspendB2BCompany)`    | —                        |
+| GET    | `/admin/b2b/companies/create`                      | `asyncHandler(createB2BCompanyForm)` | —                        |
+| GET    | `/admin/b2b/quotes`                                | `asyncHandler(listB2BQuotes)`        | —                        |
+| GET    | `/admin/b2b/quotes/:quoteId`                       | `asyncHandler(viewB2BQuote)`         | —                        |
+| GET    | `/business/approvals`                              | `isOrganizationLoggedIn`             | Approval workflows       |
+| POST   | `/business/approvals`                              | `isOrganizationLoggedIn`             | —                        |
+| GET    | `/business/approvals/:workflowId`                  | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/approvals/:workflowId/approve`          | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/approvals/:workflowId/cancel`           | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/approvals/:workflowId/escalate`         | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/approvals/:workflowId/reject`           | `isOrganizationLoggedIn`             | —                        |
+| GET    | `/business/companies`                              | `isOrganizationLoggedIn`             | Company CRUD + lifecycle |
+| POST   | `/business/companies`                              | `isOrganizationLoggedIn`             | —                        |
+| GET    | `/business/companies/:companyId`                   | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/companies/:companyId`                   | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/companies/:companyId/approve`           | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/companies/:companyId/credit-limit`      | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/companies/:companyId/payment-terms`     | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/companies/:companyId/reactivate`        | `isOrganizationLoggedIn`             | —                        |
+| GET    | `/business/companies/:companyId/subsidiaries`      | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/companies/:companyId/suspend`           | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/companies/:companyId/terminate`         | `isOrganizationLoggedIn`             | —                        |
+| GET    | `/business/quotes`                                 | `isOrganizationLoggedIn`             | Quote management         |
+| POST   | `/business/quotes`                                 | `isOrganizationLoggedIn`             | —                        |
+| GET    | `/business/quotes/:quoteId`                        | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/quotes/:quoteId/accept`                 | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/quotes/:quoteId/convert`                | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/quotes/:quoteId/internal-notes`         | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/quotes/:quoteId/line-items`             | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/quotes/:quoteId/line-items/:lineItemId` | `isOrganizationLoggedIn`             | —                        |
+| DELETE | `/business/quotes/:quoteId/line-items/:lineItemId` | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/quotes/:quoteId/notes`                  | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/quotes/:quoteId/reject`                 | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/quotes/:quoteId/send`                   | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/quotes/:quoteId/viewed`                 | `isOrganizationLoggedIn`             | —                        |
+| GET    | `/business/users`                                  | `isOrganizationLoggedIn`             | B2B User management      |
+| GET    | `/business/users/:userId`                          | `isOrganizationLoggedIn`             | —                        |
+| DELETE | `/business/users/:userId`                          | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/users/:userId/activate`                 | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/users/:userId/profile`                  | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/users/:userId/reactivate`               | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/users/:userId/role`                     | `isOrganizationLoggedIn`             | —                        |
+| PUT    | `/business/users/:userId/spending-limits`          | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/users/:userId/suspend`                  | `isOrganizationLoggedIn`             | —                        |
+| POST   | `/business/users/invite`                           | `isOrganizationLoggedIn`             | —                        |
 
 <!-- GENERATED:ENDPOINTS:END -->

@@ -33,35 +33,6 @@ The Membership feature manages paid membership tiers with exclusive benefits. Un
 | UC-MEM-021 | Get My Membership            | Customer       | Retrieve the authenticated customer's current membership                                            |
 | UC-MEM-022 | Get My Benefits              | Customer       | Retrieve the benefits available to the authenticated customer through their membership              |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                           |
-| ---------- | ------ | -------------------------------------------------- |
-| UC-MEM-001 | GET    | `/business/membership/tiers`                       |
-| UC-MEM-002 | GET    | `/business/membership/tiers/:id`                   |
-| UC-MEM-003 | POST   | `/business/membership/tiers`                       |
-| UC-MEM-004 | PUT    | `/business/membership/tiers/:id`                   |
-| UC-MEM-005 | DELETE | `/business/membership/tiers/:id`                   |
-| UC-MEM-006 | GET    | `/business/membership/benefits`                    |
-| UC-MEM-007 | GET    | `/business/membership/benefits/:id`                |
-| UC-MEM-008 | POST   | `/business/membership/benefits`                    |
-| UC-MEM-009 | PUT    | `/business/membership/benefits/:id`                |
-| UC-MEM-010 | DELETE | `/business/membership/benefits/:id`                |
-| UC-MEM-011 | GET    | `/business/membership/user-memberships`            |
-| UC-MEM-012 | GET    | `/business/membership/user-memberships/:id`        |
-| UC-MEM-013 | POST   | `/business/membership/user-memberships`            |
-| UC-MEM-014 | PUT    | `/business/membership/user-memberships/:id`        |
-| UC-MEM-015 | POST   | `/business/membership/user-memberships/:id/cancel` |
-| UC-MEM-016 | GET    | `/business/membership/users/:userId/membership`    |
-| UC-MEM-017 | GET    | `/business/membership/users/:userId/benefits`      |
-| UC-MEM-018 | GET    | `/membership/tiers`                                |
-| UC-MEM-019 | GET    | `/membership/tiers/:id`                            |
-| UC-MEM-020 | GET    | `/membership/tiers/:tierId/benefits`               |
-| UC-MEM-021 | GET    | `/membership/user/:userId`                         |
-| UC-MEM-022 | GET    | `/membership/user/:userId/benefits`                |
-
----
-
 ## Events Emitted
 
 | Event                   | Trigger              | Payload                            |
@@ -86,29 +57,46 @@ The Membership feature manages paid membership tiers with exclusive benefits. Un
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                  | Controller                                | Description                                             |
-| ------ | ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------- |
-| GET    | `/membership/benefits`                    | `asyncHandler(getMembershipBenefits)`     | Admin routes for membership benefit management          |
-| POST   | `/membership/benefits`                    | `asyncHandler(createMembershipBenefit)`   | —                                                       |
-| GET    | `/membership/benefits/:id`                | `asyncHandler(getMembershipBenefitById)`  | —                                                       |
-| PUT    | `/membership/benefits/:id`                | `asyncHandler(updateMembershipBenefit)`   | —                                                       |
-| DELETE | `/membership/benefits/:id`                | `asyncHandler(deleteMembershipBenefit)`   | —                                                       |
-| GET    | `/membership/tiers`                       | `asyncHandler(getMembershipTiers)`        | Admin routes for membership tier management             |
-| POST   | `/membership/tiers`                       | `asyncHandler(createMembershipTier)`      | —                                                       |
-| GET    | `/membership/tiers`                       | `asyncHandler(getMembershipTiers)`        | Get all active membership tiers                         |
-| GET    | `/membership/tiers/:id`                   | `asyncHandler(getMembershipTierById)`     | —                                                       |
-| PUT    | `/membership/tiers/:id`                   | `asyncHandler(updateMembershipTier)`      | —                                                       |
-| DELETE | `/membership/tiers/:id`                   | `asyncHandler(deleteMembershipTier)`      | —                                                       |
-| GET    | `/membership/tiers/:id`                   | `asyncHandler(getMembershipTierById)`     | Get specific membership tier details                    |
-| GET    | `/membership/tiers/:tierId/benefits`      | `asyncHandler(getTierBenefits)`           | Get benefits for a specific tier                        |
-| GET    | `/membership/user-memberships`            | `asyncHandler(getUserMemberships)`        | Admin routes for user membership management             |
-| POST   | `/membership/user-memberships`            | `asyncHandler(createUserMembership)`      | —                                                       |
-| GET    | `/membership/user-memberships/:id`        | `asyncHandler(getUserMembershipById)`     | —                                                       |
-| PUT    | `/membership/user-memberships/:id`        | `asyncHandler(updateUserMembership)`      | —                                                       |
-| POST   | `/membership/user-memberships/:id/cancel` | `asyncHandler(cancelUserMembership)`      | —                                                       |
-| GET    | `/membership/user/:userId`                | `isCustomerLoggedIn`                      | Get current user's membership                           |
-| GET    | `/membership/user/:userId/benefits`       | `isCustomerLoggedIn`                      | Get current user's membership benefits                  |
-| GET    | `/membership/users/:userId/benefits`      | `asyncHandler(getUserMembershipBenefits)` | —                                                       |
-| GET    | `/membership/users/:userId/membership`    | `asyncHandler(getUserMembershipByUserId)` | Admin routes for fetching user-specific membership data |
+| Method | Endpoint                                                  | Controller                                 | Description                                             |
+| ------ | --------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
+| GET    | `/admin/membership/analytics`                             | `asyncHandler(membershipAnalytics)`        | —                                                       |
+| GET    | `/admin/membership/benefits`                              | `asyncHandler(listMembershipBenefits)`     | Membership Benefits                                     |
+| POST   | `/admin/membership/bulk-operations`                       | `asyncHandler(bulkMembershipOperations)`   | Membership Advanced Operations                          |
+| GET    | `/admin/membership/memberships`                           | `asyncHandler(listMemberships)`            | Memberships (User memberships)                          |
+| POST   | `/admin/membership/memberships/:membershipId/change-tier` | `asyncHandler(membershipUpgradeDowngrade)` | —                                                       |
+| GET    | `/admin/membership/plans`                                 | `asyncHandler(listMembershipPlans)`        | Membership Plans                                        |
+| POST   | `/admin/membership/plans`                                 | `asyncHandler(createMembershipPlan)`       | —                                                       |
+| GET    | `/admin/membership/plans/:planId`                         | `asyncHandler(viewMembershipPlan)`         | —                                                       |
+| POST   | `/admin/membership/plans/:planId`                         | `asyncHandler(updateMembershipPlan)`       | —                                                       |
+| DELETE | `/admin/membership/plans/:planId`                         | `asyncHandler(deleteMembershipPlan)`       | —                                                       |
+| POST   | `/admin/membership/plans/:planId/activate`                | `asyncHandler(activateMembershipPlan)`     | —                                                       |
+| POST   | `/admin/membership/plans/:planId/deactivate`              | `asyncHandler(deactivateMembershipPlan)`   | —                                                       |
+| GET    | `/admin/membership/plans/:planId/edit`                    | `asyncHandler(editMembershipPlanForm)`     | —                                                       |
+| GET    | `/admin/membership/plans/create`                          | `asyncHandler(createMembershipPlanForm)`   | —                                                       |
+| GET    | `/admin/programs/loyalty`                                 | `asyncHandler(loyaltyDashboard)`           | —                                                       |
+| GET    | `/admin/programs/membership`                              | `asyncHandler(membershipDashboard)`        | —                                                       |
+| GET    | `/admin/programs/subscription`                            | `asyncHandler(subscriptionDashboard)`      | —                                                       |
+| GET    | `/business/membership/benefits`                           | `asyncHandler(getMembershipBenefits)`      | Admin routes for membership benefit management          |
+| POST   | `/business/membership/benefits`                           | `asyncHandler(createMembershipBenefit)`    | —                                                       |
+| GET    | `/business/membership/benefits/:id`                       | `asyncHandler(getMembershipBenefitById)`   | —                                                       |
+| PUT    | `/business/membership/benefits/:id`                       | `asyncHandler(updateMembershipBenefit)`    | —                                                       |
+| DELETE | `/business/membership/benefits/:id`                       | `asyncHandler(deleteMembershipBenefit)`    | —                                                       |
+| GET    | `/business/membership/tiers`                              | `asyncHandler(getMembershipTiers)`         | Admin routes for membership tier management             |
+| POST   | `/business/membership/tiers`                              | `asyncHandler(createMembershipTier)`       | —                                                       |
+| GET    | `/business/membership/tiers/:id`                          | `asyncHandler(getMembershipTierById)`      | —                                                       |
+| PUT    | `/business/membership/tiers/:id`                          | `asyncHandler(updateMembershipTier)`       | —                                                       |
+| DELETE | `/business/membership/tiers/:id`                          | `asyncHandler(deleteMembershipTier)`       | —                                                       |
+| GET    | `/business/membership/user-memberships`                   | `asyncHandler(getUserMemberships)`         | Admin routes for user membership management             |
+| POST   | `/business/membership/user-memberships`                   | `asyncHandler(createUserMembership)`       | —                                                       |
+| GET    | `/business/membership/user-memberships/:id`               | `asyncHandler(getUserMembershipById)`      | —                                                       |
+| PUT    | `/business/membership/user-memberships/:id`               | `asyncHandler(updateUserMembership)`       | —                                                       |
+| POST   | `/business/membership/user-memberships/:id/cancel`        | `asyncHandler(cancelUserMembership)`       | —                                                       |
+| GET    | `/business/membership/users/:userId/benefits`             | `asyncHandler(getUserMembershipBenefits)`  | —                                                       |
+| GET    | `/business/membership/users/:userId/membership`           | `asyncHandler(getUserMembershipByUserId)`  | Admin routes for fetching user-specific membership data |
+| GET    | `/customer/membership/tiers`                              | `asyncHandler(getMembershipTiers)`         | Get all active membership tiers                         |
+| GET    | `/customer/membership/tiers/:id`                          | `asyncHandler(getMembershipTierById)`      | Get specific membership tier details                    |
+| GET    | `/customer/membership/tiers/:tierId/benefits`             | `asyncHandler(getTierBenefits)`            | Get benefits for a specific tier                        |
+| GET    | `/customer/membership/user/:userId`                       | `isCustomerLoggedIn`                       | Get current user's membership                           |
+| GET    | `/customer/membership/user/:userId/benefits`              | `isCustomerLoggedIn`                       | Get current user's membership benefits                  |
 
 <!-- GENERATED:ENDPOINTS:END -->

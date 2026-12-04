@@ -31,28 +31,6 @@ The integration module is **separate from the webhook module** — webhooks forw
 | UC-INT-017 | Delete Logs            | Merchant/Admin | Clear dispatch logs for an integration                                                                   |
 | UC-INT-018 | Dispatch Events        | System         | Listen to eventBus `*` events, match subscriptions, transform payloads, POST to third-party, log results |
 
-### API Endpoints
-
-| ID         | Method | Endpoint                                                             |
-| ---------- | ------ | -------------------------------------------------------------------- |
-| UC-INT-001 | POST   | `/business/integration`                                              |
-| UC-INT-002 | GET    | `/business/integration`                                              |
-| UC-INT-003 | GET    | `/business/integration/:integrationId`                               |
-| UC-INT-004 | PUT    | `/business/integration/:integrationId`                               |
-| UC-INT-005 | POST   | `/business/integration/:integrationId/activate`                      |
-| UC-INT-006 | POST   | `/business/integration/:integrationId/deactivate`                    |
-| UC-INT-007 | DELETE | `/business/integration/:integrationId`                               |
-| UC-INT-008 | POST   | `/business/integration/:integrationId/credentials`                   |
-| UC-INT-009 | GET    | `/business/integration/:integrationId/credentials`                   |
-| UC-INT-010 | PUT    | `/business/integration/:integrationId/credentials/:credentialId`     |
-| UC-INT-011 | DELETE | `/business/integration/:integrationId/credentials/:credentialId`     |
-| UC-INT-012 | POST   | `/business/integration/:integrationId/subscriptions`                 |
-| UC-INT-013 | GET    | `/business/integration/:integrationId/subscriptions`                 |
-| UC-INT-014 | PUT    | `/business/integration/:integrationId/subscriptions/:subscriptionId` |
-| UC-INT-015 | DELETE | `/business/integration/:integrationId/subscriptions/:subscriptionId` |
-| UC-INT-016 | GET    | `/business/integration/:integrationId/logs`                          |
-| UC-INT-017 | DELETE | `/business/integration/:integrationId/logs`                          |
-
 ### Admin UI Routes
 
 | Method | Path                                                                      | Description                                                             |
@@ -192,24 +170,37 @@ The integration module is **separate from the webhook module** — webhooks forw
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                    | Controller                                                  | Description         |
-| ------ | ----------------------------------------------------------- | ----------------------------------------------------------- | ------------------- |
-| POST   | `/integration`                                              | `asyncHandler(integrationController.createIntegration)`     | Integration CRUD    |
-| GET    | `/integration`                                              | `asyncHandler(integrationController.listIntegrations)`      | —                   |
-| GET    | `/integration/:integrationId`                               | `asyncHandler(integrationController.getIntegration)`        | —                   |
-| PUT    | `/integration/:integrationId`                               | `asyncHandler(integrationController.updateIntegration)`     | —                   |
-| DELETE | `/integration/:integrationId`                               | `asyncHandler(integrationController.deleteIntegration)`     | —                   |
-| POST   | `/integration/:integrationId/activate`                      | `asyncHandler(integrationController.activateIntegration)`   | —                   |
-| POST   | `/integration/:integrationId/credentials`                   | `asyncHandler(integrationController.addCredential)`         | Credentials         |
-| GET    | `/integration/:integrationId/credentials`                   | `asyncHandler(integrationController.listCredentials)`       | —                   |
-| PUT    | `/integration/:integrationId/credentials/:credentialId`     | `asyncHandler(integrationController.updateCredential)`      | —                   |
-| DELETE | `/integration/:integrationId/credentials/:credentialId`     | `asyncHandler(integrationController.deleteCredential)`      | —                   |
-| POST   | `/integration/:integrationId/deactivate`                    | `asyncHandler(integrationController.deactivateIntegration)` | —                   |
-| GET    | `/integration/:integrationId/logs`                          | `asyncHandler(integrationController.listLogs)`              | Logs                |
-| DELETE | `/integration/:integrationId/logs`                          | `asyncHandler(integrationController.deleteLogs)`            | —                   |
-| POST   | `/integration/:integrationId/subscriptions`                 | `asyncHandler(integrationController.createSubscription)`    | Event subscriptions |
-| GET    | `/integration/:integrationId/subscriptions`                 | `asyncHandler(integrationController.listSubscriptions)`     | —                   |
-| PUT    | `/integration/:integrationId/subscriptions/:subscriptionId` | `asyncHandler(integrationController.updateSubscription)`    | —                   |
-| DELETE | `/integration/:integrationId/subscriptions/:subscriptionId` | `asyncHandler(integrationController.deleteSubscription)`    | —                   |
+| Method | Endpoint                                                                  | Controller                                                  | Description         |
+| ------ | ------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------- |
+| GET    | `/admin/integrations`                                                     | `asyncHandler(listIntegrations)`                            | —                   |
+| POST   | `/admin/integrations`                                                     | `asyncHandler(createIntegration)`                           | —                   |
+| GET    | `/admin/integrations/:integrationId`                                      | `asyncHandler(viewIntegration)`                             | —                   |
+| POST   | `/admin/integrations/:integrationId`                                      | `asyncHandler(updateIntegration)`                           | —                   |
+| POST   | `/admin/integrations/:integrationId/activate`                             | `asyncHandler(activateIntegration)`                         | —                   |
+| POST   | `/admin/integrations/:integrationId/credentials`                          | `asyncHandler(addCredential)`                               | —                   |
+| POST   | `/admin/integrations/:integrationId/credentials/:credentialId/delete`     | `asyncHandler(deleteCredential)`                            | —                   |
+| POST   | `/admin/integrations/:integrationId/deactivate`                           | `asyncHandler(deactivateIntegration)`                       | —                   |
+| POST   | `/admin/integrations/:integrationId/delete`                               | `asyncHandler(deleteIntegration)`                           | —                   |
+| POST   | `/admin/integrations/:integrationId/subscriptions`                        | `asyncHandler(createSubscription)`                          | —                   |
+| POST   | `/admin/integrations/:integrationId/subscriptions/:subscriptionId`        | `asyncHandler(updateSubscription)`                          | —                   |
+| POST   | `/admin/integrations/:integrationId/subscriptions/:subscriptionId/delete` | `asyncHandler(deleteSubscription)`                          | —                   |
+| GET    | `/admin/integrations/create`                                              | `asyncHandler(createIntegrationForm)`                       | —                   |
+| POST   | `/business/integration`                                                   | `asyncHandler(integrationController.createIntegration)`     | Integration CRUD    |
+| GET    | `/business/integration`                                                   | `asyncHandler(integrationController.listIntegrations)`      | —                   |
+| GET    | `/business/integration/:integrationId`                                    | `asyncHandler(integrationController.getIntegration)`        | —                   |
+| PUT    | `/business/integration/:integrationId`                                    | `asyncHandler(integrationController.updateIntegration)`     | —                   |
+| DELETE | `/business/integration/:integrationId`                                    | `asyncHandler(integrationController.deleteIntegration)`     | —                   |
+| POST   | `/business/integration/:integrationId/activate`                           | `asyncHandler(integrationController.activateIntegration)`   | —                   |
+| POST   | `/business/integration/:integrationId/credentials`                        | `asyncHandler(integrationController.addCredential)`         | Credentials         |
+| GET    | `/business/integration/:integrationId/credentials`                        | `asyncHandler(integrationController.listCredentials)`       | —                   |
+| PUT    | `/business/integration/:integrationId/credentials/:credentialId`          | `asyncHandler(integrationController.updateCredential)`      | —                   |
+| DELETE | `/business/integration/:integrationId/credentials/:credentialId`          | `asyncHandler(integrationController.deleteCredential)`      | —                   |
+| POST   | `/business/integration/:integrationId/deactivate`                         | `asyncHandler(integrationController.deactivateIntegration)` | —                   |
+| GET    | `/business/integration/:integrationId/logs`                               | `asyncHandler(integrationController.listLogs)`              | Logs                |
+| DELETE | `/business/integration/:integrationId/logs`                               | `asyncHandler(integrationController.deleteLogs)`            | —                   |
+| POST   | `/business/integration/:integrationId/subscriptions`                      | `asyncHandler(integrationController.createSubscription)`    | Event subscriptions |
+| GET    | `/business/integration/:integrationId/subscriptions`                      | `asyncHandler(integrationController.listSubscriptions)`     | —                   |
+| PUT    | `/business/integration/:integrationId/subscriptions/:subscriptionId`      | `asyncHandler(integrationController.updateSubscription)`    | —                   |
+| DELETE | `/business/integration/:integrationId/subscriptions/:subscriptionId`      | `asyncHandler(integrationController.deleteSubscription)`    | —                   |
 
 <!-- GENERATED:ENDPOINTS:END -->

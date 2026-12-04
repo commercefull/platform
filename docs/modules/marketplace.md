@@ -52,56 +52,52 @@ The Marketplace module provides multi-vendor marketplace capabilities — vendor
 | `marketplaceCommissionRule` | Commission rules with type and rate configuration |
 | `marketplaceVendorPayout`   | Payout records with line items and status         |
 
-## Routes
-
-| Method | Endpoint                                     | Description             |
-| ------ | -------------------------------------------- | ----------------------- |
-| POST   | `/business/marketplace/vendors`              | Register vendor         |
-| GET    | `/business/marketplace/vendors`              | List vendors            |
-| GET    | `/business/marketplace/vendors/:id`          | Get vendor details      |
-| PUT    | `/business/marketplace/vendors/:id/approve`  | Approve vendor          |
-| PUT    | `/business/marketplace/vendors/:id/suspend`  | Suspend vendor          |
-| POST   | `/business/marketplace/commissions`          | Create commission rule  |
-| GET    | `/business/marketplace/commissions`          | List commission rules   |
-| POST   | `/business/marketplace/payouts`              | Create payout           |
-| GET    | `/business/marketplace/payouts`              | List payouts            |
-| PUT    | `/business/marketplace/payouts/:id/process`  | Start payout processing |
-| PUT    | `/business/marketplace/payouts/:id/complete` | Complete payout         |
-
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                               | Controller               | Description             |
-| ------ | -------------------------------------- | ------------------------ | ----------------------- |
-| GET    | `/commission-rules`                    | `isOrganizationLoggedIn` | Commission rules        |
-| POST   | `/commission-rules`                    | `isOrganizationLoggedIn` | —                       |
-| GET    | `/commission-rules/:ruleId`            | `isOrganizationLoggedIn` | —                       |
-| DELETE | `/commission-rules/:ruleId`            | `isOrganizationLoggedIn` | —                       |
-| POST   | `/commission-rules/:ruleId/activate`   | `isOrganizationLoggedIn` | —                       |
-| POST   | `/commission-rules/:ruleId/deactivate` | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/commission-rules/:ruleId/priority`   | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/commission-rules/:ruleId/rate`       | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/commission-rules/:ruleId/validity`   | `isOrganizationLoggedIn` | —                       |
-| POST   | `/commission-rules/calculate`          | `isOrganizationLoggedIn` | —                       |
-| GET    | `/payouts`                             | `isOrganizationLoggedIn` | Payouts                 |
-| POST   | `/payouts`                             | `isOrganizationLoggedIn` | —                       |
-| GET    | `/payouts/:payoutId`                   | `isOrganizationLoggedIn` | —                       |
-| POST   | `/payouts/:payoutId/cancel`            | `isOrganizationLoggedIn` | —                       |
-| POST   | `/payouts/:payoutId/complete`          | `isOrganizationLoggedIn` | —                       |
-| POST   | `/payouts/:payoutId/fail`              | `isOrganizationLoggedIn` | —                       |
-| POST   | `/payouts/:payoutId/line-items`        | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/payouts/:payoutId/method`            | `isOrganizationLoggedIn` | —                       |
-| POST   | `/payouts/:payoutId/process`           | `isOrganizationLoggedIn` | —                       |
-| POST   | `/payouts/:payoutId/retry`             | `isOrganizationLoggedIn` | —                       |
-| GET    | `/vendors`                             | `isOrganizationLoggedIn` | Vendor CRUD + lifecycle |
-| POST   | `/vendors`                             | `isOrganizationLoggedIn` | —                       |
-| GET    | `/vendors/:vendorId`                   | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/vendors/:vendorId`                   | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/vendors/:vendorId/address`           | `isOrganizationLoggedIn` | —                       |
-| POST   | `/vendors/:vendorId/approve`           | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/vendors/:vendorId/bank-info`         | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/vendors/:vendorId/commission-rate`   | `isOrganizationLoggedIn` | —                       |
-| POST   | `/vendors/:vendorId/suspend`           | `isOrganizationLoggedIn` | —                       |
-| POST   | `/vendors/:vendorId/terminate`         | `isOrganizationLoggedIn` | —                       |
-| PUT    | `/vendors/:vendorId/tier`              | `isOrganizationLoggedIn` | —                       |
+| Method | Endpoint                                        | Controller                          | Description             |
+| ------ | ----------------------------------------------- | ----------------------------------- | ----------------------- |
+| GET    | `/admin/marketplace/commissions`                | `asyncHandler(listCommissionRules)` | —                       |
+| GET    | `/admin/marketplace/commissions/:ruleId`        | `asyncHandler(viewCommissionRule)`  | —                       |
+| GET    | `/admin/marketplace/payouts`                    | `asyncHandler(listPayouts)`         | —                       |
+| GET    | `/admin/marketplace/payouts/:payoutId`          | `asyncHandler(viewPayout)`          | —                       |
+| GET    | `/admin/marketplace/vendors`                    | `asyncHandler(listVendors)`         | —                       |
+| POST   | `/admin/marketplace/vendors`                    | `asyncHandler(createVendor)`        | —                       |
+| GET    | `/admin/marketplace/vendors/:vendorId`          | `asyncHandler(viewVendor)`          | —                       |
+| POST   | `/admin/marketplace/vendors/:vendorId`          | `asyncHandler(updateVendor)`        | —                       |
+| POST   | `/admin/marketplace/vendors/:vendorId/approve`  | `asyncHandler(approveVendor)`       | —                       |
+| GET    | `/admin/marketplace/vendors/:vendorId/edit`     | `asyncHandler(editVendorForm)`      | —                       |
+| POST   | `/admin/marketplace/vendors/:vendorId/suspend`  | `asyncHandler(suspendVendor)`       | —                       |
+| GET    | `/admin/marketplace/vendors/create`             | `asyncHandler(createVendorForm)`    | —                       |
+| GET    | `/business/commission-rules`                    | `isOrganizationLoggedIn`            | Commission rules        |
+| POST   | `/business/commission-rules`                    | `isOrganizationLoggedIn`            | —                       |
+| GET    | `/business/commission-rules/:ruleId`            | `isOrganizationLoggedIn`            | —                       |
+| DELETE | `/business/commission-rules/:ruleId`            | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/commission-rules/:ruleId/activate`   | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/commission-rules/:ruleId/deactivate` | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/commission-rules/:ruleId/priority`   | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/commission-rules/:ruleId/rate`       | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/commission-rules/:ruleId/validity`   | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/commission-rules/calculate`          | `isOrganizationLoggedIn`            | —                       |
+| GET    | `/business/payouts`                             | `isOrganizationLoggedIn`            | Payouts                 |
+| POST   | `/business/payouts`                             | `isOrganizationLoggedIn`            | —                       |
+| GET    | `/business/payouts/:payoutId`                   | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/payouts/:payoutId/cancel`            | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/payouts/:payoutId/complete`          | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/payouts/:payoutId/fail`              | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/payouts/:payoutId/line-items`        | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/payouts/:payoutId/method`            | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/payouts/:payoutId/process`           | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/payouts/:payoutId/retry`             | `isOrganizationLoggedIn`            | —                       |
+| GET    | `/business/vendors`                             | `isOrganizationLoggedIn`            | Vendor CRUD + lifecycle |
+| POST   | `/business/vendors`                             | `isOrganizationLoggedIn`            | —                       |
+| GET    | `/business/vendors/:vendorId`                   | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/vendors/:vendorId`                   | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/vendors/:vendorId/address`           | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/vendors/:vendorId/approve`           | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/vendors/:vendorId/bank-info`         | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/vendors/:vendorId/commission-rate`   | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/vendors/:vendorId/suspend`           | `isOrganizationLoggedIn`            | —                       |
+| POST   | `/business/vendors/:vendorId/terminate`         | `isOrganizationLoggedIn`            | —                       |
+| PUT    | `/business/vendors/:vendorId/tier`              | `isOrganizationLoggedIn`            | —                       |
 
 <!-- GENERATED:ENDPOINTS:END -->

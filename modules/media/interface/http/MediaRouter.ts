@@ -22,4 +22,10 @@ router.post('/media/upload/batch', mediaController.uploadMultiple, asyncHandler(
 // Download remote image by URL
 router.post('/media/download', asyncHandler(mediaController.downloadImage));
 
+// DAM Platform integration
+router.get('/media/dam/assets', asyncHandler(mediaController.listDamAssets));
+router.get('/media/dam/assets/:assetId/thumbnail', asyncHandler(mediaController.damAssetThumbnail));
+router.post('/media/dam/import', asyncHandler(mediaController.importDamAsset));
+router.post('/media/dam/link', asyncHandler(mediaController.linkDamAsset));
+
 export { router as mediaRouter };

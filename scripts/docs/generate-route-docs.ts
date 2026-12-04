@@ -74,6 +74,28 @@ function parseRouteMounts(): Map<string, string> {
     }
   }
 
+
+  // Router arrays built as [{ module, router: xRouter }] and mounted through
+  // filtered "enabled*Routers" variables do not match the direct patterns above.
+  // Resolve them by tracing the variable chain.
+  const enabledUseRegex = /app\.use\(\s*['"`]([^'"`]+)['"`]\s*,\s*(enabled\w+)/g;
+  while ((match = enabledUseRegex.exec(content)) !== null) {
+    const prefix = match[1];
+    const enabledVar = match[2];
+    const baseVar = enabledVar.replace(/^enabled/, '');
+    const arrayVar = baseVar.charAt(0).toLowerCase() + baseVar.slice(1);
+
+    const arrayRegex = new RegExp('const\\s+' + arrayVar + '[^=]*=\\s*\\[([\\s\\S]*?)\\];');
+    const arrayMatch = arrayRegex.exec(content);
+    if (!arrayMatch) continue;
+
+    const routerEntryRegex = /router:\s*(\w+)/g;
+    let entry: RegExpExecArray | null;
+    while ((entry = routerEntryRegex.exec(arrayMatch[1])) !== null) {
+      mounts.set(entry[1], prefix);
+    }
+  }
+
   // Also match storefront: app.use('/', storefrontCustomerRouter)
   const storefrontRegex = /app\.use\(\s*['"`]\/['"`]\s*,\s*(\w+)\s*\)/g;
   while ((match = storefrontRegex.exec(content)) !== null) {
@@ -139,6 +161,18 @@ function findRouterFiles(): string[] {
   }
 
   scanDir(MODULES_DIR);
+
+  // Admin UI routes are registration functions over the shared admin router,
+  // living outside modules/ — scan them as well.
+  const adminRoutesDir = path.join(ROOT, 'web/admin/routes');
+  if (fs.existsSync(adminRoutesDir)) {
+    for (const entry of fs.readdirSync(adminRoutesDir)) {
+      if (entry.endsWith('.ts')) {
+        results.push(path.join(adminRoutesDir, entry));
+      }
+    }
+  }
+
   return results;
 }
 
@@ -147,6 +181,9 @@ function findRouterFiles(): string[] {
  * e.g. modules/coupon/interface/routers/couponRouter.ts → "coupon"
  */
 function getModuleName(filePath: string): string {
+  if (filePath.includes(`${path.sep}web${path.sep}admin${path.sep}routes${path.sep}`)) {
+    return 'admin';
+  }
   const rel = path.relative(MODULES_DIR, filePath);
   return rel.split(path.sep)[0];
 }
@@ -210,7 +247,8 @@ function extractRoutes(sourceFile: SourceFile, filePath: string): RouteInfo[] {
   const exportNames: string[] = [];
   for (const exportDecl of sourceFile.getExportDeclarations()) {
     for (const specifier of exportDecl.getNamedExports()) {
-      exportNames.push(specifier.getName());
+      // For `export { router as mediaRouter }` the mounted name is the alias.
+      exportNames.push(specifier.getAliasNode()?.getText() ?? specifier.getName());
     }
   }
   // Check for export const
@@ -224,6 +262,26 @@ function extractRoutes(sourceFile: SourceFile, filePath: string): RouteInfo[] {
   // Check for default export
   if (sourceFile.getDefaultExportSymbol()) {
     exportNames.push('default');
+  }
+
+  // Build a map of imported names → module name for imports from modules/*.
+  // Used to attribute admin UI routes to the domain module their handler
+  // actually comes from (admin registration files import module controllers).
+  const isAdminRouteFile = filePath.includes(`${path.sep}web${path.sep}admin${path.sep}routes${path.sep}`);
+  const importModuleOf = new Map<string, string>();
+  if (isAdminRouteFile) {
+    for (const importDecl of sourceFile.getImportDeclarations()) {
+      const spec = importDecl.getModuleSpecifierValue();
+      const modMatch = spec.match(/(?:^|\/)modules\/([^/'"]+)/);
+      if (!modMatch) continue;
+      for (const ni of importDecl.getNamedImports()) {
+        importModuleOf.set(ni.getAliasNode()?.getText() ?? ni.getName(), modMatch[1]);
+      }
+      const defaultImport = importDecl.getDefaultImport();
+      if (defaultImport) {
+        importModuleOf.set(defaultImport.getText(), modMatch[1]);
+      }
+    }
   }
 
   // Find all call expressions that match router.<method>(path, handler)
@@ -295,6 +353,23 @@ function extractRoutes(sourceFile: SourceFile, filePath: string): RouteInfo[] {
 
     const description = getPrecedingComment(sourceFile, callExpr);
 
+    // Admin UI routes belong to the domain module their handler is imported
+    // from; the last module-imported identifier wins (the terminal controller).
+    let attributedModule = moduleName;
+    if (isAdminRouteFile) {
+      let resolved: string | undefined;
+      for (const arg of args.slice(1)) {
+        const identifiers = [arg, ...arg.getDescendantsOfKind(SyntaxKind.Identifier)];
+        for (const id of identifiers) {
+          if (id.getKind() === SyntaxKind.Identifier) {
+            const mod = importModuleOf.get(id.getText());
+            if (mod) resolved = mod;
+          }
+        }
+      }
+      attributedModule = resolved ?? 'admin';
+    }
+
     routes.push({
       method: methodName.toUpperCase(),
       path: routePath,
@@ -302,7 +377,7 @@ function extractRoutes(sourceFile: SourceFile, filePath: string): RouteInfo[] {
       controllerFn,
       controllerFile,
       description,
-      module: moduleName,
+      module: attributedModule,
       mountPrefix: '',
       routerFile: path.relative(ROOT, filePath),
       routerExportName: exportNames.join(', '),
@@ -371,7 +446,7 @@ function generateRouteIndex(routes: RouteInfo[]): string {
 
     for (const r of prefixRoutes) {
       const methodBadge = `<span class="badge badge-${r.method.toLowerCase()}">${r.method}</span>`;
-      md += `| ${methodBadge} | \`${r.fullPath}\` | \`${r.controllerFn}\` | ${r.description || '—'} |\n`;
+      md += `| ${methodBadge} | \`${r.fullPath}\` | \`${r.controllerFn}\` | ${r.description.replace(/\n/g, ' ').replace(/\|/g, '\\|') || '—'} |\n`;
     }
 
     md += '\n';
@@ -404,7 +479,7 @@ function injectModuleTables(routes: RouteInfo[]): void {
     tableLines.push('|---|---|---|---|');
 
     for (const r of sorted) {
-      tableLines.push(`| ${r.method} | \`${r.fullPath}\` | \`${r.controllerFn}\` | ${r.description || '—'} |`);
+      tableLines.push(`| ${r.method} | \`${r.fullPath}\` | \`${r.controllerFn}\` | ${r.description.replace(/\n/g, ' ').replace(/\|/g, '\\|') || '—'} |`);
     }
 
     const tableContent = tableLines.join('\n');
@@ -451,6 +526,15 @@ function main(): void {
   }
 
   resolveMountPrefixes(allRoutes, mounts, aliases);
+
+  // Admin registration files attach to the shared adminRouter mounted at /admin,
+  // so their export names never resolve through boot mounts — assign explicitly.
+  for (const route of allRoutes) {
+    if (route.routerFile.startsWith('web/admin/routes/') && !route.mountPrefix) {
+      route.mountPrefix = '/admin';
+      route.fullPath = '/admin' + (route.path.startsWith('/') ? route.path : '/' + route.path);
+    }
+  }
 
   const mounted = allRoutes.filter(r => r.mountPrefix);
   const unmounted = allRoutes.filter(r => !r.mountPrefix);
