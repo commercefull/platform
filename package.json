@@ -152,9 +152,9 @@
     "typescript": "^6.0.3"
   },
   "resolutions": {
-    "minimatch": "11.0.3",
+    "minimatch": "^11.0.7",
     "qs": "^6.16.1",
-    "**/test-exclude/glob": "^13.0.6",
+    "glob": "^14.0.6",
     "follow-redirects": "^1.16.2",
     "markdown-it": "^14.3.3",
     "body-parser": "^2.4.0",
