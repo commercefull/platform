@@ -28,20 +28,32 @@ function wildcardMatch(pattern: string, value: string): boolean {
 }
 
 /**
- * Evaluate a condition against the permission context.
- * Conditions use '$user.fieldName' syntax to reference user attributes.
- */
-/**
- * Resolve the context field a condition value refers to.
+ * Resolve the expected value of a condition expression.
  * '$user.fieldName' and '$resource.fieldName' reference context fields;
- * anything else compares against the condition key directly.
+ * any other value is treated as a literal expected value.
  */
-function resolveConditionValue(key: string, expected: unknown, ctx: PermissionContext): unknown {
+function resolveExpectedValue(expected: unknown, ctx: PermissionContext): { value: unknown; isRef: boolean } {
   if (typeof expected === 'string' && expected.startsWith('$user.')) {
-    return ctx[expected.slice(6)]; // '$user.'.length
+    return { value: ctx[expected.slice(6)], isRef: true };
   }
   if (typeof expected === 'string' && expected.startsWith('$resource.')) {
-    return ctx[expected.slice(10)]; // '$resource.'.length
+    return { value: ctx[expected.slice(10)], isRef: true };
+  }
+  return { value: expected, isRef: false };
+}
+
+/**
+ * Resolve the actual target value for a condition key.
+ * When comparing against a '$user.*' attribute (e.g. { organizationId: '$user.organizationId' }),
+ * prefer the corresponding resource-scoped context field ('resourceOrganizationId', 'resourceStoreId').
+ */
+function resolveActualValue(key: string, expected: unknown, ctx: PermissionContext): unknown {
+  if (typeof expected === 'string' && expected.startsWith('$user.')) {
+    const resourceKey = `resource${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+    if (resourceKey in ctx) {
+      return ctx[resourceKey];
+    }
+    return undefined;
   }
   return ctx[key];
 }
@@ -58,13 +70,21 @@ function matchesUserStore(ctx: PermissionContext): boolean {
 
 function evaluateCondition(condition: Record<string, unknown>, ctx: PermissionContext): boolean {
   for (const [key, expected] of Object.entries(condition)) {
-    const actual = resolveConditionValue(key, expected, ctx);
-
-    if (actual !== expected) {
-      // Handle special case: '$user.storeId' should also check storeIds array
-      if (typeof expected === 'string' && expected.startsWith('$user.storeId') && matchesUserStore(ctx)) {
-        continue;
+    if (typeof expected === 'string' && expected === '$user.storeId') {
+      if (!matchesUserStore(ctx)) {
+        return false;
       }
+      continue;
+    }
+
+    const { value: resolvedExpected, isRef } = resolveExpectedValue(expected, ctx);
+    const actual = resolveActualValue(key, expected, ctx);
+
+    if (isRef && (resolvedExpected === undefined || actual === undefined)) {
+      return false;
+    }
+
+    if (actual !== resolvedExpected) {
       return false;
     }
   }

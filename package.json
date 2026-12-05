@@ -22,7 +22,7 @@
     "db:migrate:new": "knex migrate:make",
     "db:rollback": "knex migrate:rollback --env ${NODE_ENV:-development}",
     "db:rollback:all": "knex migrate:rollback --all --env ${NODE_ENV:-development}",
-    "db:seed": "knex seed:run --env ${NODE_ENV:-development}",
+    "db:seed": "node scripts/runSeeds.js",
     "db:types": "tsx scripts/generate-knex-types.ts",
     "db:migrate:smoke": "node scripts/migration-smoke-test.js",
     "db:migrate:smoke:seeded": "node scripts/migration-smoke-test.js --seeded",
@@ -152,6 +152,7 @@
     "typescript": "^6.0.3"
   },
   "resolutions": {
+    "**/cross-spawn": "^7.1.1",
     "minimatch": "^11.0.7",
     "qs": "^6.16.1",
     "glob": "^14.0.6",

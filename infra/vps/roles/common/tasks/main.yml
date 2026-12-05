@@ -82,6 +82,40 @@
   notify: Restart SSH
   tags: [common, ssh, security]
 
+# SECURITY (V-09): dedicated unprivileged application user. The app must not
+# run as a cloud-image account (ubuntu/ec2-user) — those have passwordless
+# sudo, so an app-level RCE becomes root.
+- name: Create application group
+  ansible.builtin.group:
+    name: '{{ app_group }}'
+    system: yes
+  tags: [common, user, security]
+
+- name: Create dedicated application user (no sudo, no login shell)
+  ansible.builtin.user:
+    name: '{{ app_user }}'
+    group: '{{ app_group }}'
+    system: yes
+    shell: /usr/sbin/nologin
+    home: '{{ app_base_dir }}'
+    create_home: no
+  tags: [common, user, security]
+
+- name: Ensure deployment user cannot use sudo
+  ansible.builtin.file:
+    path: '/etc/sudoers.d/{{ app_user }}'
+    state: absent
+  tags: [common, user, security]
+
+- name: Create application base directory
+  ansible.builtin.file:
+    path: '{{ app_base_dir }}'
+    state: directory
+    owner: '{{ app_user }}'
+    group: '{{ app_group }}'
+    mode: '0750'
+  tags: [common, user, security]
+
 # SECURITY: automatic security patches + SSH brute-force banning
 - name: Install security packages
   ansible.builtin.apt:

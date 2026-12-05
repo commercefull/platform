@@ -13,9 +13,10 @@ import { hpp } from './libs/hpp';
 import { closeDatabasePool, getPoolStats, pool } from './libs/db/pool';
 import { resolveTestDatabase, runWithTestDb } from './libs/db/testDbContext';
 import { startQueryCounterContext } from './libs/db/queryCounter';
-import { formCheckbox, formHidden, formInput, formLegend, formMultiSelect, formSelect, formSubmit, formText } from './libs/form';
+import { formCheckbox, formHidden, formInput, formLegend, formMultiSelect, formSelect, formSubmit, formText, jsonForHtml } from './libs/form';
 import { createSessionStore } from './libs/session/sessionStoreFactory';
 import { configureRoutes } from './boot/routes';
+import { configureStaticFiles } from './boot/staticFiles';
 import { expressHttpLogger, logger } from './libs/logger';
 import { errorMiddleware } from './libs/errorMiddleware';
 import { correlationIdMiddleware } from './libs/correlationId';
@@ -37,6 +38,7 @@ import { cronScheduler } from './libs/jobs/cronScheduler';
 import { jsonResponse, sendResponse, setHeader } from './libs/apiResponse';
 import { loadAssetManifest } from './libs/assets';
 import { observeHttpRequest, renderRuntimeMetrics } from './libs/runtimeMetrics';
+import { isBlockedIp } from './libs/safeFetch';
 
 const PRODUCTION_CDN_SCRIPTS = [
   'https://cdn.jsdelivr.net/npm/chart.js',
@@ -107,7 +109,6 @@ const rootDir = path.resolve();
 const assetManifest = loadAssetManifest();
 app.locals.storefrontJsPath = isProduction ? assetManifest.storefrontJs : '/javascripts/storefront/main.js';
 app.locals.storefrontCssPath = isProduction ? assetManifest.storefrontCss : '/stylesheets/storefront/compiled.css';
-let loadPath;
 
 // ============================================================================
 // Security Middleware (applied in ALL environments)
@@ -208,66 +209,32 @@ app.get('/health', async (_req, res) => {
   jsonResponse(res, report.status === 'ok' ? 200 : 503, report);
 });
 if (process.env.METRICS_ENABLED === '1') {
-  app.get('/metrics', (_req, res) => {
+  // APP-06: keep /metrics off the public internet. Allow when the caller
+  // presents METRICS_TOKEN or when the TCP peer is a private/loopback
+  // address (in-cluster Prometheus, VPN). socket.remoteAddress is used
+  // rather than req.ip so a spoofed X-Forwarded-For cannot bypass it.
+  const metricsToken = process.env.METRICS_TOKEN;
+  app.get('/metrics', (req, res) => {
+    const bearer = req.headers.authorization;
+    const authorized = Boolean(metricsToken) && bearer === `Bearer ${metricsToken}`;
+    const peer = req.socket.remoteAddress ?? '';
+    if (!authorized && !isBlockedIp(peer)) {
+      jsonResponse(res, 404, { error: 'Not found' });
+      return;
+    }
     setHeader(res, 'Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
     sendResponse(res, 200, renderRuntimeMetrics(getPoolStats()));
   });
 }
 
-// Static file serving — after helmet so assets also carry security headers
-app.use(
-  '/javascripts',
-  express.static(path.join(rootDir, 'public/javascripts'), {
-    maxAge: isProduction ? '1h' : 0,
-    etag: true,
-    lastModified: true,
-    setHeaders: (res, filePath) => {
-      if (/\.[a-f0-9]{12}\.js$/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    },
-  }),
-);
-app.use(
-  '/stylesheets',
-  express.static(path.join(rootDir, 'public/stylesheets'), {
-    maxAge: isProduction ? '1h' : 0,
-    etag: true,
-    lastModified: true,
-    setHeaders: (res, filePath) => {
-      if (/\.[a-f0-9]{12}\.css$/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    },
-  }),
-);
-app.use(
-  '/images',
-  express.static(path.join(rootDir, 'public/images'), {
-    maxAge: isProduction ? '1d' : 0,
-    etag: true,
-    lastModified: true,
-  }),
-);
+// Static file serving — after helmet so assets also carry security headers.
+// Also configures the view dir and returns the i18next locale loadPath.
+const loadPath = configureStaticFiles(app, rootDir, isProduction);
 
 // Rate limiting — global per-IP budget + strict budget on credential endpoints
 const { globalLimiter, authLimiter } = createRateLimiters();
 app.use(globalLimiter);
 app.use(AUTH_RATE_LIMITED_PATHS, authLimiter);
-
-// HTTP Parameter Pollution protection
-// Prevents attackers from polluting query/body parameters
-app.use(
-  hpp({
-    whitelist: [
-      // Allow arrays for these common filter parameters
-      'ids',
-      'tags',
-      'categories',
-      'status',
-      'types',
-      'fields',
-      'include',
-      'sort',
-    ],
-  }),
-);
 
 // Compression (production only for performance)
 if (isProduction) {
@@ -287,21 +254,6 @@ if (isProduction) {
 // ============================================================================
 // View Engine & Static Files
 // ============================================================================
-
-if (isProduction) {
-  app.set('views', path.join(rootDir, 'web'));
-  app.use(
-    express.static(path.join(rootDir, 'public'), {
-      maxAge: '1d',
-      etag: true,
-    }),
-  );
-  loadPath = path.join(rootDir, 'locales/{{lng}}/{{ns}}.json');
-} else {
-  app.set('views', path.join(rootDir, 'web'));
-  app.use(express.static(path.join(rootDir, 'public')));
-  loadPath = rootDir + '/locales/{{lng}}/{{ns}}.json';
-}
 
 i18next
   .use(Backend)
@@ -390,6 +342,25 @@ app.use((req, res, next) => {
     express.json({ limit: '1mb' })(req, res, next);
   }
 });
+// HTTP Parameter Pollution protection (A-14) — mounted AFTER the body
+// parsers so req.body is populated; it collapses repeated query and body
+// parameters to their last value unless whitelisted.
+app.use(
+  hpp({
+    whitelist: [
+      // Allow arrays for these common filter parameters
+      'ids',
+      'tags',
+      'categories',
+      'status',
+      'types',
+      'fields',
+      'include',
+      'sort',
+    ],
+  }),
+);
+
 app.use(cookieParser(process.env.COOKIE_SECRET));
 
 // Test database isolation middleware — routes DB queries to a per-test database.
@@ -450,19 +421,21 @@ app.use((req, res, next) => {
   next();
 });
 
-// Query-count middleware — wraps each request in a query counter context.
-// In dev/test mode, patches res.end to inject the X-Query-Count response header
-// so integration tests can assert per-endpoint query budgets (N+1 detection).
+// Query-count middleware — dev/test only (APP-07). In production the ALS
+// context adds per-request overhead and buffers SQL text for no benefit.
 app.use((req, res, next) => {
+  if (isProduction) {
+    next();
+    return;
+  }
+
   const state = startQueryCounterContext(() => next());
 
-  if (isProduction === false) {
-    const originalEnd = res.end.bind(res);
-    res.end = ((...args: Parameters<typeof res.end>) => {
-      res.setHeader('X-Query-Count', String(state.count));
-      return originalEnd(...args);
-    }) as typeof res.end;
-  }
+  const originalEnd = res.end.bind(res);
+  res.end = ((...args: Parameters<typeof res.end>) => {
+    res.setHeader('X-Query-Count', String(state.count));
+    return originalEnd(...args);
+  }) as typeof res.end;
 });
 
 // Configure all routes
@@ -480,6 +453,7 @@ app.locals.formCheckbox = formCheckbox;
 app.locals.formMultiSelect = formMultiSelect;
 app.locals.formHidden = formHidden;
 app.locals.formSubmit = formSubmit;
+app.locals.jsonForHtml = jsonForHtml;
 
 const port = process.env.PORT || 10000;
 app.set('port', port);
@@ -538,7 +512,8 @@ process.on('unhandledRejection', (reason: unknown) => {
     reason: reason instanceof Error ? reason.message : String(reason),
     stack: reason instanceof Error ? reason.stack : undefined,
   });
-  process.exit(1);
+  // Drain gracefully instead of dropping connections mid-flight (A-15)
+  shutdown('unhandledRejection');
 });
 
 export default app;

@@ -45,6 +45,9 @@ module.exports = {
       testMatch: ['**/*.test.ts'],
       transform: swcTransform,
       moduleFileExtensions,
+      moduleNameMapper: {
+        '^libs/(.*)$': '<rootDir>/libs/$1',
+      },
       testTimeout: 30000,
       collectCoverage: true,
       collectCoverageFrom: ['modules/**/*.ts', 'libs/**/*.ts', 'web/**/*.ts', '!**/*.test.ts', '!**/node_modules/**', '!**/dist/**'],

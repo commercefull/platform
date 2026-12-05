@@ -20,7 +20,10 @@ import customerDataRepository from '../../customer/infrastructure/repositories/C
 import { getSecret } from '../../../libs/secrets';
 
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
-const ACCESS_TOKEN_DURATION = process.env.JWT_EXPIRES_IN || '7d';
+// Short-lived access tokens (A-16/AUTH-07 residual): with revocation checks
+// and refresh-token rotation in place, 15 minutes bounds the blast radius of
+// a leaked token without needing a session lookup on every request.
+const ACCESS_TOKEN_DURATION = process.env.JWT_EXPIRES_IN || '15m';
 
 const samlRepo = new SamlProviderRepositoryImpl();
 const oidcRepo = new OidcProviderRepositoryImpl();

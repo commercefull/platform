@@ -2,8 +2,13 @@
 redis_bind: '127.0.0.1 ::1'
 redis_port: 6379
 redis_maxmemory: '512mb'
-redis_maxmemory_policy: 'allkeys-lru'
+# SECURITY (INFRA-16): this instance serves sessions + cache. `noeviction`
+# fails cache writes loudly instead of silently evicting live sessions as
+# `allkeys-lru` would. If you provision a dedicated cache instance, switch
+# it back to `allkeys-lru` there.
+redis_maxmemory_policy: 'noeviction'
 redis_appendonly: 'yes'
+# INFRA-21: empty on purpose — the role fails when this is not overridden
 redis_password: ''
 redis_socket: '/run/redis/redis-server.sock'
 redis_socket_permissions: '770'

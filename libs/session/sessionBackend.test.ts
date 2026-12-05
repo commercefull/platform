@@ -1,5 +1,7 @@
 import { createSessionBackend, resolveSessionBackendType } from './index';
 import { PostgresSessionBackend } from './postgresSessionBackend';
+import { RedisSessionBackend } from './redisSessionBackend';
+import type { Redis } from '../redisClient';
 
 describe('libs/session createSessionBackend', () => {
   const env = process.env;
@@ -35,5 +37,28 @@ describe('libs/session createSessionBackend', () => {
 
   it('throws for explicit redis when Redis is unconfigured', () => {
     expect(() => createSessionBackend('redis')).toThrow('REDIS_URL');
+  });
+});
+
+describe('RedisSessionBackend hardening (AUTH-11)', () => {
+  it('uses XX and KEEPTTL in updateActivity so invalidated sessions are never resurrected', async () => {
+    const stored = JSON.stringify({
+      sessionId: 's-1',
+      userId: 'u-1',
+      userType: 'admin',
+      email: 'a@b.com',
+      expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+      createdAt: new Date().toISOString(),
+      lastActivityAt: new Date().toISOString(),
+    });
+    const mockClient = {
+      get: jest.fn().mockResolvedValue(stored),
+      set: jest.fn().mockResolvedValue('OK'),
+    } as unknown as Redis;
+
+    const backend = new RedisSessionBackend(mockClient);
+    await backend.updateActivity('s-1');
+
+    expect(mockClient.set).toHaveBeenCalledWith('isession:s-1', expect.any(String), 'KEEPTTL', 'XX');
   });
 });

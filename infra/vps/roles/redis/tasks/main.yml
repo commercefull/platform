@@ -1,4 +1,12 @@
 ---
+# SECURITY (INFRA-21): never deploy unauthenticated Redis — fail fast when
+# the password variable was left at its empty default.
+- name: Require a Redis password
+  ansible.builtin.fail:
+    msg: 'redis_password must be set — unauthenticated Redis is not permitted'
+  when: redis_password | length == 0
+  tags: [redis, setup]
+
 - name: Install Redis
   ansible.builtin.apt:
     name: redis-server

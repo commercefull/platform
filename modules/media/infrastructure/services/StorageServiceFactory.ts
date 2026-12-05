@@ -35,7 +35,14 @@ export class StorageServiceFactory {
 
   private static createLocalStorage(): LocalStorageService {
     const baseDir = process.env.STORAGE_LOCAL_DIR || './public/uploads';
-    const baseUrl = process.env.STORAGE_LOCAL_URL || 'http://localhost:3000/uploads';
+    // MEDIA_BASE_URL (e.g. https://media.example.com) puts uploads on a
+    // dedicated cookieless origin (A-17); STORAGE_LOCAL_URL remains as the
+    // legacy override.
+    const baseUrl = process.env.MEDIA_BASE_URL || process.env.STORAGE_LOCAL_URL || 'http://localhost:3000/uploads';
+
+    if (process.env.NODE_ENV === 'production' && !process.env.MEDIA_BASE_URL) {
+      logger.warn('MEDIA_BASE_URL is not set — uploads will be served from the app origin (sandboxed, but a dedicated media origin is recommended)');
+    }
 
     return new LocalStorageService(baseDir, baseUrl);
   }

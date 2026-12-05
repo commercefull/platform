@@ -20,9 +20,11 @@ import {
   HealthCheckResult,
 } from '../GatewayAdapter';
 
+const WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS = 300;
+
 function buildPaymentIntentBody(request: PaymentRequest): URLSearchParams {
   const body = new URLSearchParams({
-    amountCents: String(Math.round(request.amountCents * 100)),
+    amount: String(Math.round(request.amountCents)),
     currency: request.currency.toLowerCase(),
     'metadata[orderId]': request.orderId,
     automatic_payment_methods: 'enabled',
@@ -65,24 +67,37 @@ export class StripeAdapter implements PSPAdapter {
     const header = headers['stripe-signature'] as string | undefined;
     if (!header) return false;
 
-    const parts: Record<string, string> = {};
+    let timestamp: string | undefined;
+    const signatures: string[] = [];
     for (const part of header.split(',')) {
       const [k, v] = part.split('=');
-      if (k && v) parts[k.trim()] = v.trim();
+      if (!k || !v) continue;
+      const key = k.trim();
+      if (key === 't') timestamp = v.trim();
+      if (key === 'v1') signatures.push(v.trim());
     }
 
-    const timestamp = parts['t'];
-    const v1 = parts['v1'];
-    if (!timestamp || !v1) return false;
+    if (!timestamp || signatures.length === 0) return false;
+
+    // Reject replayed webhooks older than the tolerance window
+    const timestampSeconds = Number(timestamp);
+    if (!Number.isFinite(timestampSeconds) || Math.abs(Math.floor(Date.now() / 1000) - timestampSeconds) > WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS) {
+      return false;
+    }
 
     const signed = `${timestamp}.${rawBody.toString('utf8')}`;
     const expected = crypto.createHmac('sha256', secret).update(signed).digest('hex');
 
-    try {
-      return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(v1, 'hex'));
-    } catch {
-      return false;
-    }
+    // Stripe may send multiple v1 signatures during secret rotation — accept if any matches
+    const expectedBuffer = Buffer.from(expected, 'hex');
+    return signatures.some(v1 => {
+      try {
+        const candidate = Buffer.from(v1, 'hex');
+        return candidate.length === expectedBuffer.length && crypto.timingSafeEqual(expectedBuffer, candidate);
+      } catch {
+        return false;
+      }
+    });
   }
 
   normalize(payload: Record<string, unknown>): WebhookEvent | null {
@@ -158,7 +173,7 @@ export class StripeAdapter implements PSPAdapter {
   async capturePayment(request: CaptureRequest, config: PSPConfig): Promise<CaptureResponse> {
     const baseUrl = config.testMode ? 'https://api.stripe.com/v1' : 'https://api.stripe.com/v1';
     const body = new URLSearchParams();
-    if (request.amountCents) body.append('amount_to_capture', String(Math.round(request.amountCents * 100)));
+    if (request.amountCents) body.append('amount_to_capture', String(Math.round(request.amountCents)));
 
     const res = await fetch(`${baseUrl}/payment_intents/${request.externalTransactionId}/capture`, {
       method: 'POST',
@@ -226,7 +241,7 @@ export class StripeAdapter implements PSPAdapter {
     const baseUrl = config.testMode ? 'https://api.stripe.com/v1' : 'https://api.stripe.com/v1';
     const body = new URLSearchParams({
       payment_intent: request.externalTransactionId,
-      amountCents: String(Math.round(request.amountCents * 100)),
+      amount: String(Math.round(request.amountCents)),
     });
     if (request.reason) body.append('reason', request.reason);
 

@@ -96,18 +96,13 @@ describe('CloudFrontConstruct', () => {
     });
   });
 
-  test('configures 404 error response', () => {
+  test('lets the origin render its own 404 responses', () => {
     const { stack } = setupAlbOrigin();
     const template = Template.fromStack(stack);
     template.hasResourceProperties('AWS::CloudFront::Distribution', {
       DistributionConfig: Match.objectLike({
-        CustomErrorResponses: [
-          {
-            ErrorCode: 404,
-            ResponseCode: 404,
-            ResponsePagePath: '/404.html',
-          },
-        ],
+        // No 404→/404.html rewrite — app 404s pass through uncached
+        CustomErrorResponses: Match.absent(),
       }),
     });
   });

@@ -75,9 +75,10 @@ export const orderDetails = async (req: HttpRequest, res: HttpResponse): Promise
     return;
   }
 
-  // Verify order belongs to customer
+  // Verify order belongs to customer — 302 redirect (a 403 status
+  // suppresses the Location hop in browsers).
   if (order.customerId !== customerId) {
-    return redirectResponse(res, '/orders?error=' + encodeURIComponent('Access denied'), 403);
+    return redirectResponse(res, '/orders?error=' + encodeURIComponent('Access denied'));
   }
 
   // Calculate totals
@@ -97,9 +98,6 @@ export const orderDetails = async (req: HttpRequest, res: HttpResponse): Promise
 export const orderTracking = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { orderNumber } = req.params;
 
-  // For guest tracking, we don't require authentication
-  // but we should verify the order exists
-
   const command = new GetOrderCommand(undefined, orderNumber); // Lookup by order number
   const useCase = getOrderUseCase;
   const order = await useCase.execute(command);
@@ -112,15 +110,28 @@ export const orderTracking = async (req: HttpRequest, res: HttpResponse): Promis
     return;
   }
 
-  // For security, we might want to hide sensitive info for guest tracking
-  // or require email verification
-
   const totals = calculateOrderTotals(order as unknown as Record<string, unknown>);
   const timeline = generateOrderTimeline(order as unknown as Record<string, unknown>);
 
+  // BIZ-05: the tracking URL is public, so guests get a projected view —
+  // order status/totals/timeline only, never addresses or contact PII.
+  // The full record is only returned to the authenticated order owner.
+  const isOwner = !!req.user?.customerId && req.user.customerId === order.customerId;
+  const visibleOrder = isOwner
+    ? order
+    : {
+        orderId: order.orderId,
+        orderNumber: order.orderNumber,
+        status: order.status,
+        createdAt: order.createdAt,
+        trackingNumber: (order as unknown as Record<string, unknown>).trackingNumber,
+        carrier: (order as unknown as Record<string, unknown>).carrier,
+        trackingUrl: (order as unknown as Record<string, unknown>).trackingUrl,
+      };
+
   storefrontRespond(req, res, 'shop/order-tracking', {
     pageName: `Track Order ${order.orderNumber}`,
-    order: { ...order, totals, timeline },
+    order: { ...visibleOrder, totals, timeline },
     user: req.user,
   });
 };

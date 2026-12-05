@@ -41,11 +41,27 @@ function getSeedFilter(env) {
 const activeEnv = process.env.NODE_ENV || 'development';
 
 // Mirrors libs/db/pool.ts — TLS for managed databases
+const fs = require('fs');
+
+// POSTGRES_SSL_CA holds a PEM bundle inline; POSTGRES_SSL_CA_FILE points at
+// one mounted on disk (e.g. the RDS global bundle baked into the image).
+const sslCa = (() => {
+  if (process.env.POSTGRES_SSL_CA && process.env.POSTGRES_SSL_CA.trim() !== '') return process.env.POSTGRES_SSL_CA;
+  if (process.env.POSTGRES_SSL_CA_FILE && process.env.POSTGRES_SSL_CA_FILE.trim() !== '') {
+    try {
+      return fs.readFileSync(process.env.POSTGRES_SSL_CA_FILE, 'utf-8');
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+})();
+
 const ssl =
   process.env.POSTGRES_SSL === 'true'
     ? {
         rejectUnauthorized: process.env.POSTGRES_SSL_REJECT_UNAUTHORIZED !== 'false',
-        ...(process.env.POSTGRES_SSL_CA ? { ca: process.env.POSTGRES_SSL_CA } : {}),
+        ...(sslCa ? { ca: sslCa } : {}),
       }
     : undefined;
 
@@ -84,7 +100,8 @@ module.exports = {
     },
     seeds: {
       directory: './seeds',
-      loadExtensions: REFERENCE_DATA_SEEDS.size > 0 ? ['.js'] : ['.js'],
+      // Filtering happens in scripts/runSeeds.js via getSeedFilter().
+      loadExtensions: ['.js'],
     },
   },
 
@@ -102,8 +119,10 @@ module.exports = {
       directory: './migrations',
       tableName: 'knexMigrations',
     },
-    seeds: {
-      directory: './seeds',
-    },
+    // No seeds config in production (INFRA-22): `yarn db:seed` must never
+    // run seed files against prod. Use scripts/runSeeds.js, which applies
+    // getSeedFilter() — production resolves to no seeds.
   },
 };
+
+module.exports.getSeedFilter = getSeedFilter;

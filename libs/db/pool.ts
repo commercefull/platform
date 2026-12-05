@@ -3,6 +3,7 @@ import PG from 'pg';
 import { getTestDbName } from './testDbContext';
 import { incrementQueryCounter } from './queryCounter';
 import { ConflictError, BadRequestError, InternalServerError } from '../errors';
+import { logger } from '../logger';
 import { resolvePoolConfig } from './poolConfig';
 
 const isTestEnv = process.env.JEST_WORKER_ID !== undefined || process.env.NODE_ENV === 'test';
@@ -14,6 +15,13 @@ const isTestEnv = process.env.JEST_WORKER_ID !== undefined || process.env.NODE_E
 PG.types.setTypeParser(20, (val: string) => (val === null ? val : Number(val)));
 
 export const pool = isTestEnv ? (null as unknown as PG.Pool) : new PG.Pool(resolvePoolConfig());
+
+// Prevent idle client errors (failover, DB restart, network reset) from crashing the process
+if (pool) {
+  pool.on('error', (err: Error) => {
+    logger.error('Unexpected idle PostgreSQL client error', { error: err.message });
+  });
+}
 
 // Cache of per-database pools for test isolation
 const testPools = new Map<string, PG.Pool>();
@@ -107,7 +115,9 @@ export function mapPgError(e: unknown): Error {
     case '23503':
       return new ConflictError('Referenced resource does not exist or is in use', { cause: e });
     case '22P02':
-      return new BadRequestError(`Invalid input format: ${msg}`, { cause: e });
+      // A-18: never echo raw pg error text (it leaks SQL/type internals) —
+      // the detail stays available via `cause` for server-side logs.
+      return new BadRequestError('Invalid input format', { cause: e });
     case '22001':
       return new BadRequestError('Value too long for field', { cause: e });
     case '23502':

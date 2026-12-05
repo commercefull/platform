@@ -101,8 +101,12 @@ describe('auditMiddleware', () => {
     expect(recordAuditLogUseCase.execute).not.toHaveBeenCalled();
   });
 
-  it('should redact sensitive fields from body', async () => {
-    mockReq.body = { name: 'Widget', password: 'secret123', apiKey: 'key-abc' };
+  it('should redact sensitive fields recursively and parse mounted /business paths', async () => {
+    (mockReq as unknown as { baseUrl: string; path: string }).baseUrl = '/business';
+    (mockReq as { path: string }).path = '/orders/ord-1';
+    mockReq.route = undefined;
+    mockReq.method = 'DELETE';
+    mockReq.body = { name: 'Widget', password: 'secret123', apiKey: 'key-abc', nested: { clientSecret: 'shh' } };
     auditMiddleware(mockReq as HttpRequest, mockRes as HttpResponse, nextFn);
 
     (mockRes.send as jest.Mock).call(mockRes as HttpResponse, '{}');
@@ -110,8 +114,11 @@ describe('auditMiddleware', () => {
     await new Promise(resolve => setTimeout(resolve, 10));
 
     const callArg = (recordAuditLogUseCase.execute as jest.Mock).mock.calls[0][0];
+    expect(callArg.resourceType).toBe('order');
+    expect(callArg.action).toBe('order.delete');
     expect(callArg.metadata.body.password).toBe('[REDACTED]');
     expect(callArg.metadata.body.apiKey).toBe('[REDACTED]');
+    expect(callArg.metadata.body.nested.clientSecret).toBe('[REDACTED]');
     expect(callArg.metadata.body.name).toBe('Widget');
   });
 });

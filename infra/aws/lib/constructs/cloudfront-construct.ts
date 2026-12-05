@@ -115,14 +115,9 @@ export class CloudFrontConstruct extends Construct {
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
       webAclId: this.webAcl?.attrArn,
-      errorResponses: [
-        {
-          httpStatus: 404,
-          responseHttpStatus: 404,
-          responsePagePath: '/404.html',
-          ttl: cdk.Duration.minutes(30),
-        },
-      ],
+      // No errorResponses rewrite — the origin (storefront app) renders its
+      // own 404s. Rewriting 404→/404.html masked app-level misses and cached
+      // them for 30 minutes, serving stale "not found" pages.
     });
 
     this.distributionDomainName = this.distribution.distributionDomainName;
@@ -184,11 +179,29 @@ export class CloudFrontConstruct extends Construct {
               limit: 100,
               aggregateKeyType: 'IP',
               scopeDownStatement: {
-                orStatement: { statements: ['/login', '/signin', '/signup', '/auth/', '/identity/'].map(authPathMatch) },
+                orStatement: {
+                  statements: ['/login', '/signin', '/signup', '/auth/', '/identity/', '/profile/change-password'].map(authPathMatch),
+                },
               },
             },
           },
           visibilityConfig: visibility('RateLimitAuthEndpoints'),
+        },
+        {
+          // INFRA-07: never let /metrics reach the origin from the public
+          // edge — the app's private-peer/token guard is the second layer.
+          name: 'BlockMetricsPath',
+          priority: 12,
+          action: { block: {} },
+          statement: {
+            byteMatchStatement: {
+              fieldToMatch: { uriPath: {} },
+              positionalConstraint: 'EXACTLY',
+              searchString: '/metrics',
+              textTransformations: [{ priority: 0, type: 'LOWERCASE' }],
+            },
+          },
+          visibilityConfig: visibility('BlockMetricsPath'),
         },
         {
           name: 'RateLimitGlobal',

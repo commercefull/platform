@@ -14,9 +14,16 @@
   ansible.builtin.apt:
     name:
       - acl
+      - gnupg
       - python3-psycopg2
     state: present
   tags: [backup, backup-db, backup-files, setup]
+
+- name: Warn when backups will be unencrypted (V-08)
+  ansible.builtin.debug:
+    msg: 'WARNING: backup_gpg_passphrase is not set — backups contain the full DB and .env and will be stored unencrypted'
+  when: backup_gpg_passphrase | default('') | length == 0
+  tags: [backup, backup-db, backup-files]
 
 - name: Generate backup timestamp
   ansible.builtin.set_fact:
@@ -81,10 +88,28 @@
   when: backup_database | bool and db_backup_file.stat.exists
   tags: [backup, backup-db]
 
+# V-08: encrypt before it leaves the host — the dump contains the full DB
+- name: Encrypt DB backup at rest
+  ansible.builtin.shell: >-
+    gpg --batch --yes --symmetric --cipher-algo AES256
+    --passphrase '{{ backup_gpg_passphrase }}'
+    --output '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ db_backup_filename }}.gpg'
+    '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ db_backup_filename }}'
+    && rm -f '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ db_backup_filename }}'
+  no_log: true
+  when: backup_database | bool and backup_gpg_passphrase | default('') | length > 0
+  tags: [backup, backup-db]
+
+- name: Resolve DB backup filename for fetch
+  ansible.builtin.set_fact:
+    db_fetch_filename: "{{ db_backup_filename }}{{ '.gpg' if backup_gpg_passphrase | default('') | length > 0 else '' }}"
+  when: backup_database | bool
+  tags: [backup, backup-db]
+
 - name: Fetch DB backup to local machine
   ansible.builtin.fetch:
-    src: '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ db_backup_filename }}'
-    dest: '{{ local_backup_dir }}/{{ ansible_date_time.date }}/{{ db_backup_filename }}'
+    src: '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ db_fetch_filename }}'
+    dest: '{{ local_backup_dir }}/{{ ansible_date_time.date }}/{{ db_fetch_filename }}'
     flat: yes
   when: backup_database | bool
   tags: [backup, backup-db]
@@ -137,10 +162,28 @@
   when: backup_files | bool and shared_dir_stat.stat.exists and file_backup_file.stat.exists
   tags: [backup, backup-files]
 
+# V-08: encrypt before it leaves the host — the archive includes .env
+- name: Encrypt file backup at rest
+  ansible.builtin.shell: >-
+    gpg --batch --yes --symmetric --cipher-algo AES256
+    --passphrase '{{ backup_gpg_passphrase }}'
+    --output '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ file_backup_filename }}.gpg'
+    '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ file_backup_filename }}'
+    && rm -f '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ file_backup_filename }}'
+  no_log: true
+  when: backup_files | bool and shared_dir_stat.stat.exists and backup_gpg_passphrase | default('') | length > 0
+  tags: [backup, backup-files]
+
+- name: Resolve file backup filename for fetch
+  ansible.builtin.set_fact:
+    file_fetch_filename: "{{ file_backup_filename }}{{ '.gpg' if backup_gpg_passphrase | default('') | length > 0 else '' }}"
+  when: backup_files | bool
+  tags: [backup, backup-files]
+
 - name: Fetch file backup to local machine
   ansible.builtin.fetch:
-    src: '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ file_backup_filename }}'
-    dest: '{{ local_backup_dir }}/{{ ansible_date_time.date }}/{{ file_backup_filename }}'
+    src: '{{ backup_base_dir }}/{{ ansible_date_time.date }}/{{ file_fetch_filename }}'
+    dest: '{{ local_backup_dir }}/{{ ansible_date_time.date }}/{{ file_fetch_filename }}'
     flat: yes
   when: backup_files | bool and shared_dir_stat.stat.exists
   tags: [backup, backup-files]

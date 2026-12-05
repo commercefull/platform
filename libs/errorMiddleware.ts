@@ -105,7 +105,8 @@ function isApiRequest(req: HttpRequest): boolean {
 }
 
 function buildProblemDetails(appError: AppError, req: HttpRequest, isProduction: boolean) {
-  const safeMessage = isProduction && !appError.isExpected ? 'An internal error occurred' : appError.message;
+  const exposeDetails = !isProduction || appError.isExpected;
+  const safeMessage = exposeDetails ? appError.message : 'An internal error occurred';
   return {
     type: `https://docs.commercefull.com/errors/${appError.code}`,
     title: appError.name.replace(/Error$/, ''),
@@ -120,7 +121,7 @@ function buildProblemDetails(appError: AppError, req: HttpRequest, isProduction:
       message: safeMessage,
       statusCode: appError.statusCode,
       code: appError.code,
-      ...(appError.details ? { details: appError.details } : {}),
+      ...(exposeDetails && appError.details ? { details: appError.details } : {}),
     },
   };
 }

@@ -8,6 +8,7 @@ import { ProcessImageUseCase, ProcessImageResult } from './ProcessImage';
 import { ImageProcessingOptions } from '../../domain/valueObjects/ImageProcessingOptions';
 import { MediaDownloadError, InvalidImageUrlError } from '../../domain/errors/MediaErrors';
 import { logger } from '../../../../libs/logger';
+import { safeFetch, readBodyWithLimit } from '../../../../libs/safeFetch';
 
 export interface DownloadImageCommand {
   url: string;
@@ -74,26 +75,28 @@ export class DownloadImageUseCase {
     size: number;
   }> {
     try {
-      const response = await fetch(url, {
-        redirect: 'follow',
-        headers: { 'User-Agent': 'Commercefull-MediaPipeline/1.0' },
-      });
+      const response = await safeFetch(
+        url,
+        {
+          headers: { 'User-Agent': 'Commercefull-MediaPipeline/1.0' },
+        },
+        { timeoutMs: 20_000 },
+      );
 
       if (!response.ok) {
         throw new MediaDownloadError(`HTTP ${response.status}: ${response.statusText}`);
       }
 
       const contentLength = response.headers.get('content-length');
-      const size = contentLength ? parseInt(contentLength, 10) : 0;
+      const declaredSize = contentLength ? parseInt(contentLength, 10) : 0;
 
-      if (size > MAX_DOWNLOAD_SIZE) {
+      if (declaredSize > MAX_DOWNLOAD_SIZE) {
         throw new MediaDownloadError(`Image exceeds maximum download size of ${MAX_DOWNLOAD_SIZE} bytes`);
       }
 
       const mimetype = response.headers.get('content-type')?.split(';')[0].trim() || 'application/octet-stream';
 
-      const arrayBuffer = await response.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
+      const buffer = await readBodyWithLimit(response, MAX_DOWNLOAD_SIZE);
 
       const originalname = this.extractFilename(url);
 

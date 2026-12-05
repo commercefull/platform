@@ -2,9 +2,8 @@
  * Tests for checkPermission and assertPermission.
  */
 
-import { checkPermission, assertPermission, checkFieldPermission, getAllowedFields } from './checkPermission';
-import { clearOrgPolicyCache } from './checkPermission';
-import type { PermissionContext } from './types';
+import { checkPermission, assertPermission, checkFieldPermission, getAllowedFields, setOrgPolicyCache, clearOrgPolicyCache } from './checkPermission';
+import type { PermissionContext, RolePolicy } from './types';
 import { ForbiddenError, UnauthorizedError } from '../errors';
 
 describe('checkPermission', () => {
@@ -175,6 +174,41 @@ describe('checkPermission', () => {
         userType: 'organization',
       };
       expect(getAllowedFields(ctx, 'product', 'create')).toEqual([]);
+    });
+  });
+
+  describe('with organization-specific role policies (AUTH-05)', () => {
+    it('should NOT grant a custom MANAGER policy to a VIEWER in the same organization', () => {
+      const orgPolicies = new Map<string, RolePolicy[]>([
+        [
+          'org-1',
+          [
+            {
+              roleName: 'MANAGER',
+              isSystem: false,
+              isActive: true,
+              permissions: [{ resource: 'product', action: 'delete' }],
+            },
+          ],
+        ],
+      ]);
+      setOrgPolicyCache(orgPolicies);
+
+      const viewerCtx: PermissionContext = {
+        userId: 'viewer-1',
+        role: 'VIEWER',
+        userType: 'organization',
+        organizationId: 'org-1',
+      };
+      expect(checkPermission(viewerCtx, 'product', 'delete').allowed).toBe(false);
+
+      const managerCtx: PermissionContext = {
+        userId: 'mgr-1',
+        role: 'MANAGER',
+        userType: 'organization',
+        organizationId: 'org-1',
+      };
+      expect(checkPermission(managerCtx, 'product', 'delete').allowed).toBe(true);
     });
   });
 });

@@ -156,7 +156,9 @@ variable "tags" {
 variable "event_bus_provider" {
   description = "Event bus provider for the app runtime (memory|postgres|gcp-pubsub|aws-sqs|azure-servicebus)"
   type        = string
-  default     = "memory"
+  # 'postgres' outbox: 'memory' cannot cross replicas and the web app runs
+  # with EVENT_CONSUMER_DISABLED once the worker app is split out (INFRA-11).
+  default = "postgres"
 
   validation {
     condition     = contains(["memory", "postgres", "gcp-pubsub", "aws-sqs", "azure-servicebus"], var.event_bus_provider)

@@ -9,6 +9,16 @@ import { adminRespond } from '../../../../libs/adminRespond';
 // Session cookie name
 const SESSION_COOKIE_NAME = 'cf_session';
 
+function getAdminCookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'lax' as const,
+    ...(isProd && process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
+  };
+}
+
 // GET: admin dashboard
 export const getAdminDashboard = async (req: HttpRequest, res: HttpResponse) => {
   // Fetch real dashboard data using query repository
@@ -116,10 +126,8 @@ export const postAdminLogin = async (req: HttpRequest, res: HttpResponse) => {
 
     // Set session cookie
     cookieResponse(res, SESSION_COOKIE_NAME, sessionId, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      ...getAdminCookieOptions(),
       maxAge: rememberMe ? 7 * 24 * 60 * 60 * 1000 : 8 * 60 * 60 * 1000,
-      sameSite: 'lax',
     });
 
     // Update last login
@@ -139,6 +147,7 @@ export const postAdminLogin = async (req: HttpRequest, res: HttpResponse) => {
 
 // POST: admin logout
 export const postAdminLogout = async (req: HttpRequest, res: HttpResponse) => {
+  const cookieOpts = getAdminCookieOptions();
   try {
     // Get session ID from cookie
     const sessionId = req.cookies?.[SESSION_COOKIE_NAME];
@@ -148,15 +157,15 @@ export const postAdminLogout = async (req: HttpRequest, res: HttpResponse) => {
       await SessionService.invalidateSession(sessionId);
     }
 
-    // Clear session cookie
-    res.clearCookie(SESSION_COOKIE_NAME);
+    // Clear session cookie with matching attributes
+    res.clearCookie(SESSION_COOKIE_NAME, cookieOpts);
 
     // Redirect to login page
     redirectResponse(res, '/admin/login');
   } catch (error) {
     logger.warn('Error:', error);
 
-    res.clearCookie(SESSION_COOKIE_NAME);
+    res.clearCookie(SESSION_COOKIE_NAME, cookieOpts);
     redirectResponse(res, '/admin/login');
   }
 };

@@ -1,7 +1,7 @@
 <%- include("../partials/header") %>
 
 <script>
-  window.__ADDRESS_METADATA = <%- JSON.stringify(typeof addressMetadata !== 'undefined' ? addressMetadata : {}) %>;
+  window.__ADDRESS_METADATA = <%- jsonForHtml(typeof addressMetadata !== 'undefined' ? addressMetadata : {}) %>;
 </script>
 
 <%

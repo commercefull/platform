@@ -16,6 +16,57 @@ import {
 import { IssueTokenPairCommand } from '../../application/useCases/token/IssueTokenPair';
 import { RenewAccessTokenCommand } from '../../application/useCases/token/RenewAccessToken';
 import { getSecret } from '../../../../libs/secrets';
+import { checkPermission } from '../../../../libs/rbac/checkPermission';
+import { buildContextFromRequest } from '../../../../libs/rbac/middleware';
+import { isAccessTokenBlacklisted } from '../../../../libs/auth';
+
+const PASSWORD_RESET_RESPONSE_MESSAGE = 'If an account exists with that email, a password reset link has been sent';
+const VALID_AUTH_USER_TYPES = new Set(['customer', 'organization']);
+
+function isDevOrTestEnv(): boolean {
+  return process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+}
+
+function authorizeAuthManagement<P = Record<string, string>, Q = unknown, B = unknown>(
+  req: HttpRequest<P, Q, B>,
+  action: 'view' | 'manage',
+  target?: { userType: string; userId?: string },
+): { status: number; message: string } | null {
+  const user = req.user;
+  if (!user) {
+    return { status: 401, message: 'Authentication required' };
+  }
+
+  if (target && !VALID_AUTH_USER_TYPES.has(target.userType)) {
+    return { status: 400, message: 'userType must be "customer" or "organization"' };
+  }
+
+  const isPlatformAdmin = user.type === 'admin' || user.role === 'ADMIN';
+  if (isPlatformAdmin) {
+    return null;
+  }
+
+  // An organization-owner JWT carries role='organization'. Any other RBAC role
+  // (e.g. VIEWER, CASHIER, MANAGER, SUPPORT, OPERATIONS) must explicitly pass RBAC.
+  const isOrgOwner = user.role === 'organization';
+  if (!isOrgOwner) {
+    const ctx = buildContextFromRequest(req as unknown as HttpRequest);
+    const perm = checkPermission(ctx, 'user', action);
+    if (!perm.allowed) {
+      return { status: 403, message: 'Insufficient permissions' };
+    }
+  }
+
+  // Non-admin callers may never inspect or mutate a different organization's credentials.
+  if (target?.userType === 'organization') {
+    const callerOrgId = user.organizationId || user.id;
+    if (!callerOrgId || !target.userId || target.userId !== callerOrgId) {
+      return { status: 403, message: 'Forbidden: cannot manage another organization account' };
+    }
+  }
+
+  return null;
+}
 
 // Environment configuration
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
@@ -238,10 +289,10 @@ export const checkTokenValidity = async (
     return;
   }
 
-  // Verify token signature and expiration
+  // Verify token signature, expiration, tokenUse, and revocation status
   const decodedPayload = verifyAccessToken(token, ORGANIZATION_JWT_SECRET);
 
-  if (!decodedPayload || decodedPayload.role !== 'organization') {
+  if (!decodedPayload || decodedPayload.tokenUse === 'refresh' || decodedPayload.role !== 'organization' || (await isAccessTokenBlacklisted(token))) {
     jsonResponse(res, 401, {
       success: false,
       valid: false,
@@ -284,7 +335,7 @@ export const requestPasswordReset = async (
   if (!subject?.id) {
     jsonResponse(res, 200, {
       success: true,
-      message: 'If an account exists with that email, a password reset link has been sent',
+      message: PASSWORD_RESET_RESPONSE_MESSAGE,
     });
     return;
   }
@@ -302,9 +353,8 @@ export const requestPasswordReset = async (
 
   jsonResponse(res, 200, {
     success: true,
-    message: 'Password reset instructions have been sent to your email',
-    // REMOVE IN PRODUCTION - only for development
-    resetToken,
+    message: PASSWORD_RESET_RESPONSE_MESSAGE,
+    ...(isDevOrTestEnv() ? { resetToken } : {}),
   });
 };
 
@@ -326,6 +376,14 @@ export const resetPassword = async (
     return;
   }
 
+  if (finalPassword.length < 8) {
+    jsonResponse(res, 400, {
+      success: false,
+      message: 'Password must be at least 8 characters long',
+    });
+    return;
+  }
+
   // Verify reset token and get organization ID
   const organizationId = await orgPort.verifyPasswordResetToken(token);
   if (!organizationId) {
@@ -336,8 +394,9 @@ export const resetPassword = async (
     return;
   }
 
-  // Update organization password
+  // Update organization password and revoke existing refresh tokens
   await orgPort.changePassword(organizationId, finalPassword);
+  await logoutSessionUseCase.revokeAllForUser(organizationId, 'organization');
 
   jsonResponse(res, 200, {
     success: true,
@@ -366,6 +425,12 @@ export const getUserAuthDetails = async (
 ): Promise<void> => {
   const userId = String(req.params.userId);
   const userType = (req.query.userType as string) || 'customer';
+
+  const authError = authorizeAuthManagement(req, 'view', { userType, userId });
+  if (authError) {
+    jsonResponse(res, authError.status, { success: false, message: authError.message });
+    return;
+  }
 
   if (userType === 'customer') {
     const subject = await customerPort.findById(userId);
@@ -413,6 +478,12 @@ export const revokeUserTokens = async (
     return;
   }
 
+  const authError = authorizeAuthManagement(req, 'manage', { userType, userId });
+  if (authError) {
+    jsonResponse(res, authError.status, { success: false, message: authError.message });
+    return;
+  }
+
   const revokedCount = await logoutSessionUseCase.revokeAllForUser(userId, userType);
   jsonResponse(res, 200, { success: true, data: { revokedCount } });
 };
@@ -428,16 +499,34 @@ export const forceResetPassword = async (
     return;
   }
 
+  const authError = authorizeAuthManagement(req, 'manage', { userType, userId });
+  if (authError) {
+    jsonResponse(res, authError.status, { success: false, message: authError.message });
+    return;
+  }
+
+  if (newPassword.length < 8) {
+    jsonResponse(res, 400, { success: false, message: 'Password must be at least 8 characters long' });
+    return;
+  }
+
   if (userType === 'customer') {
     await customerPort.changePassword(userId, newPassword);
   } else {
     await orgPort.changePassword(userId, newPassword);
   }
+  await logoutSessionUseCase.revokeAllForUser(userId, userType);
 
   jsonResponse(res, 200, { success: true, message: 'Password has been reset successfully' });
 };
 
-export const cleanupExpiredTokens = async (_req: HttpRequest<Record<string, string>, unknown>, res: HttpResponse): Promise<void> => {
+export const cleanupExpiredTokens = async (req: HttpRequest<Record<string, string>, unknown>, res: HttpResponse): Promise<void> => {
+  const authError = authorizeAuthManagement(req, 'manage');
+  if (authError) {
+    jsonResponse(res, authError.status, { success: false, message: authError.message });
+    return;
+  }
+
   const { refreshTokens, blacklistTokens } = await cleanupExpiredTokensUseCase.execute();
 
   jsonResponse(res, 200, {

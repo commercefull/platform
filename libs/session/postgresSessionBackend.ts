@@ -98,19 +98,23 @@ export class PostgresSessionBackend implements SessionBackend {
     const sql = `
       DELETE FROM "${this.tableName}"
       WHERE "expiresAt" < NOW()
+      RETURNING "sessionId"
     `;
-    const result = (await query(sql)) as { rowCount?: number } | null;
-    return result?.rowCount || 0;
+    const rows = await query<{ sessionId: string }[]>(sql);
+    return rows?.length ?? 0;
   }
 
   async extendSession(sessionId: string, additionalHours: number): Promise<void> {
+    if (!Number.isFinite(additionalHours) || additionalHours <= 0) {
+      throw new Error('additionalHours must be a positive finite number');
+    }
     const sql = `
       UPDATE "${this.tableName}"
-      SET "expiresAt" = "expiresAt" + INTERVAL '${additionalHours} hours',
+      SET "expiresAt" = "expiresAt" + ($2::numeric * INTERVAL '1 hour'),
           "lastActivityAt" = NOW()
       WHERE "sessionId" = $1
     `;
-    await query(sql, [sessionId]);
+    await query(sql, [sessionId, additionalHours]);
   }
 
   async getUserSessions(userId: string, userType: string): Promise<SessionData[]> {

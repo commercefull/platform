@@ -5,6 +5,7 @@ import type { SamlProviderRepository, OidcProviderRepository } from '../../domai
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
 import { SamlAssertionParser } from '../../domain/services/SamlAssertionParser';
 import { OidcTokenExchange } from '../../domain/services/OidcTokenExchange';
+import { OidcStateStore } from '../../domain/services/OidcStateStore';
 import { createSamlProvider, createOidcProvider, emitMock, lazyMock } from '../../tests/testUtils';
 
 describe('SsoLoginUseCase', () => {
@@ -35,21 +36,28 @@ describe('SsoLoginUseCase', () => {
     await expect(useCase.initiateSamlAsync('saml-1')).rejects.toThrow(SsoValidationError);
   });
 
-  it('should build an OIDC authorization URL with a PKCE verifier when enabled', async () => {
+  it('should build an OIDC authorization URL with server-side state when PKCE is enabled', async () => {
     oidcRepo.findById.mockResolvedValue(createOidcProvider());
+    const saveSpy = jest.spyOn(OidcStateStore.prototype, 'save').mockResolvedValue(undefined);
 
     const result = await useCase.initiateOidc('oidc-1');
 
     expect(result.authUrl).toContain('https://idp.test');
     expect(result.state).toBeTruthy();
-    expect(result.codeVerifier).toBeTruthy();
+    expect(result.authUrl).toContain('code_challenge=');
+    expect(result).not.toHaveProperty('codeVerifier');
+    expect(saveSpy).toHaveBeenCalledWith(result.state, expect.objectContaining({ providerId: 'oidc-1' }));
   });
 
   it('should issue a token for an existing user after OIDC callback', async () => {
     oidcRepo.findById.mockResolvedValue(createOidcProvider());
     jest
+      .spyOn(OidcStateStore.prototype, 'consume')
+      .mockResolvedValue({ providerId: 'oidc-1', nonce: 'n-1', codeVerifier: 'verifier', createdAt: Date.now() });
+    jest
       .spyOn(OidcTokenExchange.prototype, 'exchangeCodeForTokens')
       .mockResolvedValue({ accessToken: 'at', idToken: 'it', refreshToken: 'rt', tokenType: 'Bearer', expiresAt: new Date() });
+    jest.spyOn(OidcTokenExchange.prototype, 'verifyIdToken').mockResolvedValue({ sub: 'sub-1' });
     jest
       .spyOn(OidcTokenExchange.prototype, 'fetchUserInfo')
       .mockResolvedValue({ sub: 'sub-1', email: 'u@x.test', firstName: 'U', lastName: 'X', externalId: 'ext-1', rawClaims: {} });
@@ -129,7 +137,7 @@ describe('SsoLoginUseCase', () => {
   it('should throw SsoProviderNotFoundError when handling an OIDC callback for a missing provider', async () => {
     oidcRepo.findById.mockResolvedValue(null);
 
-    await expect(useCase.handleOidcCallback('missing', 'code')).rejects.toThrow(SsoProviderNotFoundError);
+    await expect(useCase.handleOidcCallback('missing', 'code', 'state')).rejects.toThrow(SsoProviderNotFoundError);
   });
 
   it('should throw SsoValidationError when handling an OIDC callback for an inactive provider', async () => {
@@ -137,6 +145,13 @@ describe('SsoLoginUseCase', () => {
     provider.deactivate();
     oidcRepo.findById.mockResolvedValue(provider);
 
-    await expect(useCase.handleOidcCallback('oidc-1', 'code')).rejects.toThrow(SsoValidationError);
+    await expect(useCase.handleOidcCallback('oidc-1', 'code', 'state')).rejects.toThrow(SsoValidationError);
+  });
+
+  it('should reject an OIDC callback whose state was not issued server-side', async () => {
+    oidcRepo.findById.mockResolvedValue(createOidcProvider());
+    jest.spyOn(OidcStateStore.prototype, 'consume').mockResolvedValue(null);
+
+    await expect(useCase.handleOidcCallback('oidc-1', 'code', 'forged-state')).rejects.toThrow(SsoValidationError);
   });
 });

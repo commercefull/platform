@@ -24,6 +24,13 @@ export interface ApiGatewayConstructProps {
 
   readonly domainName?: string;
 
+  /**
+   * Security groups attached to the VPC Link ENIs. Required so the ECS
+   * security group can allow inbound app-port traffic from the VPC Link
+   * (otherwise API Gateway → Cloud Map requests never reach the tasks).
+   */
+  readonly vpcLinkSecurityGroups?: ec2.ISecurityGroup[];
+
   /** Steady-state requests per second allowed on the default stage. Defaults to 1000. */
   readonly throttlingRateLimit?: number;
   /** Burst capacity on the default stage. Defaults to 500. */
@@ -58,6 +65,7 @@ export class ApiGatewayConstruct extends Construct {
     this.vpcLink = new apigatewayv2.VpcLink(this, 'VpcLink', {
       vpc: props.vpc,
       vpcLinkName: `commercefull-${environment}-vpc-link`,
+      securityGroups: props.vpcLinkSecurityGroups,
     });
 
     // Choose integration mode
@@ -76,6 +84,13 @@ export class ApiGatewayConstruct extends Construct {
     } else {
       throw new Error('Either cloudMapService or listener must be provided');
     }
+
+    // Root route — `/{proxy+}` does NOT match the bare `/` path on HTTP APIs
+    this.api.addRoutes({
+      path: '/',
+      methods: [apigatewayv2.HttpMethod.ANY],
+      integration,
+    });
 
     // Proxy all traffic
     this.api.addRoutes({

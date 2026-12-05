@@ -26,20 +26,30 @@ function resolveRequestStoreId(req: HttpRequest): string | undefined {
   return fromParams || (fromBody as string | undefined) || fromQuery;
 }
 
+function resolveRequestOrganizationId(req: HttpRequest): string | undefined {
+  const fromParams = (req.params as Record<string, string | undefined> | undefined)?.organizationId;
+  const fromBody = (req.body as Record<string, unknown> | undefined)?.organizationId;
+  const fromQuery = (req.query as Record<string, string | undefined> | undefined)?.organizationId;
+  return fromParams || (fromBody as string | undefined) || fromQuery;
+}
+
 /**
  * Build a PermissionContext from an Express request.
  */
 export function buildContextFromRequest(req: HttpRequest): PermissionContext {
   const user = req.user ?? {};
+  const inferredUserType: PermissionContext['userType'] =
+    (user.type as PermissionContext['userType']) || (user.role === 'customer' ? 'customer' : 'organization');
   return {
     userId: user.userId || user.id || '',
     role: user.role || '',
-    userType: (user.type as PermissionContext['userType']) || 'system',
+    userType: inferredUserType,
     organizationId: user.organizationId,
     storeId: user.storeId,
     storeIds: user.storeIds,
     permissions: user.permissions,
     resourceStoreId: resolveRequestStoreId(req),
+    resourceOrganizationId: resolveRequestOrganizationId(req),
   };
 }
 
@@ -113,9 +123,10 @@ export function requireStoreAccess(resource?: Resource, action?: Action) {
       }
     }
 
-    // Store scoping: non-admins can only access their own store
+    // Store scoping: non-admins with store assignments can only access their assigned stores
     const targetStoreId = resolveRequestStoreId(req);
-    if (targetStoreId && user.storeId && targetStoreId !== user.storeId && !user.storeIds?.includes(targetStoreId)) {
+    const hasStoreScope = Boolean(user.storeId || (user.storeIds && user.storeIds.length > 0));
+    if (targetStoreId && hasStoreScope && targetStoreId !== user.storeId && !user.storeIds?.includes(targetStoreId)) {
       return denyRequest(req, res, 403, 'Access denied to this store');
     }
 

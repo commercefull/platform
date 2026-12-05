@@ -32,25 +32,28 @@ function inferAuditConfig(req: HttpRequest): AuditConfig | null {
     return null;
   }
 
-  const path = req.route?.path || req.path;
-  const segments = path.split('/').filter(Boolean);
+  const baseUrl = (req as unknown as { baseUrl?: string }).baseUrl || '';
+  const routePath = req.route?.path || req.path || '';
+  const fullPath = routePath.startsWith(baseUrl) ? routePath : `${baseUrl}${routePath}`;
+  const segments = fullPath.split('/').filter(Boolean);
 
-  // /business/{resource} or /admin/{resource}
-  if (segments.length < 2) return null;
+  // Strip leading /business or /admin prefix if present
+  const offset = segments[0] === 'business' || segments[0] === 'admin' ? 1 : 0;
+  const resourceSegment = segments[offset];
+  const resourceId = segments[offset + 1];
 
-  const resourceSegment = segments[1]; // e.g. 'products', 'orders', 'inventory'
-  const resourceId = segments[2];
+  if (!resourceSegment) return null;
 
   const resourceType = inferResourceType(resourceSegment);
   if (!resourceType) return null;
 
-  const action = inferAction(method, resourceSegment, !!resourceId);
+  const action = inferAction(method, resourceType, !!resourceId);
   if (!action) return null;
 
   return {
     action,
     resourceType,
-    resourceIdParam: resourceId ? segments[2] : undefined,
+    resourceIdParam: resourceId ? resourceId.replace(/^:/, '') : undefined,
   };
 }
 
@@ -62,6 +65,7 @@ function inferResourceType(segment: string): ResourceType | null {
     dispatches: 'dispatch',
     customers: 'customer',
     users: 'user',
+    auth: 'user',
     config: 'config',
     configuration: 'config',
     payments: 'payment',
@@ -71,10 +75,10 @@ function inferResourceType(segment: string): ResourceType | null {
   return map[segment] ?? null;
 }
 
-function inferAction(method: string, _segment: string, hasId: boolean): AuditAction | null {
-  if (method === 'POST') return hasId ? 'order.update' : 'product.create'; // fallback
-  if (method === 'PUT' || method === 'PATCH') return 'product.update'; // fallback
-  if (method === 'DELETE') return 'product.delete'; // fallback
+function inferAction(method: string, resourceType: ResourceType, hasId: boolean): AuditAction | null {
+  if (method === 'POST') return `${resourceType}.${hasId ? 'update' : 'create'}` as AuditAction;
+  if (method === 'PUT' || method === 'PATCH') return `${resourceType}.update` as AuditAction;
+  if (method === 'DELETE') return `${resourceType}.delete` as AuditAction;
   return null;
 }
 
@@ -158,23 +162,33 @@ function recordRequestAudit(req: HttpRequest, res: HttpResponse, config: AuditCo
     });
 }
 
-/**
- * Remove sensitive fields from the request body before storing in audit log.
- */
-function sanitizeBody(body: unknown): Record<string, unknown> | undefined {
-  if (!body || typeof body !== 'object') return undefined;
-  const sanitized: Record<string, unknown> = {};
-  const sensitiveFields = ['password', 'token', 'secret', 'apiKey', 'creditCard', 'cvv'];
+const SENSITIVE_FIELDS = ['password', 'token', 'secret', 'apikey', 'creditcard', 'cvv', 'privatekey', 'authorization'];
 
-  for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
-    if (sensitiveFields.some(f => key.toLowerCase().includes(f.toLowerCase()))) {
+function sanitizeValue(value: unknown, depth: number): unknown {
+  if (depth > 5 || value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => sanitizeValue(item, depth + 1));
+  }
+  const sanitized: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const lowerKey = key.toLowerCase();
+    if (SENSITIVE_FIELDS.some(f => lowerKey.includes(f))) {
       sanitized[key] = '[REDACTED]';
     } else {
-      sanitized[key] = value;
+      sanitized[key] = sanitizeValue(entry, depth + 1);
     }
   }
-
   return sanitized;
+}
+
+/**
+ * Remove sensitive fields recursively from the request body before storing in audit log.
+ */
+function sanitizeBody(body: unknown): Record<string, unknown> | undefined {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return undefined;
+  return sanitizeValue(body, 0) as Record<string, unknown>;
 }
 
 /**

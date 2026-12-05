@@ -49,6 +49,8 @@ export class BasketBasketSnapshotAdapter implements BasketSnapshotPort {
 
     return {
       basketId: basket.basketId,
+      customerId: basket.customerId,
+      sessionId: basket.sessionId,
       storeId: basket.storeId,
       channelId: basket.channelId,
       currency: basket.currency,

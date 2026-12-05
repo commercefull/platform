@@ -56,13 +56,27 @@ import { agenticCheckoutRouter } from '../modules/agentic-checkout';
 import { adminRouter } from '../web/admin/adminRouters';
 import { searchCustomerRouter, searchBusinessRouter } from '../libs/search/searchRouter';
 import { initSearchAdapter } from '../libs/search/init';
+import { createCsrfProtection, createCsrfTokenProtection } from '../libs/csrfProtection';
 import { configureGraphQL } from './graphql';
 import { moduleRegistry } from './moduleManifests';
 
 /** Public edge mounts: the DAM image proxy (unauthenticated; upstream DAM enforces publication) and the storefront. */
 function mountPublicEdgeRouters(app: HttpApplication): void {
   app.use('/', damProxyRouter);
+  // CSRF origin check + synchronizer tokens on cookie-session mutations (A-13)
+  app.use('/', createCsrfProtection());
+  app.use('/', createCsrfTokenProtection());
   app.use('/', storefrontCustomerRouter);
+}
+
+/** Mount /admin with audit middleware registered beforehand so mutations are recorded. */
+function mountAdminRouter(app: HttpApplication): void {
+  app.use('/admin', createCsrfProtection());
+  app.use('/admin', createCsrfTokenProtection());
+  if (moduleRegistry.isEnabled('audit')) {
+    app.use('/admin', auditMiddleware);
+  }
+  app.use('/admin', adminRouter);
 }
 
 /**
@@ -86,7 +100,7 @@ export function configureRoutes(app: HttpApplication): void {
 
   mountPublicEdgeRouters(app);
 
-  app.use('/admin', adminRouter);
+  mountAdminRouter(app);
 
   // Customer API routes — conditionally mounted based on module enabled state
   const customerRouters: { module: string; router: HttpRouter }[] = [
@@ -182,12 +196,11 @@ export function configureRoutes(app: HttpApplication): void {
     { module: 'assortment', router: assortmentBusinessRouter },
   ];
   const enabledBusinessRouters = businessRouters.filter(r => moduleRegistry.shouldMountRoutes(r.module)).map(r => r.router);
-  app.use('/business', enabledBusinessRouters);
-
-  // Audit middleware — auto-records mutating admin/business actions
+  // Audit middleware must be mounted BEFORE routers so it can hook res.send before handlers finish
   if (moduleRegistry.isEnabled('audit')) {
     app.use('/business', auditMiddleware);
   }
+  app.use('/business', enabledBusinessRouters);
 
   // Internal docs (architecture, security guidelines, DB schema, full route map)
   // are reconnaissance material — only served in production when DOCS_PUBLIC=true.

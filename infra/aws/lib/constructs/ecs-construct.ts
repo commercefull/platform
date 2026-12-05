@@ -44,6 +44,13 @@ export interface EcsConstructProps {
    * (e.g. EVENT_BUS_PROVIDER, AWS_EVENT_QUEUE_URL).
    */
   readonly extraEnv?: Record<string, string>;
+  /**
+   * Provision a dedicated single-task worker service running `worker.mjs`
+   * (cron + event consumer). When enabled, the web tasks get
+   * CRON_DISABLED=1 / EVENT_CONSUMER_DISABLED=1 so multi-replica web
+   * services never duplicate scheduled jobs. Default: true.
+   */
+  readonly enableWorker?: boolean;
 }
 
 /**
@@ -59,6 +66,7 @@ export class EcsConstruct extends Construct {
   readonly service: ecs.FargateService;
   readonly taskRole: iam.Role;
   readonly logGroup: logs.LogGroup;
+  readonly workerService?: ecs.FargateService;
 
   // ALB-related (only when enableAlb=true)
   readonly loadBalancer?: elbv2.ApplicationLoadBalancer;
@@ -75,6 +83,7 @@ export class EcsConstruct extends Construct {
     const environment = props.environment;
     const isProd = environment === 'prod';
     const enableAlb = props.enableAlb ?? true;
+    const enableWorker = props.enableWorker ?? true;
 
     // ── Cluster ──────────────────────────────────────────────────────────
     this.cluster = new ecs.Cluster(this, 'Cluster', {
@@ -132,10 +141,15 @@ export class EcsConstruct extends Construct {
         POSTGRES_PORT: '5432',
         POSTGRES_DB: props.dbName,
         POSTGRES_USER: 'commercefull',
-        // RDS enforces TLS (rds.force_ssl=1). Mount the RDS CA bundle into
-        // POSTGRES_SSL_CA and drop REJECT_UNAUTHORIZED=false to also verify the server.
+        // RDS enforces TLS (rds.force_ssl=1); the production image bakes the
+        // AWS global CA bundle at /app/certs/rds-global-bundle.pem so the
+        // server certificate is fully verified (W-14).
         POSTGRES_SSL: 'true',
-        POSTGRES_SSL_REJECT_UNAUTHORIZED: 'false',
+        POSTGRES_SSL_CA_FILE: '/app/certs/rds-global-bundle.pem',
+        POSTGRES_SSL_REJECT_UNAUTHORIZED: 'true',
+        // Cron + event consumption live on the dedicated worker service —
+        // multi-replica web tasks must not each run their own jobs.
+        ...(enableWorker ? { CRON_DISABLED: '1', EVENT_CONSUMER_DISABLED: '1' } : {}),
         ...props.extraEnv,
       },
       secrets: {
@@ -227,6 +241,69 @@ export class EcsConstruct extends Construct {
           port: '443',
           permanent: true,
         }),
+      });
+    }
+
+    // ── Worker service (cron + event consumer, singleton) ───────────────
+    if (enableWorker) {
+      const workerTaskDefinition = new ecs.FargateTaskDefinition(this, 'WorkerTaskDef', {
+        memoryLimitMiB: props.memoryLimitMiB ?? 512,
+        cpu: props.cpu ?? 256,
+        taskRole: this.taskRole,
+        executionRole,
+        family: `commercefull-worker-${environment}`,
+      });
+
+      const workerContainer = workerTaskDefinition.addContainer('WorkerContainer', {
+        image: ecs.ContainerImage.fromRegistry(props.containerImage),
+        memoryLimitMiB: props.memoryLimitMiB ?? 512,
+        command: ['node', './worker.mjs'],
+        logging: ecs.LogDriver.awsLogs({
+          streamPrefix: 'commercefull-worker',
+          logGroup: this.logGroup,
+        }),
+        environment: {
+          NODE_ENV: 'production',
+          // Worker health/metrics endpoint — internal only (private subnets).
+          PORT: '3001',
+          WORKER_BIND_HOST: '0.0.0.0',
+          ENVIRONMENT: environment,
+          POSTGRES_HOST: props.dbEndpointAddress,
+          POSTGRES_PORT: '5432',
+          POSTGRES_DB: props.dbName,
+          POSTGRES_USER: 'commercefull',
+          POSTGRES_APPLICATION_NAME: 'commercefull-worker',
+          POSTGRES_SSL: 'true',
+          POSTGRES_SSL_CA_FILE: '/app/certs/rds-global-bundle.pem',
+          POSTGRES_SSL_REJECT_UNAUTHORIZED: 'true',
+          ...props.extraEnv,
+        },
+        secrets: {
+          POSTGRES_PASSWORD: ecs.Secret.fromSecretsManager(props.dbCredentials, 'password'),
+          SESSION_SECRET: ecs.Secret.fromSecretsManager(props.sessionSecret, 'sessionSecret'),
+          ...Object.fromEntries(
+            Object.entries(props.appSecrets ?? {}).map(([name, secret]) => [name, ecs.Secret.fromSecretsManager(secret)]),
+          ),
+        },
+        healthCheck: {
+          command: ['CMD-SHELL', 'curl -f http://localhost:3001/health || exit 1'],
+          interval: cdk.Duration.seconds(30),
+          timeout: cdk.Duration.seconds(5),
+          retries: 3,
+          startPeriod: cdk.Duration.seconds(60),
+        },
+      });
+      void workerContainer;
+
+      this.workerService = new ecs.FargateService(this, 'WorkerService', {
+        cluster: this.cluster,
+        taskDefinition: workerTaskDefinition,
+        // Singleton — exactly one consumer/cron runner.
+        desiredCount: 1,
+        minHealthyPercent: 0,
+        maxHealthyPercent: 200,
+        securityGroups: [props.ecsSecurityGroup],
+        enableExecuteCommand: !isProd,
       });
     }
 

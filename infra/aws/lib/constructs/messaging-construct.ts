@@ -27,6 +27,7 @@ export class MessagingConstruct extends Construct {
       queueName: `commercefull-events-dlq-${environment}`,
       retentionPeriod: cdk.Duration.days(14),
       encryption: sqs.QueueEncryption.SQS_MANAGED,
+      enforceSSL: true,
     });
 
     this.queue = new sqs.Queue(this, 'EventsQueue', {
@@ -34,6 +35,7 @@ export class MessagingConstruct extends Construct {
       visibilityTimeout: cdk.Duration.seconds(60),
       retentionPeriod: cdk.Duration.days(4),
       encryption: sqs.QueueEncryption.SQS_MANAGED,
+      enforceSSL: true,
       deadLetterQueue: {
         queue: this.deadLetterQueue,
         maxReceiveCount: props.maxReceiveCount ?? 10,

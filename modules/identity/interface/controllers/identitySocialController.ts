@@ -8,6 +8,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { SocialProvider, SocialProfileData } from '../../domain/entities/SocialAccount';
+import { SocialTokenVerifier } from '../../domain/services/SocialTokenVerifier';
 import { generateAccessToken } from '../../utils/jwtHelpers';
 import {
   customerSocialLoginUseCase,
@@ -22,6 +23,8 @@ import { getSecret } from '../../../../libs/secrets';
 const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
 const ACCESS_TOKEN_DURATION = process.env.JWT_EXPIRES_IN || '7d';
+
+const socialTokenVerifier = new SocialTokenVerifier();
 
 // Supported providers
 const SUPPORTED_PROVIDERS: SocialProvider[] = ['google', 'facebook', 'apple', 'github', 'twitter', 'linkedin', 'microsoft'];
@@ -141,7 +144,7 @@ export async function customerSocialLogin(
   res: HttpResponse,
 ): Promise<void> {
   const { provider } = req.params;
-  const { accessToken, idToken, profile: clientProfile } = req.body;
+  const { accessToken, idToken } = req.body;
 
   if (!isValidProvider(provider)) {
     jsonResponse(res, 400, {
@@ -159,32 +162,31 @@ export async function customerSocialLogin(
     return;
   }
 
-  // In a real implementation, you would:
-  // 1. Verify the token with the provider
-  // 2. Extract user profile from the verified token
-  // For now, we'll use the profile sent by the client (after frontend verification)
+  // Always verify the token server-side with the upstream OAuth provider —
+  // never trust client-supplied profile.id or profile.email claims.
+  const verified = await socialTokenVerifier.verify(provider, { accessToken, idToken });
 
-  if (!clientProfile || !clientProfile.id || !clientProfile.email) {
-    jsonResponse(res, 400, {
+  if (!verified.email || verified.emailVerified === false) {
+    jsonResponse(res, 401, {
       success: false,
-      message: 'Profile with id and email is required',
+      message: 'A verified email address from the social provider is required',
     });
     return;
   }
 
   const profile: SocialProfileData = {
-    providerUserId: clientProfile.id,
-    email: clientProfile.email,
-    displayName: clientProfile.name || clientProfile.displayName,
-    firstName: clientProfile.firstName || clientProfile.given_name,
-    lastName: clientProfile.lastName || clientProfile.family_name,
-    avatarUrl: clientProfile.picture || clientProfile.avatar,
-    profileUrl: clientProfile.profileUrl,
+    providerUserId: verified.providerUserId,
+    email: verified.email,
+    displayName: verified.displayName,
+    firstName: verified.firstName,
+    lastName: verified.lastName,
+    avatarUrl: verified.avatarUrl,
+    profileUrl: verified.profileUrl,
     accessToken: accessToken || '',
     refreshToken: req.body.refreshToken,
     tokenExpiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : undefined,
     scopes: req.body.scopes ? req.body.scopes.split(',') : undefined,
-    rawData: clientProfile,
+    rawData: verified.rawData,
   };
 
   const result = await customerSocialLoginUseCase.execute({
@@ -228,7 +230,7 @@ export async function merchantSocialLogin(
   res: HttpResponse,
 ): Promise<void> {
   const { provider } = req.params;
-  const { accessToken, idToken, profile: clientProfile } = req.body;
+  const { accessToken, idToken } = req.body;
 
   if (!isValidProvider(provider)) {
     jsonResponse(res, 400, {
@@ -246,27 +248,31 @@ export async function merchantSocialLogin(
     return;
   }
 
-  if (!clientProfile || !clientProfile.id || !clientProfile.email) {
-    jsonResponse(res, 400, {
+  // Always verify the token server-side with the upstream OAuth provider —
+  // never trust client-supplied profile.id or profile.email claims.
+  const verified = await socialTokenVerifier.verify(provider, { accessToken, idToken });
+
+  if (!verified.email || verified.emailVerified === false) {
+    jsonResponse(res, 401, {
       success: false,
-      message: 'Profile with id and email is required',
+      message: 'A verified email address from the social provider is required',
     });
     return;
   }
 
   const profile: SocialProfileData = {
-    providerUserId: clientProfile.id,
-    email: clientProfile.email,
-    displayName: clientProfile.name || clientProfile.displayName,
-    firstName: clientProfile.firstName || clientProfile.given_name,
-    lastName: clientProfile.lastName || clientProfile.family_name,
-    avatarUrl: clientProfile.picture || clientProfile.avatar,
-    profileUrl: clientProfile.profileUrl,
+    providerUserId: verified.providerUserId,
+    email: verified.email,
+    displayName: verified.displayName,
+    firstName: verified.firstName,
+    lastName: verified.lastName,
+    avatarUrl: verified.avatarUrl,
+    profileUrl: verified.profileUrl,
     accessToken: accessToken || '',
     refreshToken: req.body.refreshToken,
     tokenExpiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : undefined,
     scopes: req.body.scopes ? req.body.scopes.split(',') : undefined,
-    rawData: clientProfile,
+    rawData: verified.rawData,
   };
 
   const result = await organizationSocialLoginUseCase.execute({
@@ -275,6 +281,25 @@ export async function merchantSocialLogin(
     userType: 'organization',
     ip: req.ip,
   });
+
+  // Newly created organizations start in 'pending' status — do not mint a live
+  // access token until an administrator approves the account.
+  if (result.isNewUser) {
+    jsonResponse(res, 201, {
+      success: true,
+      isNewUser: true,
+      message: 'Organization account created successfully and is pending approval.',
+      organization: {
+        id: result.userId,
+        email: result.email,
+        name: result.profile.displayName,
+        avatarUrl: result.profile.avatarUrl,
+        status: 'pending',
+      },
+      provider: result.provider,
+    });
+    return;
+  }
 
   // Generate JWT token
   const jwtToken = generateAccessToken({
@@ -327,28 +352,31 @@ export async function linkCustomerSocialAccount(
     return;
   }
 
-  const { accessToken, profile: clientProfile } = req.body;
+  const { accessToken } = req.body;
+  const idToken = (req.body as SocialLoginBody).idToken;
 
-  if (!clientProfile || !clientProfile.id) {
+  if (!accessToken && !idToken) {
     jsonResponse(res, 400, {
       success: false,
-      message: 'Profile with id is required',
+      message: 'Access token or ID token is required',
     });
     return;
   }
 
+  const verified = await socialTokenVerifier.verify(provider, { accessToken, idToken });
+
   const profile: SocialProfileData = {
-    providerUserId: clientProfile.id,
-    email: clientProfile.email,
-    displayName: clientProfile.name || clientProfile.displayName,
-    firstName: clientProfile.firstName,
-    lastName: clientProfile.lastName,
-    avatarUrl: clientProfile.picture || clientProfile.avatar,
+    providerUserId: verified.providerUserId,
+    email: verified.email,
+    displayName: verified.displayName,
+    firstName: verified.firstName,
+    lastName: verified.lastName,
+    avatarUrl: verified.avatarUrl,
     accessToken: accessToken || '',
     refreshToken: req.body.refreshToken,
     tokenExpiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : undefined,
     scopes: req.body.scopes ? req.body.scopes.split(',') : undefined,
-    rawData: clientProfile,
+    rawData: verified.rawData,
   };
 
   const linkedAccount = await linkSocialAccountUseCase.execute({

@@ -188,8 +188,9 @@ router.get('/contact-form', asyncHandler(getContactFormPage));
 // GET: display FAQ page
 router.get('/faq', asyncHandler(getFaqPage));
 
-// GET: display returns page
-router.get('/returns', asyncHandler(getReturnsPage));
+// GET: display returns & exchanges policy page (kept off /returns —
+// that path serves the authenticated customer returns list below)
+router.get('/returns-policy', asyncHandler(getReturnsPage));
 
 // GET: display support page
 router.get('/support', asyncHandler(getSupportPage));

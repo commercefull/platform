@@ -45,10 +45,14 @@ describe('ApiGatewayConstruct', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::VpcLink', 1);
   });
 
-  test('creates routes for proxy and health in Cloud Map mode', () => {
+  test('creates routes for root, proxy and health in Cloud Map mode', () => {
     const { stack } = setupCloudMap();
     const template = Template.fromStack(stack);
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 2);
+    // `/{proxy+}` alone does not match the bare `/` path (INFRA-01)
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 3);
+    template.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'ANY /',
+    });
   });
 
   test('exposes API URL in Cloud Map mode', () => {
@@ -95,10 +99,13 @@ describe('ApiGatewayConstruct', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::VpcLink', 1);
   });
 
-  test('creates routes for proxy and health in ALB mode', () => {
+  test('creates routes for root, proxy and health in ALB mode', () => {
     const { stack } = setupAlb();
     const template = Template.fromStack(stack);
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 2);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 3);
+    template.hasResourceProperties('AWS::ApiGatewayV2::Route', {
+      RouteKey: 'ANY /',
+    });
   });
 
   // ── Validation ────────────────────────────────────────────────────────

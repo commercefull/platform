@@ -75,6 +75,7 @@ describe('secrets', () => {
       process.env.ADMIN_JWT_SECRET = 'a-very-secure-admin-secret-32+chars!!';
       process.env.B2B_JWT_SECRET = 'a-very-secure-b2b-secret-32+chars!!!!';
       process.env.SESSION_SECRET = 'a-very-secure-session-secret-32+chars';
+      process.env.COOKIE_SECRET = 'a-very-secure-cookie-secret-32+chars!';
     });
 
     it('returns all required secrets in non-production', () => {
@@ -99,9 +100,28 @@ describe('secrets', () => {
       process.env.ADMIN_JWT_SECRET = 'a-very-secure-admin-secret-32+chars!!';
       process.env.B2B_JWT_SECRET = 'a-very-secure-b2b-secret-32+chars!!!!';
       process.env.SESSION_SECRET = 'a-very-secure-session-secret-32+chars';
+      process.env.COOKIE_SECRET = 'a-very-secure-cookie-secret-32+chars!';
 
       const secrets = validateAllSecrets();
       expect(secrets.CUSTOMER_JWT_SECRET).toBe('a-very-secure-customer-secret-32+chars');
+    });
+
+    it('throws in production when two realm secrets are identical', () => {
+      process.env.NODE_ENV = 'production';
+      process.env.ADMIN_JWT_SECRET = process.env.CUSTOMER_JWT_SECRET;
+      expect(() => validateAllSecrets()).toThrow('identical');
+    });
+
+    it('throws in production when COOKIE_SECRET is missing', () => {
+      process.env.NODE_ENV = 'production';
+      delete process.env.COOKIE_SECRET;
+      expect(() => validateAllSecrets()).toThrow('COOKIE_SECRET');
+    });
+
+    it('throws in production for a committed .env.example placeholder', () => {
+      process.env.NODE_ENV = 'production';
+      process.env.CUSTOMER_JWT_SECRET = 'generate-a-secure-random-string-at-least-32-chars-long';
+      expect(() => validateAllSecrets()).toThrow('Insecure placeholder');
     });
   });
 
@@ -147,6 +167,18 @@ describe('secrets', () => {
       process.env.NODE_ENV = 'production';
       process.env.ALLOWED_ORIGINS = 'https://yourdomain.com';
       expect(() => validateCorsOrigins()).toThrow('placeholder origin');
+    });
+
+    it('throws in production for wildcard origin', () => {
+      process.env.NODE_ENV = 'production';
+      process.env.ALLOWED_ORIGINS = '*';
+      expect(() => validateCorsOrigins()).toThrow('wildcard');
+    });
+
+    it('throws in production for non-https origin', () => {
+      process.env.NODE_ENV = 'production';
+      process.env.ALLOWED_ORIGINS = 'http://shop.example.org';
+      expect(() => validateCorsOrigins()).toThrow('https://');
     });
 
     it('accepts real origins in production', () => {

@@ -3,7 +3,7 @@ import session from 'express-session';
 import { Pool } from 'pg';
 import { RedisStore } from 'connect-redis';
 import connectPgSimple from 'connect-pg-simple';
-import { createRedisClient, getRedisClient } from '../redisClient';
+import { createRedisClient, getSessionRedisClient } from '../redisClient';
 import type { Redis } from '../redisClient';
 import { resolveSessionBackendType } from './createSessionBackend';
 
@@ -73,7 +73,7 @@ function hasRedisOverrides(config?: SessionStoreConfig['redis']): boolean {
 
 function resolveRedisClient(config: SessionStoreConfig['redis']): { client: Redis; ownsClient: boolean } {
   if (!hasRedisOverrides(config)) {
-    return { client: getRedisClient(), ownsClient: false };
+    return { client: getSessionRedisClient(), ownsClient: false };
   }
   const client = createRedisClient({
     url: config?.url,

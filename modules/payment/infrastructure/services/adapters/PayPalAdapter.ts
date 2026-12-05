@@ -28,9 +28,9 @@ function buildOrderRequestBody(request: PaymentRequest): Record<string, unknown>
     purchase_units: [
       {
         reference_id: request.orderId,
-        amountCents: {
+        amount: {
           currency_code: request.currency.toUpperCase(),
-          value: request.amountCents.toFixed(2),
+          value: (request.amountCents / 100).toFixed(2),
         },
         description: request.description,
       },
@@ -182,7 +182,7 @@ export class PayPalAdapter implements PSPAdapter {
       body: JSON.stringify(
         request.amountCents
           ? {
-              amountCents: { value: request.amountCents.toFixed(2), currency_code: (request.currency || 'USD').toUpperCase() },
+              amount: { value: (request.amountCents / 100).toFixed(2), currency_code: (request.currency || 'USD').toUpperCase() },
             }
           : {},
       ),
@@ -240,7 +240,7 @@ export class PayPalAdapter implements PSPAdapter {
     const baseUrl = this.getBaseUrl(config);
 
     const body = {
-      amountCents: { value: request.amountCents.toFixed(2), currency_code: request.currency.toUpperCase() },
+      amount: { value: (request.amountCents / 100).toFixed(2), currency_code: request.currency.toUpperCase() },
       note_to_payer: request.reason,
     };
 

@@ -30,6 +30,9 @@ RUN yarn prd:build
 FROM node:22-alpine AS production
 
 ENV NODE_ENV=production
+# The app defaults to PORT=10000; production deployments (and the
+# healthcheck / compose port mapping below) target 3000.
+ENV PORT=3000
 
 # Install runtime dependencies (apk upgrade picks up base-image CVE fixes)
 RUN apk upgrade --no-cache && apk add --no-cache \
@@ -37,6 +40,11 @@ RUN apk upgrade --no-cache && apk add --no-cache \
     curl \
     && addgroup -g 1001 -S nodejs \
     && adduser -S commercefull -u 1001
+
+# AWS RDS global CA bundle — lets POSTGRES_SSL_CA_FILE verify managed
+# Postgres server certs (W-14). Public AWS truststore; refreshed on rebuild.
+RUN mkdir -p /app/certs \
+    && curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o /app/certs/rds-global-bundle.pem
 
 # Set working directory
 WORKDIR /app

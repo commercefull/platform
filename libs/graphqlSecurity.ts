@@ -106,49 +106,79 @@ export function createDepthLimitRule(maxDepth: number = DEFAULT_MAX_DEPTH) {
 /**
  * Create a cost-based complexity analysis validation rule.
  *
- * Walks the query AST and sums field costs. List fields multiply by their
- * cost factor. Rejects queries that exceed maxComplexity.
+ * Computes complexity per operation by walking the operation's selection
+ * set and expanding fragment spreads — each spread re-counts the
+ * fragment's fields, so an expensive fragment spread N times costs N×.
+ * Cyclic fragments are rejected by spec validation; the visited set is
+ * only a defensive guard against infinite recursion.
  */
 function createComplexityRule(maxComplexity: number = DEFAULT_MAX_COMPLEXITY, fieldCosts: Record<string, FieldCost> = defaultFieldCosts) {
-  return (context: ValidationContext): ASTVisitor => {
-    let totalComplexity = 0;
+  const fieldCost = (name: string): number => fieldCosts[name]?.cost ?? 1;
 
-    return {
-      Field: {
-        enter(node) {
-          const fieldName = node.name.value;
+  // Sum of field costs for the direct Field children of a selection set,
+  // looking through inline fragments and fragment spreads one level.
+  function directChildCostSum(selectionSet: SelectionSetNode, fragments: Map<string, FragmentDefinitionNode>, visited: Set<string>): number {
+    let sum = 0;
+    for (const selection of selectionSet.selections) {
+      if (selection.kind === Kind.FIELD) {
+        sum += fieldCost(selection.name.value);
+      } else if (selection.kind === Kind.INLINE_FRAGMENT) {
+        sum += directChildCostSum(selection.selectionSet, fragments, visited);
+      } else if (!visited.has(selection.name.value)) {
+        const fragment = fragments.get(selection.name.value);
+        if (fragment) {
+          visited.add(selection.name.value);
+          sum += directChildCostSum(fragment.selectionSet, fragments, visited);
+          visited.delete(selection.name.value);
+        }
+      }
+    }
+    return sum;
+  }
 
-          // Check if this field has a custom cost
-          const costEntry = fieldCosts[fieldName];
-          const fieldCost = costEntry?.cost ?? 1;
+  function selectionSetCost(selectionSet: SelectionSetNode, fragments: Map<string, FragmentDefinitionNode>, visited: Set<string>): number {
+    let total = 0;
+    for (const selection of selectionSet.selections) {
+      if (selection.kind === Kind.FIELD) {
+        const cost = fieldCost(selection.name.value);
+        total += cost;
+        // Nested list selections multiply cost (e.g. products { variants { images } })
+        if (selection.selectionSet) {
+          total += cost * directChildCostSum(selection.selectionSet, fragments, visited);
+          total += selectionSetCost(selection.selectionSet, fragments, visited);
+        }
+      } else if (selection.kind === Kind.INLINE_FRAGMENT) {
+        total += selectionSetCost(selection.selectionSet, fragments, visited);
+      } else if (!visited.has(selection.name.value)) {
+        const fragment = fragments.get(selection.name.value);
+        if (fragment) {
+          visited.add(selection.name.value);
+          total += selectionSetCost(fragment.selectionSet, fragments, visited);
+          visited.delete(selection.name.value);
+        }
+      }
+    }
+    return total;
+  }
 
-          totalComplexity += fieldCost;
-
-          // Check for nested list selections (e.g., products { variants { images } })
-          // Each nesting level multiplies cost
-          if (node.selectionSet) {
-            for (const selection of node.selectionSet.selections) {
-              if (selection.kind === 'Field' && selection.name.value) {
-                const nestedCost = fieldCosts[selection.name.value]?.cost ?? 1;
-                totalComplexity += fieldCost * nestedCost;
-              }
-            }
-          }
-        },
-      },
-      Document: {
-        leave() {
-          if (totalComplexity > maxComplexity) {
-            logger.warn('GraphQL query exceeded complexity limit', {
-              totalComplexity,
-              maxComplexity,
-            });
-            context.reportError(new GraphQLError(`Query complexity ${totalComplexity} exceeds maximum allowed ${maxComplexity}`));
-          }
-        },
-      },
-    };
-  };
+  return (context: ValidationContext): ASTVisitor => ({
+    OperationDefinition(node) {
+      const fragments = new Map<string, FragmentDefinitionNode>();
+      for (const definition of context.getDocument().definitions) {
+        if (definition.kind === Kind.FRAGMENT_DEFINITION) {
+          fragments.set(definition.name.value, definition);
+        }
+      }
+      const totalComplexity = selectionSetCost(node.selectionSet, fragments, new Set());
+      if (totalComplexity > maxComplexity) {
+        logger.warn('GraphQL query exceeded complexity limit', {
+          totalComplexity,
+          maxComplexity,
+        });
+        context.reportError(new GraphQLError(`Query complexity ${totalComplexity} exceeds maximum allowed ${maxComplexity}`));
+      }
+    },
+  });
 }
 
 /**

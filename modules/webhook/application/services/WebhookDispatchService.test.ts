@@ -114,7 +114,9 @@ describe('WebhookDispatchService', () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
+      headers: new Headers(),
       text: jest.fn().mockResolvedValue('OK'),
+      arrayBuffer: jest.fn().mockResolvedValue(Buffer.from('OK').buffer),
     }) as unknown as typeof fetch;
 
     const handleEvent = (service as unknown as { handleEvent: (p: unknown) => Promise<void> }).handleEvent.bind(service);
@@ -133,7 +135,9 @@ describe('WebhookDispatchService', () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 500,
+      headers: new Headers(),
       text: jest.fn().mockResolvedValue('Server Error'),
+      arrayBuffer: jest.fn().mockResolvedValue(Buffer.from('Server Error').buffer),
     }) as unknown as typeof fetch;
 
     const handleEvent = (service as unknown as { handleEvent: (p: unknown) => Promise<void> }).handleEvent.bind(service);
@@ -164,7 +168,9 @@ describe('WebhookDispatchService', () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
+      headers: new Headers(),
       text: jest.fn().mockResolvedValue('OK'),
+      arrayBuffer: jest.fn().mockResolvedValue(Buffer.from('OK').buffer),
     }) as unknown as typeof fetch;
 
     const handleEvent = (service as unknown as { handleEvent: (p: unknown) => Promise<void> }).handleEvent.bind(service);
@@ -213,7 +219,9 @@ describe('WebhookDispatchService', () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
+      headers: new Headers(),
       text: jest.fn().mockResolvedValue('OK'),
+      arrayBuffer: jest.fn().mockResolvedValue(Buffer.from('OK').buffer),
     }) as unknown as typeof fetch;
 
     const processRetries = (service as unknown as { processRetries: () => Promise<void> }).processRetries.bind(service);

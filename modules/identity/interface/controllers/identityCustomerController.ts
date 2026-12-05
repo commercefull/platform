@@ -15,6 +15,7 @@ import { IssueTokenPairCommand } from '../../application/useCases/token/IssueTok
 import { RenewAccessTokenCommand } from '../../application/useCases/token/RenewAccessToken';
 import { LogoutSessionCommand } from '../../application/useCases/token/LogoutSession';
 import { getSecret } from '../../../../libs/secrets';
+import { isAccessTokenBlacklisted } from '../../../../libs/auth';
 
 // Environment configuration
 const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
@@ -239,10 +240,10 @@ export const checkTokenValidity = async (
     return;
   }
 
-  // Verify token signature and expiration
+  // Verify token signature, expiration, tokenUse, and revocation status
   const decodedPayload = verifyAccessToken(token, CUSTOMER_JWT_SECRET);
 
-  if (!decodedPayload || decodedPayload.role !== 'customer') {
+  if (!decodedPayload || decodedPayload.tokenUse === 'refresh' || decodedPayload.role !== 'customer' || (await isAccessTokenBlacklisted(token))) {
     jsonResponse(res, 401, {
       success: false,
       valid: false,
@@ -327,10 +328,11 @@ export const requestPasswordReset = async (
   const subject = await credentialPort.findByEmail(email);
 
   // Always return success to prevent email enumeration attacks
+  const resetMessage = 'If an account exists with that email, a password reset link has been sent';
   if (!subject?.id) {
     jsonResponse(res, 200, {
       success: true,
-      message: 'If an account exists with that email, a password reset link has been sent',
+      message: resetMessage,
     });
     return;
   }
@@ -346,11 +348,11 @@ export const requestPasswordReset = async (
     data: { resetToken, email },
   });
 
+  const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
   jsonResponse(res, 200, {
     success: true,
-    message: 'Password reset instructions have been sent to your email',
-    // REMOVE IN PRODUCTION - only for development
-    resetToken,
+    message: resetMessage,
+    ...(isDevOrTest ? { resetToken } : {}),
   });
 };
 
@@ -372,6 +374,14 @@ export const resetPassword = async (
     return;
   }
 
+  if (finalPassword.length < 8) {
+    jsonResponse(res, 400, {
+      success: false,
+      message: 'Password must be at least 8 characters long',
+    });
+    return;
+  }
+
   // Verify reset token and get customer ID
   const customerId = await credentialPort.verifyPasswordResetToken(token);
   if (!customerId) {
@@ -382,8 +392,9 @@ export const resetPassword = async (
     return;
   }
 
-  // Update customer password
+  // Update customer password and revoke existing refresh tokens
   await credentialPort.changePassword(customerId, finalPassword);
+  await logoutSessionUseCase.revokeAllForUser(customerId, 'customer');
 
   jsonResponse(res, 200, {
     success: true,

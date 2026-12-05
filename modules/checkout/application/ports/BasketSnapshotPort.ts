@@ -28,6 +28,9 @@ export interface CheckoutLineSnapshot {
 
 export interface BasketSnapshot {
   basketId: string;
+  /** Owner bindings — enforced before a checkout session may be initiated. */
+  customerId?: string;
+  sessionId?: string;
   storeId?: string;
   channelId?: string;
   currency: string;

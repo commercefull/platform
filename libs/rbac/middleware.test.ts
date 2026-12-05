@@ -100,9 +100,24 @@ describe('RBAC middleware', () => {
       middleware(mockReq as HttpRequest, mockRes as HttpResponse, nextFn);
       expect(nextFn).toHaveBeenCalled();
     });
+    it('should deny when user has storeIds (without primary storeId) and accesses another store', () => {
+      (checkPermission as jest.Mock).mockReturnValue({ allowed: true } as PermissionResult);
+      mockReq.params = { storeId: 'store-other' };
+      (mockReq.user as HttpUser).storeId = undefined;
+      (mockReq.user as HttpUser).storeIds = ['store-1'];
+      const middleware = requireStoreAccess('inventory', 'adjust');
+      middleware(mockReq as HttpRequest, mockRes as HttpResponse, nextFn);
+      expect(mockRes.status).toHaveBeenCalledWith(403);
+      expect(nextFn).not.toHaveBeenCalled();
+    });
   });
 
   describe('buildContextFromRequest', () => {
+    it('should NOT default missing user.type to system', () => {
+      (mockReq.user as HttpUser).type = undefined;
+      const ctx = buildContextFromRequest(mockReq as HttpRequest);
+      expect(ctx.userType).toBe('organization');
+    });
     it('should build context from request user', () => {
       const ctx = buildContextFromRequest(mockReq as HttpRequest);
       expect(ctx.userId).toBe('user-1');

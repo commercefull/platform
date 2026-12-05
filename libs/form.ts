@@ -142,3 +142,14 @@ export const formLegend = (title: string) => {
     </div>
   `;
 };
+
+/**
+ * Serialize a value to JSON safe for embedding inside HTML — escapes `<`
+ * so embedded `</script>` / `<!--` sequences cannot break out of the
+ * surrounding markup. Accepts a pre-stringified JSON string too.
+ * Use as `<%- jsonForHtml(value) %>` in EJS.
+ */
+export const jsonForHtml = (value: unknown): string => {
+  const json = typeof value === 'string' ? value : JSON.stringify(value ?? null);
+  return json.replace(/</g, '\\u003c');
+};

@@ -38,7 +38,7 @@
 <div class="card mb-3">
   <div class="card-header"><h5>Custom Headers</h5></div>
   <div class="card-body">
-    <pre class="bg-light p-3 rounded"><code><%- JSON.stringify(endpoint.headers, null, 2) %></code></pre>
+    <pre class="bg-light p-3 rounded"><code><%- jsonForHtml(endpoint.headers, null, 2) %></code></pre>
   </div>
 </div>
 <% } %>

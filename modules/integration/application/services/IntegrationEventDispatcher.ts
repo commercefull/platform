@@ -11,6 +11,7 @@
 
 import { logger } from '../../../../libs/logger';
 import { eventBus, type EventPayload } from '../../../../libs/events/eventBus';
+import { safeFetch, readBodyWithLimit } from '../../../../libs/safeFetch';
 import type {
   IntegrationRepository,
   IntegrationCredentialRepository,
@@ -83,13 +84,17 @@ export class IntegrationEventDispatcher {
           }
         }
 
-        const response = await fetch(url, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(transformedPayload),
-        });
+        const response = await safeFetch(
+          url,
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(transformedPayload),
+          },
+          { timeoutMs: 15_000 },
+        );
 
-        const responseBody = await response.text();
+        const responseBody = (await readBodyWithLimit(response, 64 * 1024)).toString('utf8').substring(0, 8192);
         const durationMs = Date.now() - startTime;
 
         if (response.ok) {

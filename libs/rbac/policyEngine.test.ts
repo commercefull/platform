@@ -165,4 +165,69 @@ describe('policyEngine', () => {
       expect(checkLegacyPermission(undefined, 'order.create')).toBe(false);
     });
   });
+
+  describe('condition evaluation (AUTH-05)', () => {
+    it('should evaluate $user.organizationId against resourceOrganizationId', () => {
+      const scopedPolicy: RolePolicy = {
+        roleName: 'MANAGER',
+        permissions: [{ resource: 'order', action: 'view', condition: { organizationId: '$user.organizationId' } }],
+      };
+
+      expect(
+        evaluatePolicy(scopedPolicy, 'order', 'view', {
+          userId: 'u-1',
+          role: 'MANAGER',
+          userType: 'organization',
+          organizationId: 'org-1',
+          resourceOrganizationId: 'org-1',
+        }).allowed,
+      ).toBe(true);
+
+      expect(
+        evaluatePolicy(scopedPolicy, 'order', 'view', {
+          userId: 'u-1',
+          role: 'MANAGER',
+          userType: 'organization',
+          organizationId: 'org-1',
+          resourceOrganizationId: 'org-2',
+        }).allowed,
+      ).toBe(false);
+
+      expect(
+        evaluatePolicy(scopedPolicy, 'order', 'view', {
+          userId: 'u-1',
+          role: 'MANAGER',
+          userType: 'organization',
+          organizationId: 'org-1',
+        }).allowed,
+      ).toBe(false);
+    });
+
+    it('should evaluate $user.storeId against storeId and storeIds', () => {
+      const storePolicy: RolePolicy = {
+        roleName: 'MANAGER',
+        permissions: [{ resource: 'inventory', action: 'adjust', condition: { storeId: '$user.storeId' } }],
+      };
+
+      expect(
+        evaluatePolicy(storePolicy, 'inventory', 'adjust', {
+          userId: 'u-1',
+          role: 'MANAGER',
+          userType: 'organization',
+          storeIds: ['store-A', 'store-B'],
+          resourceStoreId: 'store-B',
+        }).allowed,
+      ).toBe(true);
+
+      expect(
+        evaluatePolicy(storePolicy, 'inventory', 'adjust', {
+          userId: 'u-1',
+          role: 'MANAGER',
+          userType: 'organization',
+          storeIds: ['store-A'],
+          resourceStoreId: 'store-C',
+        }).allowed,
+      ).toBe(false);
+    });
+  });
 });
