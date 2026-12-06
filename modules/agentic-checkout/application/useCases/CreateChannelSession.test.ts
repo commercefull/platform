@@ -35,7 +35,7 @@ describe('CreateChannelSessionUseCase', () => {
       expect.objectContaining({ storeId: expect.any(String), sessionId: expect.stringMatching(/^acp:/) }),
     );
     expect(checkout.addItem).toHaveBeenCalledWith(BASKET_ID, expect.objectContaining({ productId: PRODUCT_ID, quantity: 2 }));
-    expect(checkout.initiateCheckout).toHaveBeenCalledWith(BASKET_ID, undefined);
+    expect(checkout.initiateCheckout).toHaveBeenCalledWith(BASKET_ID, undefined, expect.stringMatching(/^acp:/));
     expect(sessionRepo.save).toHaveBeenCalled();
 
     const saved = sessionRepo.save.mock.calls[0][0];
@@ -88,7 +88,7 @@ describe('CreateChannelSessionUseCase', () => {
       ),
     );
 
-    expect(checkout.initiateCheckout).toHaveBeenCalledWith(BASKET_ID, 'buyer@example.com');
+    expect(checkout.initiateCheckout).toHaveBeenCalledWith(BASKET_ID, 'buyer@example.com', expect.stringMatching(/^acp:/));
     expect(checkout.setShippingAddress).toHaveBeenCalledWith(
       CHECKOUT_ID,
       expect.objectContaining({ lineOne: '1 Main St', postalCode: '94102' }),

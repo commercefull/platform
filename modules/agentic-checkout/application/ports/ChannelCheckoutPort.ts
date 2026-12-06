@@ -99,7 +99,7 @@ export interface ChannelCheckoutPort {
   updateItemQuantity(basketId: string, basketItemId: string, quantity: number): Promise<void>;
   removeItem(basketId: string, basketItemId: string): Promise<void>;
 
-  initiateCheckout(basketId: string, guestEmail?: string): Promise<ChannelCheckoutSnapshot>;
+  initiateCheckout(basketId: string, guestEmail?: string, guestSessionId?: string): Promise<ChannelCheckoutSnapshot>;
   getCheckout(checkoutId: string): Promise<ChannelCheckoutSnapshot | null>;
   setShippingAddress(checkoutId: string, address: ChannelAddressInput): Promise<ChannelCheckoutSnapshot>;
   setFulfillmentMethod(checkoutId: string, fulfillmentType: string): Promise<ChannelCheckoutSnapshot>;

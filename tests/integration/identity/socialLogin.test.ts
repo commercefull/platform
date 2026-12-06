@@ -196,10 +196,12 @@ describe('Social Login Feature Tests', () => {
         profile: organizationProfile,
       });
 
-      expect(response.status).toBe(200);
+      // Newly created organizations are pending approval — 201 with no token.
+      expect(response.status).toBe(201);
       expect(response.data.success).toBe(true);
-      expect(response.data).toHaveProperty('accessToken');
       expect(response.data).toHaveProperty('organization');
+      expect(response.data.organization).toHaveProperty('status', 'pending');
+      expect(response.data).not.toHaveProperty('accessToken');
       expect(response.data.provider).toBe('google');
     });
   });
@@ -236,9 +238,10 @@ describe('Social Login Feature Tests', () => {
         profile: merchantProfile,
       });
 
-      expect(response.status).toBe(200);
+      // Newly created organizations are pending approval — 201 with no token.
+      expect(response.status).toBe(201);
       expect(response.data.success).toBe(true);
-      expect(response.data).toHaveProperty('accessToken');
+      expect(response.data).not.toHaveProperty('accessToken');
       expect(response.data.provider).toBe('google');
     });
 

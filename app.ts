@@ -343,8 +343,8 @@ app.use((req, res, next) => {
   }
 });
 // HTTP Parameter Pollution protection (A-14) — mounted AFTER the body
-// parsers so req.body is populated; it collapses repeated query and body
-// parameters to their last value unless whitelisted.
+// parsers so req.body is populated; it collapses repeated query and
+// urlencoded body parameters to their last value unless whitelisted.
 app.use(
   hpp({
     whitelist: [

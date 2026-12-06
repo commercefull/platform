@@ -5,6 +5,7 @@
 
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
+import { optionalCustomerAuth } from '../../../../libs/auth';
 import {
   addItem,
   applyCoupon,
@@ -23,6 +24,10 @@ import {
   updateItemQuantity,
 } from '../controllers/BasketController';
 const router = createHttpRouter();
+
+// Populate req.user from a Bearer token when present so authenticated
+// customers get customer-bound baskets; guests continue session-bound.
+router.use(optionalCustomerAuth);
 
 // ============================================================================
 // Customer/Public Routes

@@ -74,6 +74,22 @@ describe('safeFetch SSRF guard (BIZ-03)', () => {
       await expect(assertPublicUrl('http://0x7f000001/')).rejects.toThrow(SsrfBlockedError); // 127.0.0.1
     });
 
+    it('honours SAFE_FETCH_ALLOWED_PRIVATE_HOSTS for private-network targets', async () => {
+      const prev = process.env.SAFE_FETCH_ALLOWED_PRIVATE_HOSTS;
+      process.env.SAFE_FETCH_ALLOWED_PRIVATE_HOSTS = 'localhost, 127.0.0.1';
+      try {
+        await expect(assertPublicUrl('http://localhost:3000/img.jpg')).resolves.toBeInstanceOf(URL);
+        await expect(assertPublicUrl('http://127.0.0.1:3000/img.jpg')).resolves.toBeInstanceOf(URL);
+        // Non-allowlisted private targets stay blocked
+        await expect(assertPublicUrl('http://169.254.169.254/latest/meta-data')).rejects.toThrow(SsrfBlockedError);
+        // Credentials are still rejected on allowlisted hosts
+        await expect(assertPublicUrl('http://user:pass@localhost/x')).rejects.toThrow(SsrfBlockedError);
+      } finally {
+        if (prev === undefined) delete process.env.SAFE_FETCH_ALLOWED_PRIVATE_HOSTS;
+        else process.env.SAFE_FETCH_ALLOWED_PRIVATE_HOSTS = prev;
+      }
+    });
+
     it('requires HTTPS in production mode', async () => {
       const prev = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';

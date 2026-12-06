@@ -170,6 +170,21 @@ async function assertHostnameResolvesPublicly(host: string): Promise<void> {
   }
 }
 
+/**
+ * Operator allowlist of hosts legitimately reachable on private networks
+ * (comma-separated `SAFE_FETCH_ALLOWED_PRIVATE_HOSTS`, e.g. local test
+ * fixtures or trusted internal services). Scheme/credential checks still
+ * apply; everything else is skipped for these hosts.
+ */
+function isPrivateAllowlisted(host: string): boolean {
+  const configured = process.env.SAFE_FETCH_ALLOWED_PRIVATE_HOSTS;
+  if (!configured) return false;
+  return configured
+    .split(',')
+    .map(h => h.trim().toLowerCase())
+    .includes(host);
+}
+
 function assertUrlSchemeAndCredentials(url: URL, requireHttps: boolean): void {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new SsrfBlockedError(`URL scheme '${url.protocol.replace(/:$/, '')}' is not allowed`);
@@ -200,10 +215,10 @@ export async function assertPublicUrl(rawUrl: string, opts: SafeFetchOptions = {
 
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (!host) throw new SsrfBlockedError('URL has an empty hostname');
+  if (opts.allowPrivateNetwork || isPrivateAllowlisted(host)) return url;
   if (BLOCKED_HOSTNAMES.has(host) || BLOCKED_HOSTNAME_SUFFIXES.some(s => host.endsWith(s))) {
     throw new SsrfBlockedError(`Hostname is not allowed`);
   }
-  if (opts.allowPrivateNetwork) return url;
 
   if (isIP(host)) {
     if (isBlockedIp(host)) throw new SsrfBlockedError(`Target IP address is not allowed`);

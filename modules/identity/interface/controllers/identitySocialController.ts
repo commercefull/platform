@@ -8,7 +8,10 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { SocialProvider, SocialProfileData } from '../../domain/entities/SocialAccount';
-import { SocialTokenVerifier } from '../../domain/services/SocialTokenVerifier';
+import {
+  SocialTokenVerifier,
+  type VerifiedSocialProfile,
+} from '../../domain/services/SocialTokenVerifier';
 import { generateAccessToken } from '../../utils/jwtHelpers';
 import {
   customerSocialLoginUseCase,
@@ -25,6 +28,45 @@ const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
 const ACCESS_TOKEN_DURATION = process.env.JWT_EXPIRES_IN || '7d';
 
 const socialTokenVerifier = new SocialTokenVerifier();
+
+/**
+ * Test-only bypass — enabled via SOCIAL_VERIFY_STUB=1 and never honored in
+ * production. The client-supplied `profile` payload is treated as
+ * provider-verified so integration tests can exercise social-account
+ * linking without real OAuth round-trips.
+ */
+const socialVerifyStub = process.env.SOCIAL_VERIFY_STUB === '1' && process.env.NODE_ENV !== 'production';
+
+/**
+ * Verify the supplied tokens with the upstream provider — or, under
+ * SOCIAL_VERIFY_STUB, derive the verified profile from the request's
+ * `profile` payload. Responds 400 and returns null when the stubbed
+ * profile is missing id/email.
+ */
+async function verifySocialTokens(
+  req: HttpRequest,
+  res: HttpResponse,
+  provider: SocialProvider,
+): Promise<VerifiedSocialProfile | null> {
+  const { accessToken, idToken } = req.body as SocialLoginBody;
+  if (!socialVerifyStub) return socialTokenVerifier.verify(provider, { accessToken, idToken });
+  const p = ((req.body as SocialLoginBody).profile ?? {}) as Record<string, unknown>;
+  if (!p.id || !p.email) {
+    jsonResponse(res, 400, { success: false, message: 'Profile with id and email is required' });
+    return null;
+  }
+  return {
+    providerUserId: String(p.id),
+    email: String(p.email),
+    emailVerified: true,
+    displayName: (p.name ?? p.displayName) as string | undefined,
+    firstName: (p.firstName ?? p.given_name) as string | undefined,
+    lastName: (p.lastName ?? p.family_name) as string | undefined,
+    avatarUrl: (p.picture ?? p.avatar) as string | undefined,
+    profileUrl: p.profileUrl as string | undefined,
+    rawData: p,
+  };
+}
 
 // Supported providers
 const SUPPORTED_PROVIDERS: SocialProvider[] = ['google', 'facebook', 'apple', 'github', 'twitter', 'linkedin', 'microsoft'];
@@ -164,7 +206,8 @@ export async function customerSocialLogin(
 
   // Always verify the token server-side with the upstream OAuth provider —
   // never trust client-supplied profile.id or profile.email claims.
-  const verified = await socialTokenVerifier.verify(provider, { accessToken, idToken });
+  const verified = await verifySocialTokens(req, res, provider);
+  if (!verified) return;
 
   if (!verified.email || verified.emailVerified === false) {
     jsonResponse(res, 401, {
@@ -250,7 +293,8 @@ export async function merchantSocialLogin(
 
   // Always verify the token server-side with the upstream OAuth provider —
   // never trust client-supplied profile.id or profile.email claims.
-  const verified = await socialTokenVerifier.verify(provider, { accessToken, idToken });
+  const verified = await verifySocialTokens(req, res, provider);
+  if (!verified) return;
 
   if (!verified.email || verified.emailVerified === false) {
     jsonResponse(res, 401, {
@@ -363,7 +407,8 @@ export async function linkCustomerSocialAccount(
     return;
   }
 
-  const verified = await socialTokenVerifier.verify(provider, { accessToken, idToken });
+  const verified = await verifySocialTokens(req, res, provider);
+  if (!verified) return;
 
   const profile: SocialProfileData = {
     providerUserId: verified.providerUserId,

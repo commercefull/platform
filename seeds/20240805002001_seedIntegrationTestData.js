@@ -446,6 +446,7 @@ exports.seed = async function (knex) {
       .insert({
         checkoutSessionId: TEST_CHECKOUT_ID,
         sessionId: 'integration-test-checkout-session-id',
+        customerId: TEST_CUSTOMER_ID,
         basketId: TEST_CHECKOUT_BASKET_ID,
         email: 'testcheckout@example.com',
         status: 'active',
@@ -466,6 +467,7 @@ exports.seed = async function (knex) {
     await knex('checkoutSession')
       .where('checkoutSessionId', TEST_CHECKOUT_ID)
       .update({
+        customerId: TEST_CUSTOMER_ID,
         status: 'active',
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         updatedAt: new Date(),

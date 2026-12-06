@@ -67,7 +67,7 @@ export class CreateChannelSessionUseCase {
     await this.fillBasket(basket.basketId, command.items, products);
 
     const guestEmail = command.fulfillmentDetails?.email ?? command.buyer?.email;
-    const checkout = await this.checkout.initiateCheckout(basket.basketId, guestEmail);
+    const checkout = await this.checkout.initiateCheckout(basket.basketId, guestEmail, `acp:${session.channelSessionId}`);
     const updatedCheckout = await this.applyShippingAddress(checkout, command);
 
     session.attachCheckout(basket.basketId, checkout.checkoutId);
