@@ -1,5 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+<script src="/javascripts/csrf.js" defer></script>
 <title><%= pageName %> | <%= t('admin.title') %></title>
 
 <!-- Tabler Admin Template (Bootstrap 5) -->

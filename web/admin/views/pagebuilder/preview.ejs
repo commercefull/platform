@@ -143,7 +143,7 @@
   <script>
     // Render blocks client-side
     (function() {
-      const blocks = <%- JSON.stringify(blocks) %>;
+      const blocks = <%- jsonForHtml(blocks) %>;
       const regions = ['header', 'main', 'sidebar', 'footer'];
       regions.forEach(region => {
         const container = document.getElementById('preview-' + region);

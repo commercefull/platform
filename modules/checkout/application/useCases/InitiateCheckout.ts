@@ -7,7 +7,7 @@ import { generateUUID } from '../../../../libs/uuid';
 import { CheckoutRepository } from '../../domain/repositories/CheckoutRepository';
 import { BasketSnapshotPort } from '../../application/ports/BasketSnapshotPort';
 import { CheckoutSession } from '../../domain/entities/CheckoutSession';
-import { CheckoutValidationError, CheckoutBasketNotFoundError } from '../../domain/errors/CheckoutErrors';
+import { CheckoutValidationError, CheckoutBasketNotFoundError, CheckoutPermissionError } from '../../domain/errors/CheckoutErrors';
 import { Money } from '../../../../libs/money';
 import { eventBus } from '../../../../libs/events/eventBus';
 
@@ -27,6 +27,8 @@ export class InitiateCheckoutCommand {
       channelId?: string;
       localeCode?: string;
     },
+    /** Express-session id binding for guest checkouts (BIZ-04). */
+    public readonly guestSessionId?: string,
   ) {}
 }
 
@@ -173,6 +175,22 @@ export class InitiateCheckoutUseCase {
     private readonly basketSnapshotPort: BasketSnapshotPort,
   ) {}
 
+  /**
+   * Ownership check (BIZ-04): the caller must own the basket — either by
+   * customerId (authenticated) or by the guest sessionId it was created
+   * under. Baskets with no owner binding keep the basket's own semantics
+   * (possession of the unguessable basketId grants access).
+   */
+  private assertBasketOwnership(command: InitiateCheckoutCommand, basket: { customerId?: string; sessionId?: string }): void {
+    if (basket.customerId) {
+      if (!command.customerId || command.customerId !== basket.customerId) {
+        throw new CheckoutPermissionError();
+      }
+    } else if (basket.sessionId && (!command.guestSessionId || command.guestSessionId !== basket.sessionId)) {
+      throw new CheckoutPermissionError();
+    }
+  }
+
   async execute(command: InitiateCheckoutCommand): Promise<CheckoutResponse> {
     const basket = await this.basketSnapshotPort.getSnapshot(command.basketId);
     if (!basket) {
@@ -182,6 +200,8 @@ export class InitiateCheckoutUseCase {
     if (basket.isEmpty) {
       throw new CheckoutValidationError('Cannot checkout with empty basket');
     }
+
+    this.assertBasketOwnership(command, basket);
 
     let session = await this.checkoutRepository.findByBasketId(command.basketId);
 
@@ -195,6 +215,7 @@ export class InitiateCheckoutUseCase {
       id: generateUUID(),
       basketId: command.basketId,
       customerId: command.customerId,
+      sessionId: command.guestSessionId,
       guestEmail: command.guestEmail,
       currency: basket.currency,
     });

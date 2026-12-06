@@ -22,12 +22,12 @@
 
     <% if (log.metadata) { %>
     <h5>Metadata</h5>
-    <pre class="bg-light p-3 rounded"><code><%- JSON.stringify(log.metadata, null, 2) %></code></pre>
+    <pre class="bg-light p-3 rounded"><code><%- jsonForHtml(log.metadata, null, 2) %></code></pre>
     <% } %>
 
     <% if (log.context) { %>
     <h5>Context</h5>
-    <pre class="bg-light p-3 rounded"><code><%- JSON.stringify(log.context, null, 2) %></code></pre>
+    <pre class="bg-light p-3 rounded"><code><%- jsonForHtml(log.context, null, 2) %></code></pre>
     <% } %>
   </div>
 </div>

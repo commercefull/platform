@@ -39,11 +39,11 @@ export function clearOrgPolicyCache(): void {
 function getApplicablePolicies(ctx: PermissionContext): RolePolicy[] {
   const policies: RolePolicy[] = [];
 
-  // Org-specific policies (if any)
-  if (ctx.organizationId) {
+  // Org-specific policies matching the actor's role (if any)
+  if (ctx.organizationId && ctx.role) {
     const orgPolicies = orgPolicyCache.get(ctx.organizationId);
     if (orgPolicies) {
-      policies.push(...orgPolicies);
+      policies.push(...orgPolicies.filter(policy => policy.roleName === ctx.role));
     }
   }
 

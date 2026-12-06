@@ -34,6 +34,11 @@ export const createTestClient = (baseURL: string = 'http://localhost:3000'): Axi
       Accept: 'application/json',
       'Content-Type': 'application/json',
       'X-Test-Request': 'true', // Skip rate limiting for test requests
+      // Same-origin browser metadata — axios omits these, but real browsers
+      // always send them on form posts, and the CSRF layers require them on
+      // cookie-authenticated unsafe requests.
+      Origin: new URL(baseURL).origin,
+      'Sec-Fetch-Site': 'same-origin',
     },
   });
 };

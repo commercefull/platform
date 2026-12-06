@@ -52,6 +52,33 @@ export function respondError(req: HttpRequest, res: HttpResponse, message: strin
   jsonResponse(res, statusCode, { success: false, error: message });
 }
 
+type OwnedCheckoutSession = NonNullable<Awaited<ReturnType<typeof manageCheckoutSessionUseCase.findById>>>;
+
+function callerCustomerId(req: HttpRequest): string | undefined {
+  return req.user?.customerId || ((req.user as Record<string, unknown> | undefined)?.id as string | undefined);
+}
+
+/**
+ * Load a checkout session and verify the caller owns it (BIZ-04).
+ * Sessions are bound to a customerId (authenticated shopper) and/or the
+ * guest express-session id they were initiated under. Responds 404 for
+ * missing or foreign sessions — the same response either way to avoid
+ * revealing whether a checkoutId exists.
+ */
+export async function requireOwnedCheckout(req: HttpRequest, res: HttpResponse): Promise<OwnedCheckoutSession | null> {
+  const { checkoutId } = req.params;
+  const session = await manageCheckoutSessionUseCase.findById(checkoutId);
+  const customerId = callerCustomerId(req);
+  const owned =
+    !!session && ((!!session.customerId && session.customerId === customerId) || (!!session.sessionId && session.sessionId === req.sessionID));
+
+  if (!owned) {
+    respondError(req, res, 'Checkout session not found', 404);
+    return null;
+  }
+  return session;
+}
+
 interface InitiateCheckoutBody {
   basketId: string;
   guestEmail?: string;
@@ -114,7 +141,7 @@ export const initiateCheckout = async (
     return;
   }
 
-  const command = new InitiateCheckoutCommand(basketId, customerId, guestEmail);
+  const command = new InitiateCheckoutCommand(basketId, customerId, guestEmail, undefined, req.sessionID);
   const useCase = initiateCheckoutUseCase;
   const checkout = await useCase.execute(command);
 
@@ -126,14 +153,8 @@ export const initiateCheckout = async (
  * GET /checkout/:checkoutId
  */
 export const getCheckout = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { checkoutId } = req.params;
-
-  const session = await manageCheckoutSessionUseCase.findById(checkoutId);
-
-  if (!session) {
-    respondError(req, res, 'Checkout session not found', 404);
-    return;
-  }
+  const session = await requireOwnedCheckout(req, res);
+  if (!session) return;
 
   respond(req, res, mapCheckoutToResponse(session) as unknown as unknown, 200);
 };
@@ -143,14 +164,8 @@ export const getCheckout = async (req: HttpRequest, res: HttpResponse): Promise<
  * GET /checkout/:checkoutId/summary
  */
 export const getCheckoutSummary = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { checkoutId } = req.params;
-
-  const session = await manageCheckoutSessionUseCase.findById(checkoutId);
-
-  if (!session) {
-    respondError(req, res, 'Checkout session not found', 404);
-    return;
-  }
+  const session = await requireOwnedCheckout(req, res);
+  if (!session) return;
 
   // Reuse the same mapper; response includes subtotal, tax, shipping, discount, total
   respond(req, res, mapCheckoutToResponse(session) as unknown as unknown, 200);
@@ -165,6 +180,8 @@ export const setShippingAddress = async (
   res: HttpResponse,
 ): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const { firstName, lastName, company, addressLine1, addressLine2, city, region, postalCode, country, phone } = req.body;
 
   const command = new SetShippingAddressCommand({
@@ -193,6 +210,8 @@ export const setShippingAddress = async (
  */
 export const setVatNumber = async (req: HttpRequest<Record<string, string>, unknown, VatNumberBody>, res: HttpResponse): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const checkout = await setVatNumberUseCase.execute(new SetVatNumberCommand(checkoutId, req.body?.vatNumber));
 
   respond(req, res, checkout as unknown as unknown, 200);
@@ -207,6 +226,8 @@ export const setFulfillmentMethod = async (
   res: HttpResponse,
 ): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const { fulfillmentType } = req.body;
 
   if (!fulfillmentType) {
@@ -230,6 +251,8 @@ export const setShippingMethod = async (
   res: HttpResponse,
 ): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const { shippingMethodId } = req.body;
 
   if (!shippingMethodId) {
@@ -262,6 +285,8 @@ export const setPaymentMethod = async (
   res: HttpResponse,
 ): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const { paymentMethodId } = req.body;
 
   if (!paymentMethodId) {
@@ -282,6 +307,8 @@ export const setPaymentMethod = async (
  */
 export const applyCoupon = async (req: HttpRequest<Record<string, string>, unknown, CouponBody>, res: HttpResponse): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const { couponCode } = req.body;
 
   if (!couponCode) {
@@ -302,6 +329,8 @@ export const applyCoupon = async (req: HttpRequest<Record<string, string>, unkno
  */
 export const removeCoupon = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
 
   const command = new RemoveCouponCommand(checkoutId);
   const useCase = removeCouponUseCase;
@@ -323,6 +352,8 @@ export const applyLoyaltyReward = async (
   res: HttpResponse,
 ): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const { rewardId } = req.body;
 
   if (!rewardId) {
@@ -343,6 +374,8 @@ export const applyLoyaltyReward = async (
  */
 export const removeLoyaltyReward = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
 
   const command = new RemoveLoyaltyRewardCommand(checkoutId);
   const useCase = removeLoyaltyRewardUseCase;
@@ -357,6 +390,8 @@ export const removeLoyaltyReward = async (req: HttpRequest, res: HttpResponse): 
  */
 export const completeCheckout = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const command = new CompleteCheckoutCommand(checkoutId);
   const useCase = completeCheckoutUseCase;
   const result = await useCase.execute(command);
@@ -370,6 +405,8 @@ export const completeCheckout = async (req: HttpRequest, res: HttpResponse): Pro
  */
 export const abandonCheckout = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const command = new AbandonCheckoutCommand(checkoutId);
   const useCase = abandonCheckoutUseCase;
   const result = await useCase.execute(command);
@@ -386,6 +423,8 @@ export const setBillingAddress = async (
   res: HttpResponse,
 ): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const { firstName, lastName, company, addressLine1, addressLine2, city, region, postalCode, country, phone, sameAsShipping } = req.body;
 
   const command = new SetBillingAddressCommand({
@@ -415,6 +454,8 @@ export const setBillingAddress = async (
  */
 export const createPaymentIntent = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { checkoutId } = req.params;
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
   const customerId = req.user?.customerId || ((req.user as Record<string, unknown> | undefined)?.id as string | undefined);
   const command = new CreatePaymentIntentCommand(checkoutId, customerId);
   const useCase = createPaymentIntentUseCase;

@@ -17,9 +17,22 @@ describe('hpp', () => {
     expect(req.query).toEqual({ ids: ['1', '2'], a: 'y' });
   });
 
-  it('collapses repeated body params', () => {
-    const req = run({ query: {}, body: { status: ['open', 'closed'] } });
+  it('collapses repeated body params for urlencoded content', () => {
+    const req = run({
+      query: {},
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: { status: ['open', 'closed'] },
+    });
     expect(req.body).toEqual({ status: 'closed' });
+  });
+
+  it('leaves JSON body arrays untouched', () => {
+    const req = run({
+      query: {},
+      headers: { 'content-type': 'application/json' },
+      body: { items: [{ id: 1 }, { id: 2 }] },
+    });
+    expect(req.body).toEqual({ items: [{ id: 1 }, { id: 2 }] });
   });
 
   it('handles missing body and scalar params', () => {

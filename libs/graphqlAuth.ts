@@ -37,7 +37,12 @@ export function requireAuth(context: GraphQLAuthContext): GraphQLAuthUser {
  */
 export function requireCustomerAuth(context: GraphQLAuthContext): { customerId: string; user: GraphQLAuthUser } {
   const user = requireAuth(context);
-  const customerId = user.customerId || user._id || user.userId;
+  if (user.type && user.type !== 'customer') {
+    throw new GraphQLError('Customer authentication required', {
+      extensions: { code: 'FORBIDDEN' },
+    });
+  }
+  const customerId = user.customerId || user._id || user.userId || user.id;
   if (!customerId) {
     throw new GraphQLError('Customer authentication required', {
       extensions: { code: 'FORBIDDEN' },
@@ -53,7 +58,12 @@ export function requireCustomerAuth(context: GraphQLAuthContext): { customerId: 
 export function requireBusinessAuth(context: GraphQLAuthContext): GraphQLAuthUser {
   const user = requireAuth(context);
   const isBusiness =
-    user.type === 'organization' || user.type === 'admin' || user.role === 'ADMIN' || user.role === 'MERCHANT' || !!user.organizationId;
+    user.type === 'organization' ||
+    user.type === 'admin' ||
+    user.role === 'organization' ||
+    user.role === 'ADMIN' ||
+    user.role === 'MERCHANT' ||
+    !!user.organizationId;
   if (!isBusiness) {
     throw new GraphQLError('Business access required', {
       extensions: { code: 'FORBIDDEN' },

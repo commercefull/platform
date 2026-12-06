@@ -111,7 +111,9 @@ describe('Basket Feature Tests', () => {
         },
       );
 
-      expect(response.status).toBe(201);
+      // Customer-bound baskets persist: get-or-create returns 201 on first
+      // create and 200 when the customer already has an active basket.
+      expect(response.status === 200 || response.status === 201).toBe(true);
       expect(response.data.success).toBe(true);
       expect(response.data.data).toHaveProperty('basketId');
       expect(response.data.data).toHaveProperty('status');
@@ -358,14 +360,13 @@ describe('Basket Feature Tests', () => {
     });
 
     it('should merge baskets', async () => {
-      // Create fresh session basket for merging
+      // Create fresh session basket for merging — unauthenticated so it
+      // stays session-bound; an authed create now binds customerId and
+      // get-or-create would return the same customer basket.
       const sessionBasketResponse = await client.post(
         '/customer/basket',
         {
           sessionId: 'merge-session-' + Date.now(),
-        },
-        {
-          headers: { Authorization: `Bearer ${customerToken}` },
         },
       );
 

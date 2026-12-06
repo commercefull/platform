@@ -25,13 +25,38 @@ describe('StripeAdapter', () => {
   it('should verify valid signature', () => {
     const secret = 'whsec_test';
     const body = '{"type":"test"}';
-    const timestamp = '1234567890';
+    const timestamp = String(Math.floor(Date.now() / 1000));
     const signed = `${timestamp}.${body}`;
     const sig = crypto.createHmac('sha256', secret).update(signed).digest('hex');
     const header = `t=${timestamp},v1=${sig}`;
 
     const result = adapter.verifySignature(Buffer.from(body), { 'stripe-signature': header }, secret);
     expect(result).toBe(true);
+  });
+
+  it('should accept when any of multiple v1 signatures matches (secret rotation)', () => {
+    const secret = 'whsec_new';
+    const body = '{"type":"test"}';
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signed = `${timestamp}.${body}`;
+    const sig = crypto.createHmac('sha256', secret).update(signed).digest('hex');
+    const staleSig = crypto.createHmac('sha256', 'whsec_old').update(signed).digest('hex');
+    const header = `t=${timestamp},v1=${staleSig},v1=${sig},v0=ignored`;
+
+    const result = adapter.verifySignature(Buffer.from(body), { 'stripe-signature': header }, secret);
+    expect(result).toBe(true);
+  });
+
+  it('should reject a correctly signed but stale webhook (replay window)', () => {
+    const secret = 'whsec_test';
+    const body = '{"type":"test"}';
+    const timestamp = String(Math.floor(Date.now() / 1000) - 3600);
+    const signed = `${timestamp}.${body}`;
+    const sig = crypto.createHmac('sha256', secret).update(signed).digest('hex');
+    const header = `t=${timestamp},v1=${sig}`;
+
+    const result = adapter.verifySignature(Buffer.from(body), { 'stripe-signature': header }, secret);
+    expect(result).toBe(false);
   });
 
   it('should normalize payment_intent.succeeded event', () => {
@@ -89,6 +114,14 @@ describe('StripeAdapter', () => {
 
     afterEach(() => {
       jest.restoreAllMocks();
+    });
+
+    it('should send cents as integer Stripe `amount` (BIZ-06)', async () => {
+      await adapter.initiatePayment({ ...request, amountCents: 4818 }, config);
+
+      const body = lastRequestBody();
+      expect(body.get('amount')).toBe('4818');
+      expect(body.get('amountCents')).toBeNull();
     });
 
     it('should send the delegated token as payment_method with confirm=true', async () => {

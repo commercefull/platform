@@ -6,6 +6,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { SamlProvider, SamlProviderProps, SamlBinding, SamlNameIdFormat, SamlAttributeMapping } from '../../domain/entities/SamlProvider';
 import { SamlProviderRepository } from '../../domain/repositories/SsoProviderRepository';
 import type { IdentitySamlProvider as DbIdentitySamlProvider } from '../../../../libs/db/types';
+import { decryptField, encryptField } from '../../../../libs/fieldCrypto';
 
 export class SamlProviderRepositoryImpl implements SamlProviderRepository {
   async findById(providerId: string): Promise<SamlProvider | null> {
@@ -31,6 +32,7 @@ export class SamlProviderRepositoryImpl implements SamlProviderRepository {
 
   async save(provider: SamlProvider): Promise<SamlProvider> {
     const props = this.getProps(provider);
+    const spPrivateKey = encryptField(props.spPrivateKey);
     const existing = await queryOne<Pick<DbIdentitySamlProvider, 'providerId'>>(
       'SELECT "providerId" FROM "identitySamlProvider" WHERE "providerId" = $1',
       [props.providerId],
@@ -58,7 +60,7 @@ export class SamlProviderRepositoryImpl implements SamlProviderRepository {
           props.binding,
           props.nameIdFormat,
           props.signAuthnRequest,
-          props.spPrivateKey,
+          spPrivateKey,
           props.spCertificate,
           JSON.stringify(props.attributeMapping),
           props.isActive,
@@ -85,7 +87,7 @@ export class SamlProviderRepositoryImpl implements SamlProviderRepository {
           props.binding,
           props.nameIdFormat,
           props.signAuthnRequest,
-          props.spPrivateKey,
+          spPrivateKey,
           props.spCertificate,
           JSON.stringify(props.attributeMapping),
           props.isActive,
@@ -137,7 +139,7 @@ export class SamlProviderRepositoryImpl implements SamlProviderRepository {
       binding: row.binding as SamlBinding,
       nameIdFormat: row.nameIdFormat as SamlNameIdFormat,
       signAuthnRequest: row.signAuthnRequest as boolean,
-      spPrivateKey: row.spPrivateKey as string | undefined,
+      spPrivateKey: decryptField(row.spPrivateKey as string | undefined),
       spCertificate: row.spCertificate as string | undefined,
       attributeMapping: row.attributeMapping as SamlAttributeMapping,
       isActive: row.isActive as boolean,

@@ -6,6 +6,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { OidcProvider, OidcProviderProps, OidcClaimMapping } from '../../domain/entities/OidcProvider';
 import { OidcProviderRepository } from '../../domain/repositories/SsoProviderRepository';
 import type { IdentityOidcProvider as DbIdentityOidcProvider } from '../../../../libs/db/types';
+import { decryptField, encryptField } from '../../../../libs/fieldCrypto';
 
 export class OidcProviderRepositoryImpl implements OidcProviderRepository {
   async findById(providerId: string): Promise<OidcProvider | null> {
@@ -31,6 +32,7 @@ export class OidcProviderRepositoryImpl implements OidcProviderRepository {
 
   async save(provider: OidcProvider): Promise<OidcProvider> {
     const props = this.getProps(provider);
+    const clientSecret = encryptField(props.clientSecret);
     const existing = await queryOne<Pick<DbIdentityOidcProvider, 'providerId'>>(
       'SELECT "providerId" FROM "identityOidcProvider" WHERE "providerId" = $1',
       [props.providerId],
@@ -51,7 +53,7 @@ export class OidcProviderRepositoryImpl implements OidcProviderRepository {
           props.name,
           props.issuerUrl,
           props.clientId,
-          props.clientSecret,
+          clientSecret,
           JSON.stringify(props.scopes),
           props.redirectUri,
           props.usePkce,
@@ -78,7 +80,7 @@ export class OidcProviderRepositoryImpl implements OidcProviderRepository {
           props.name,
           props.issuerUrl,
           props.clientId,
-          props.clientSecret,
+          clientSecret,
           JSON.stringify(props.scopes),
           props.redirectUri,
           props.usePkce,
@@ -130,7 +132,7 @@ export class OidcProviderRepositoryImpl implements OidcProviderRepository {
       name: row.name as string,
       issuerUrl: row.issuerUrl as string,
       clientId: row.clientId as string,
-      clientSecret: row.clientSecret as string,
+      clientSecret: decryptField(row.clientSecret as string) as string,
       scopes: row.scopes as string[],
       redirectUri: row.redirectUri as string,
       usePkce: row.usePkce as boolean,

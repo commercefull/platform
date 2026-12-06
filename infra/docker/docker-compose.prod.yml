@@ -15,10 +15,12 @@ services:
       - EVENT_BUS_PROVIDER=postgres
       - CACHE_BACKEND=redis
       - SESSION_BACKEND=redis
+      - REDIS_SESSION_HOST=redis
+      - REDIS_CACHE_HOST=redis-cache
       - POSTGRES_APPLICATION_NAME=commercefull-web
       - METRICS_ENABLED=1
       - LOG_FILE_ENABLED=0
-    env_file:
+    env_file: !reset
       - .env.prod
     deploy:
       resources:
@@ -46,6 +48,10 @@ services:
     command: ["node", "./worker.mjs"]
     restart: unless-stopped
     read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     tmpfs:
       - /tmp
     environment:
@@ -58,10 +64,12 @@ services:
       - EVENT_BUS_PROVIDER=postgres
       - CACHE_BACKEND=redis
       - SESSION_BACKEND=redis
+      - REDIS_SESSION_HOST=redis
+      - REDIS_CACHE_HOST=redis-cache
       - POSTGRES_APPLICATION_NAME=commercefull-worker
       - METRICS_ENABLED=1
       - LOG_FILE_ENABLED=0
-    env_file:
+    env_file: !reset
       - .env.prod
     depends_on:
       postgres:
@@ -114,17 +122,49 @@ services:
     ports: !reset []
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
-    command: ["sh", "-c", "exec redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru --requirepass \"$$REDIS_PASSWORD\""]
+    # Sessions instance: never evict — silent session loss must not happen
+    # under memory pressure (INFRA-16). AOF keeps sessions durable.
+    command: ["sh", "-c", "exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction --requirepass \"$$REDIS_PASSWORD\""]
     volumes:
       - redis_prod_data:/data
     deploy:
       resources:
         limits:
           cpus: '0.5'
-          memory: 256M
+          memory: 384M
         reservations:
           cpus: '0.1'
           memory: 64M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Dedicated cache instance (INFRA-16) — allkeys-lru is safe here because
+  # only expendable cache keys live on it; sessions/OIDC state stay on `redis`.
+  redis-cache:
+    image: redis:7-alpine
+    container_name: commercefull-redis-cache-prod
+    restart: unless-stopped
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    command: ["sh", "-c", "exec redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru --requirepass \"$$REDIS_PASSWORD\""]
+    networks:
+      - commercefull-network
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 192M
+        reservations:
+          cpus: '0.05'
+          memory: 32M
     logging:
       driver: json-file
       options:

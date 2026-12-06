@@ -131,10 +131,10 @@
 </div>
 
 <script>
-const THEME = <%- themeJson %>;
-const SETTINGS_SCHEMA = <%- settingsSchemaJson %>;
-const DEFAULT_SETTINGS = <%- defaultSettingsJson %>;
-const OVERRIDE = <%- overrideJson || 'null' %>;
+const THEME = <%- jsonForHtml(themeJson) %>;
+const SETTINGS_SCHEMA = <%- jsonForHtml(settingsSchemaJson) %>;
+const DEFAULT_SETTINGS = <%- jsonForHtml(defaultSettingsJson) %>;
+const OVERRIDE = <%- jsonForHtml(overrideJson) || 'null' %>;
 const STORE_ID = '<%= storeId %>';
 
 // Current settings state (override settings take priority over defaults)

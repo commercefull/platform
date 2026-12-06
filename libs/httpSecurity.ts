@@ -2,6 +2,8 @@ import { timingSafeEqual } from 'crypto';
 import { rateLimit } from 'express-rate-limit';
 import type { HttpNext, HttpRequest, HttpResponse } from './http';
 import { logger } from './logger';
+import { getCacheRedisClient, isRedisConfigured } from './redisClient';
+import { RedisRateLimitStore } from './redisRateLimitStore';
 
 /**
  * Constant-time string comparison (avoids timing side channels on secrets).
@@ -104,12 +106,14 @@ export function isRateLimitEnabled(env: NodeJS.ProcessEnv = process.env): boolea
 }
 
 /**
- * IP-based rate limiters. The default store is in-memory (per process); for
- * multi-instance deployments the edge (WAF / nginx limit_req) is the primary
- * control and these act as defence in depth.
+ * IP-based rate limiters. Uses a shared Redis store when Redis is configured
+ * so the effective limit is exact across instances (A-03 residual); otherwise
+ * falls back to the per-process in-memory store, where the edge (WAF / nginx
+ * limit_req) remains the primary control.
  */
 export function createRateLimiters() {
   const enabled = isRateLimitEnabled();
+  const sharedStore = isRedisConfigured() ? (windowMs: number) => new RedisRateLimitStore(getCacheRedisClient(), windowMs) : undefined;
   // Structural types: express-rate-limit is typed against raw Express, not libs/http
   const skip = (req: RateLimitedRequest) => !enabled || ORIGIN_VERIFY_EXEMPT_PATHS.has(req.path);
   const handler = (req: RateLimitedRequest, res: { status(code: number): { json(body: unknown): unknown } }) => {
@@ -122,6 +126,7 @@ export function createRateLimiters() {
     limit: envInt('RATE_LIMIT_GLOBAL_PER_MINUTE', 600),
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    store: sharedStore?.(60 * 1000),
     skip,
     handler,
   });
@@ -131,6 +136,7 @@ export function createRateLimiters() {
     limit: envInt('RATE_LIMIT_AUTH_PER_15_MINUTES', 20),
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    store: sharedStore?.(15 * 60 * 1000),
     skip: req => req.method !== 'POST' || skip(req),
     handler,
   });

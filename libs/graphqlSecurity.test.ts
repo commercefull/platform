@@ -115,6 +115,29 @@ describe('graphqlSecurity', () => {
       const errors = validateQuery(query, rules);
       expect(errors).toHaveLength(0);
     });
+
+    it('counts fragment spreads at each spread site', () => {
+      const rules = getGraphQLValidationRules(10, 50);
+      // Fragment spread 3x — each spread re-counts products(10)+id(1)+10 = 21 → 63 > 50
+      const query = `
+        fragment Expensive on Product { id }
+        fragment ProductList on Query { products { ...Expensive } }
+        query { a: products { ...Expensive } ...ProductList ...ProductList }
+      `;
+      const errors = validateQuery(query, rules);
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors[0].message).toContain('complexity');
+    });
+
+    it('does not count unreferenced fragment definitions', () => {
+      const rules = getGraphQLValidationRules(10, 5);
+      const query = `
+        fragment Heavy on Product { id }
+        query { product(id: "1") { id } }
+      `;
+      const errors = validateQuery(query, rules);
+      expect(errors).toHaveLength(0);
+    });
   });
 
   describe('getGraphQLValidationRules', () => {

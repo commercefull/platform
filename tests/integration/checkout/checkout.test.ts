@@ -429,8 +429,9 @@ describe('Checkout Feature Tests', () => {
       if (!checkoutId) {
         return;
       }
+      const customerToken = await loginTestUser(client);
 
-      const response = await client.put(`/customer/checkout/${checkoutId}/shipping-method`, {});
+      const response = await client.put(`/customer/checkout/${checkoutId}/shipping-method`, {}, { headers: { Authorization: `Bearer ${customerToken}` } });
       expect(response.status).toBe(400);
     });
 
@@ -438,8 +439,9 @@ describe('Checkout Feature Tests', () => {
       if (!checkoutId) {
         return;
       }
+      const customerToken = await loginTestUser(client);
 
-      const response = await client.put(`/customer/checkout/${checkoutId}/payment-method`, {});
+      const response = await client.put(`/customer/checkout/${checkoutId}/payment-method`, {}, { headers: { Authorization: `Bearer ${customerToken}` } });
       expect(response.status).toBe(400);
     });
   });

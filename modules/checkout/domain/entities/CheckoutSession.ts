@@ -29,6 +29,7 @@ export class CheckoutSession {
     id: string;
     basketId: string;
     customerId?: string;
+    sessionId?: string;
     guestEmail?: string;
     currency?: string;
     marketId?: string;
@@ -42,6 +43,7 @@ export class CheckoutSession {
     return new CheckoutSession({
       id: props.id,
       customerId: props.customerId,
+      sessionId: props.sessionId,
       guestEmail: props.guestEmail,
       basketId: props.basketId,
       marketId: props.marketId,
@@ -74,6 +76,10 @@ export class CheckoutSession {
 
   get customerId(): string | undefined {
     return this.props.customerId;
+  }
+
+  get sessionId(): string | undefined {
+    return this.props.sessionId;
   }
 
   get guestEmail(): string | undefined {

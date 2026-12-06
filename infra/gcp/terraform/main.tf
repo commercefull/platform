@@ -111,6 +111,10 @@ resource "google_sql_database_instance" "postgres" {
   }
 
   deletion_protection = var.environment == "prod"
+
+  # private_network requires the service-networking peering to exist first —
+  # without this, a fresh apply races and fails (INFRA-12).
+  depends_on = [google_service_networking_connection.private_service_access]
 }
 
 # Cloud SQL Database
@@ -147,9 +151,9 @@ resource "google_storage_bucket" "media" {
   }
 
   cors {
-    origin          = ["https://${var.domain}"]
+    origin          = ["https://${var.domain}", "https://www.${var.domain}"]
     method          = ["GET", "POST", "PUT"]
-    response_header = ["*"]
+    response_header = ["Content-Type", "ETag", "x-goog-request-id"]
     max_age_seconds = 3600
   }
 }
@@ -252,9 +256,30 @@ locals {
       DATABASE_URL      = google_secret_manager_secret.database_url.secret_id
       SESSION_SECRET    = google_secret_manager_secret.session_secret.secret_id
       POSTGRES_PASSWORD = google_secret_manager_secret.db_password.secret_id
+      # G-12: Cloud SQL server CA — enables full server-cert verification
+      POSTGRES_SSL_CA = google_secret_manager_secret.postgres_ssl_ca.secret_id
     },
     { for k, v in google_secret_manager_secret.app_secrets : k => v.secret_id },
   )
+}
+
+# Cloud SQL instance server CA — injected as POSTGRES_SSL_CA so the pool
+# verifies the managed Postgres server certificate (G-12).
+resource "google_secret_manager_secret" "postgres_ssl_ca" {
+  secret_id = "POSTGRES_SSL_CA_${upper(var.environment)}"
+
+  replication {
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
+  }
+}
+
+resource "google_secret_manager_secret_version" "postgres_ssl_ca" {
+  secret      = google_secret_manager_secret.postgres_ssl_ca.id
+  secret_data = google_sql_database_instance.postgres.server_ca_cert[0].cert
 }
 
 resource "google_secret_manager_secret_iam_member" "cloud_run" {
@@ -326,7 +351,12 @@ resource "google_secret_manager_secret_version" "db_password" {
 # SECURITY: independent secret per auth realm — a shared JWT secret would let a
 # customer token authenticate against the organization/admin APIs.
 resource "random_password" "app_secrets" {
-  for_each = toset(["CUSTOMER_JWT_SECRET", "ORGANIZATION_JWT_SECRET", "ADMIN_JWT_SECRET", "B2B_JWT_SECRET", "COOKIE_SECRET"])
+  # W-15: INTEGRATION_ENCRYPTION_KEY, PAYMENT_WEBHOOK_SECRET and
+  # SCIM_BEARER_TOKEN are also provisioned — the app fails closed without them.
+  for_each = toset([
+    "CUSTOMER_JWT_SECRET", "ORGANIZATION_JWT_SECRET", "ADMIN_JWT_SECRET", "B2B_JWT_SECRET", "COOKIE_SECRET",
+    "INTEGRATION_ENCRYPTION_KEY", "PAYMENT_WEBHOOK_SECRET", "SCIM_BEARER_TOKEN",
+  ])
 
   length  = 64
   special = false
@@ -404,6 +434,19 @@ resource "google_cloud_run_service" "app" {
           value = var.event_bus_provider
         }
 
+        # Cron + event consumption live on the dedicated worker service
+        # (google_cloud_run_service.worker) — web instances must not each
+        # schedule jobs, and minScale=0 must not stop them (INFRA-14).
+        env {
+          name  = "CRON_DISABLED"
+          value = "1"
+        }
+
+        env {
+          name  = "EVENT_CONSUMER_DISABLED"
+          value = "1"
+        }
+
         dynamic "env" {
           for_each = var.enable_pubsub ? [1] : []
           content {
@@ -448,8 +491,8 @@ resource "google_cloud_run_service" "app" {
           value = google_sql_user.user.name
         }
 
-        # Cloud SQL enforces TLS (ssl_mode = ENCRYPTED_ONLY). Supply the
-        # instance CA via POSTGRES_SSL_CA to also verify the server certificate.
+        # Cloud SQL enforces TLS (ssl_mode = ENCRYPTED_ONLY). The instance
+        # CA is injected via the POSTGRES_SSL_CA secret → full verification (G-12).
         env {
           name  = "POSTGRES_SSL"
           value = "true"
@@ -457,7 +500,7 @@ resource "google_cloud_run_service" "app" {
 
         env {
           name  = "POSTGRES_SSL_REJECT_UNAUTHORIZED"
-          value = "false"
+          value = "true"
         }
 
         env {
@@ -522,6 +565,7 @@ resource "google_cloud_run_service" "app" {
     google_secret_manager_secret_iam_member.cloud_run,
     google_secret_manager_secret_version.app_secrets,
     google_secret_manager_secret_version.db_password,
+    google_secret_manager_secret_version.postgres_ssl_ca,
   ]
 }
 
@@ -531,6 +575,153 @@ resource "google_cloud_run_service_iam_member" "public" {
   location = google_cloud_run_service.app.location
   role     = "roles/run.invoker"
   member   = "allUsers"
+}
+
+# Dedicated worker service — exactly one instance running worker.mjs
+# (cron + event consumer). Internal ingress only; not publicly invocable
+# (INFRA-14). minScale=1 keeps the consumer/cron always running.
+resource "google_cloud_run_service" "worker" {
+  name     = "${var.app_name}-worker-${var.environment}"
+  location = var.region
+
+  template {
+    spec {
+      service_account_name = google_service_account.cloud_run.email
+
+      containers {
+        image   = var.container_image
+        command = ["node", "./worker.mjs"]
+
+        ports {
+          container_port = 3001
+        }
+
+        liveness_probe {
+          http_get {
+            path = "/health"
+            port = 3001
+          }
+          initial_delay_seconds = 30
+          period_seconds        = 30
+          timeout_seconds       = 5
+          failure_threshold     = 3
+        }
+
+        env {
+          name  = "NODE_ENV"
+          value = "production"
+        }
+
+        env {
+          name  = "POSTGRES_HOST"
+          value = google_sql_database_instance.postgres.private_ip_address
+        }
+
+        env {
+          name  = "POSTGRES_PORT"
+          value = "5432"
+        }
+
+        env {
+          name  = "POSTGRES_DB"
+          value = google_sql_database.database.name
+        }
+
+        env {
+          name  = "POSTGRES_USER"
+          value = google_sql_user.user.name
+        }
+
+        env {
+          name  = "POSTGRES_APPLICATION_NAME"
+          value = "commercefull-worker"
+        }
+
+        env {
+          name  = "POSTGRES_SSL"
+          value = "true"
+        }
+
+        env {
+          name  = "POSTGRES_SSL_REJECT_UNAUTHORIZED"
+          value = "true"
+        }
+
+        env {
+          name  = "EVENT_BUS_PROVIDER"
+          value = var.event_bus_provider
+        }
+
+        dynamic "env" {
+          for_each = var.enable_pubsub ? [1] : []
+          content {
+            name  = "GCP_PUBSUB_TOPIC"
+            value = google_pubsub_topic.events[0].name
+          }
+        }
+
+        dynamic "env" {
+          for_each = var.enable_pubsub ? [1] : []
+          content {
+            name  = "GCP_PUBSUB_SUBSCRIPTION"
+            value = google_pubsub_subscription.events[0].name
+          }
+        }
+
+        dynamic "env" {
+          for_each = var.enable_pubsub ? [1] : []
+          content {
+            name  = "GOOGLE_CLOUD_PROJECT"
+            value = var.project_id
+          }
+        }
+
+        dynamic "env" {
+          for_each = local.runtime_secrets
+          content {
+            name = env.key
+            value_from {
+              secret_key_ref {
+                name = env.value
+                key  = "latest"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    metadata {
+      annotations = {
+        # Singleton worker — never scale out (duplicate consumers/jobs),
+        # never scale to zero (cron would stop).
+        "autoscaling.knative.dev/maxScale"        = "1"
+        "autoscaling.knative.dev/minScale"        = "1"
+        "run.googleapis.com/cloudsql-instances"   = google_sql_database_instance.postgres.connection_name
+        "run.googleapis.com/vpc-access-connector" = google_vpc_access_connector.cloud_run.id
+      }
+    }
+  }
+
+  metadata {
+    annotations = {
+      "run.googleapis.com/ingress" = "internal"
+    }
+  }
+
+  traffic {
+    percent         = 100
+    latest_revision = true
+  }
+
+  autogenerate_revision_name = true
+
+  depends_on = [
+    google_secret_manager_secret_iam_member.cloud_run,
+    google_secret_manager_secret_version.app_secrets,
+    google_secret_manager_secret_version.db_password,
+    google_secret_manager_secret_version.postgres_ssl_ca,
+  ]
 }
 
 # Load Balancer for custom domain
@@ -576,11 +767,34 @@ resource "google_compute_security_policy" "armor" {
   }
 
   rule {
+    action   = "deny(403)"
+    priority = 1002
+    match {
+      expr {
+        expression = "evaluatePreconfiguredWaf('xss-v33-stable', {'sensitivity': 1}) || evaluatePreconfiguredWaf('protocolattack-v33-stable', {'sensitivity': 1})"
+      }
+    }
+    description = "XSS / protocol attacks"
+  }
+
+  rule {
+    # INFRA-13: keep /metrics off the public edge entirely
+    action   = "deny(404)"
+    priority = 1003
+    match {
+      expr {
+        expression = "request.path.lower() == '/metrics'"
+      }
+    }
+    description = "Deny metrics endpoint at edge"
+  }
+
+  rule {
     action   = "rate_based_ban"
     priority = 2000
     match {
       expr {
-        expression = "request.path.matches('(?i)/(login|signin|signup|auth/|identity/)')"
+        expression = "request.path.matches('(?i)/(login|signin|signup|auth/|identity/|profile/change-password)')"
       }
     }
     rate_limit_options {

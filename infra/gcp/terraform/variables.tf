@@ -132,7 +132,9 @@ variable "log_retention_days" {
 variable "event_bus_provider" {
   description = "Event bus provider for the app runtime (memory|postgres|gcp-pubsub|aws-sqs|azure-servicebus)"
   type        = string
-  default     = "memory"
+  # 'postgres' outbox: 'memory' cannot cross instances and the web service
+  # runs with EVENT_CONSUMER_DISABLED once the worker is split out (INFRA-14).
+  default = "postgres"
 
   validation {
     condition     = contains(["memory", "postgres", "gcp-pubsub", "aws-sqs", "azure-servicebus"], var.event_bus_provider)

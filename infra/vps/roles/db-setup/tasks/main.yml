@@ -9,9 +9,10 @@
 #   4. Grant permissions
 #   5. Install extensions
 #
-# Usage:
-#   ansible-playbook playbooks/db-setup.yml -e "db_password=your-secure-password"
-#   ansible-playbook playbooks/db-setup.yml  # if db_password is in vault
+# Usage (V-11: prefer the vault — `-e` leaks the password into shell history
+# and the process list):
+#   ansible-vault encrypt_string 'password' --name 'db_password'  # → group_vars/vault.yml
+#   ansible-playbook playbooks/db-setup.yml --ask-vault-pass
 # ===========================================
 
 # --- Validation ---
@@ -20,8 +21,8 @@
   ansible.builtin.fail:
     msg: |
       db_password is required!
-      Usage: ansible-playbook playbooks/db-setup.yml -e "db_password=your-secure-password"
-      Or add db_password to Ansible Vault: ansible-vault encrypt_string 'password' --name 'db_password'
+      Preferred: ansible-vault encrypt_string 'password' --name 'db_password' → group_vars/vault.yml
+      (passing -e on the command line exposes the password via shell history and ps)
   when: db_password == ''
 
 - name: Ensure PostgreSQL is running

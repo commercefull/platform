@@ -23,8 +23,32 @@ import { MergeGuestBasketOnLoginCommand } from '../../../basket/application/useC
 import { mergeGuestBasketOnLoginUseCase } from '../../../basket/application/useCases/wired';
 
 /** Merge the anonymous session basket into the customer's basket after authentication. Best-effort: login must not fail on merge errors. */
-async function mergeGuestBasket(req: HttpRequest, customerId: string): Promise<void> {
-  await mergeGuestBasketOnLoginUseCase.execute(new MergeGuestBasketOnLoginCommand(customerId, req.session?.id));
+async function mergeGuestBasket(guestSessionId: string | undefined, customerId: string): Promise<void> {
+  if (!guestSessionId) return;
+  await mergeGuestBasketOnLoginUseCase.execute(new MergeGuestBasketOnLoginCommand(customerId, guestSessionId));
+}
+
+/**
+ * Prevent open redirects: only allow relative same-origin paths starting with a single '/'.
+ */
+function sanitizeRedirectPath(raw: unknown): string {
+  if (typeof raw !== 'string') return '/';
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\') || /[\r\n]/.test(trimmed)) {
+    return '/';
+  }
+  return trimmed;
+}
+
+/**
+ * Regenerate the Express session ID upon authentication to prevent session fixation.
+ */
+async function regenerateSession(req: HttpRequest): Promise<void> {
+  const session = req.session as unknown as { regenerate?: (cb: (err?: unknown) => void) => void } | undefined;
+  if (!session?.regenerate) return;
+  await new Promise<void>((resolve, reject) => {
+    session.regenerate!(err => (err ? reject(err) : resolve()));
+  });
 }
 
 // ============================================================================
@@ -40,7 +64,7 @@ export const signInForm = async (req: HttpRequest, res: HttpResponse): Promise<v
 
   storefrontRespond(req, res, 'user/signin', {
     pageName: 'Sign In',
-    redirectTo: req.query.redirect || '/',
+    redirectTo: sanitizeRedirectPath(req.query.redirect),
   });
 };
 
@@ -67,11 +91,12 @@ export const signUpForm = async (req: HttpRequest, res: HttpResponse): Promise<v
 export const signIn = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   try {
     const body = req.body as HttpRequestBody;
-    const { email, password, redirectTo = '/' } = body;
+    const { email, password } = body;
+    const safeRedirect = sanitizeRedirectPath(body.redirectTo);
 
     if (!email || !password) {
       req.flash('error', 'Email and password are required');
-      return redirectResponse(res, '/signin?redirect=' + encodeURIComponent(redirectTo as string));
+      return redirectResponse(res, '/signin?redirect=' + encodeURIComponent(safeRedirect));
     }
 
     const command = new AuthenticateCustomerCommand(email as string, password as string);
@@ -79,8 +104,11 @@ export const signIn = async (req: HttpRequest, res: HttpResponse): Promise<void>
 
     if (!customer) {
       req.flash('error', 'Invalid email or password');
-      return redirectResponse(res, '/signin?redirect=' + encodeURIComponent(redirectTo as string));
+      return redirectResponse(res, '/signin?redirect=' + encodeURIComponent(safeRedirect));
     }
+
+    const guestSessionId = req.session?.id;
+    await regenerateSession(req);
 
     // Set customer session — persisted so later requests can hydrate req.user
     const sessionUser = {
@@ -92,10 +120,10 @@ export const signIn = async (req: HttpRequest, res: HttpResponse): Promise<void>
     (req as unknown as Record<string, unknown>).user = sessionUser;
     (req.session as unknown as Record<string, unknown>).user = sessionUser;
 
-    await mergeGuestBasket(req, customer.customerId);
+    await mergeGuestBasket(guestSessionId, customer.customerId);
 
     req.flash('success', `Welcome back, ${customer.firstName}!`);
-    redirectResponse(res, redirectTo as string);
+    redirectResponse(res, safeRedirect);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -138,6 +166,9 @@ export const signUp = async (req: HttpRequest, res: HttpResponse): Promise<void>
 
     const customer = await registerCustomerUseCase.execute(command);
 
+    const guestSessionId = req.session?.id;
+    await regenerateSession(req);
+
     // Auto-login after registration — persisted so later requests can hydrate req.user
     const sessionUser = {
       customerId: customer.customerId,
@@ -148,7 +179,7 @@ export const signUp = async (req: HttpRequest, res: HttpResponse): Promise<void>
     (req as unknown as Record<string, unknown>).user = sessionUser;
     (req.session as unknown as Record<string, unknown>).user = sessionUser;
 
-    await mergeGuestBasket(req, customer.customerId);
+    await mergeGuestBasket(guestSessionId, customer.customerId);
 
     req.flash('success', `Welcome to our store, ${customer.firstName}!`);
     redirectResponse(res, '/profile');
@@ -220,18 +251,30 @@ export const updateProfile = async (req: HttpRequest, res: HttpResponse): Promis
 // ============================================================================
 
 export const signOut = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const cookieOpts = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'lax' as const,
+    ...(isProd && process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
+  };
+
   try {
-    // Clear user session
+    // Clear user session and await store destruction before responding
     req.user = undefined;
-    if (req.session) {
-      (req.session as unknown as Record<string, unknown> & { destroy?: (cb: () => void) => void }).destroy?.(() => {});
+    const session = req.session as unknown as { destroy?: (cb: (err?: unknown) => void) => void } | undefined;
+    if (session?.destroy) {
+      await new Promise<void>(resolve => {
+        session.destroy!(() => resolve());
+      });
     }
 
-    req.flash('success', 'You have been signed out successfully');
+    res.clearCookie('sesId', cookieOpts);
     redirectResponse(res, '/');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
+    res.clearCookie('sesId', cookieOpts);
     redirectResponse(res, '/');
   }
 };

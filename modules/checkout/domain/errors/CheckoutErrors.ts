@@ -42,6 +42,12 @@ export class CheckoutBasketNotFoundError extends AppError {
   }
 }
 
+export class CheckoutPermissionError extends AppError {
+  constructor() {
+    super('You do not have access to this checkout session', 403, { code: 'checkout.forbidden' });
+  }
+}
+
 export class PickupLocationNotFoundError extends AppError {
   constructor(locationId: string) {
     super(`Pickup location not found or inactive: ${locationId}`, 404, { code: 'checkout.pickup_location_not_found' });

@@ -6,7 +6,7 @@ import { mergeTypeDefs, mergeResolvers } from '@graphql-tools/merge';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import type { GraphQLFormattedError } from 'graphql';
 import { SessionService } from '../libs/session';
-import { verifyAccessJwt } from '../libs/auth';
+import { isAccessTokenBlacklisted, verifyAccessJwt } from '../libs/auth';
 import { logger } from '../libs/logger';
 import { AppError } from '../libs/errors';
 
@@ -50,7 +50,14 @@ import { getSecret } from '../libs/secrets';
 
 const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
+const ADMIN_JWT_SECRET = getSecret('ADMIN_JWT_SECRET');
 const SESSION_COOKIE_NAME = 'cf_session';
+
+const JWT_REALMS: Array<{ secret: string; realm: 'customer' | 'organization' | 'admin' }> = [
+  { secret: CUSTOMER_JWT_SECRET, realm: 'customer' },
+  { secret: ORGANIZATION_JWT_SECRET, realm: 'organization' },
+  { secret: ADMIN_JWT_SECRET, realm: 'admin' },
+];
 
 import { GraphQLAuthContext as GraphQLContext } from '../libs/graphqlAuth';
 export type { GraphQLAuthContext as GraphQLContext } from '../libs/graphqlAuth';
@@ -65,13 +72,19 @@ async function buildContext({ req }: ExpressContextFunctionArgument): Promise<Gr
   const token = authHeader && authHeader.split(' ')[1];
 
   if (token) {
-    // Try customer token first, then merchant token
-    for (const secret of [CUSTOMER_JWT_SECRET, ORGANIZATION_JWT_SECRET]) {
+    for (const { secret, realm } of JWT_REALMS) {
       try {
-        context.user = verifyAccessJwt(token, secret) as GraphQLContext['user'];
+        const decoded = verifyAccessJwt(token, secret) as GraphQLContext['user'];
+        if (decoded && !(await isAccessTokenBlacklisted(token))) {
+          context.user = {
+            ...decoded,
+            type: realm,
+            organizationId: decoded.organizationId ?? (realm === 'organization' ? decoded.id : undefined),
+          };
+        }
         break;
       } catch {
-        // Continue to next secret
+        // Continue to next realm secret
       }
     }
   }
@@ -146,13 +159,14 @@ function formatGraphQLError(formattedError: GraphQLFormattedError, error: unknow
 
   // If it's an AppError, enrich the GraphQL error with our code/status
   if (original instanceof AppError) {
+    const exposeDetails = !isProduction || original.isExpected;
     return {
-      message: isProduction && !original.isExpected ? 'An internal error occurred' : original.message,
+      message: exposeDetails ? original.message : 'An internal error occurred',
       extensions: {
         code: original.code,
         statusCode: original.statusCode,
         isExpected: original.isExpected,
-        ...(original.details ? { details: original.details } : {}),
+        ...(exposeDetails && original.details ? { details: original.details } : {}),
       },
     };
   }
@@ -182,9 +196,32 @@ function formatGraphQLError(formattedError: GraphQLFormattedError, error: unknow
 }
 
 // Persisted query enforcement: reject queries not in the allowlist.
+// Covers GET (?query=) and POST, including batched array bodies — a batch
+// is rejected if ANY contained operation is not allowlisted.
 // Returns true when the request was handled (rejected).
 function rejectNonPersistedQuery(req: Parameters<RequestHandler>[0], res: Parameters<RequestHandler>[1]): boolean {
-  if (persistedQueryStore.isEnabled() && req.method === 'POST' && req.body?.query && !persistedQueryStore.isQueryAllowed(req.body.query)) {
+  if (!persistedQueryStore.isEnabled()) return false;
+
+  // Collect every query string in the request: GET ?query= plus each
+  // operation in a POST body (batched array or single object).
+  const queries: string[] = [];
+  if (req.method === 'GET' && typeof req.query?.query === 'string') {
+    queries.push(req.query.query);
+  }
+  for (const op of (Array.isArray(req.body) ? req.body : [req.body]) as Array<Record<string, unknown> | null>) {
+    if (typeof op?.query === 'string') {
+      queries.push(op.query);
+      continue;
+    }
+    // APQ-style hash-only operation — must resolve to a registered query.
+    const hash = (op?.extensions as { persistedQuery?: { sha256Hash?: unknown } } | undefined)?.persistedQuery?.sha256Hash;
+    if (typeof hash === 'string' && !persistedQueryStore.getQuery(hash)) {
+      res.status(403).json({ errors: [{ message: 'Query not in persisted query allowlist' }] });
+      return true;
+    }
+  }
+
+  if (queries.some(query => !persistedQueryStore.isQueryAllowed(query))) {
     res.status(403).json({
       errors: [{ message: 'Query not in persisted query allowlist' }],
     });

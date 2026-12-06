@@ -161,7 +161,9 @@ export class CheckoutRepo implements CheckoutRepository {
 
   private async insertSession(session: CheckoutSession, metadata: Record<string, unknown>): Promise<void> {
     const now = new Date().toISOString();
-    const sessionId = generateUUID();
+    // Persist the caller's session binding; fall back to a random id so the
+    // NOT NULL UNIQUE column is satisfied for unbound/agentic sessions.
+    const sessionId = session.sessionId || generateUUID();
     await query(
       `INSERT INTO "checkoutSession" (
           "checkoutSessionId", "sessionId", "basketId", "customerId", email,
@@ -385,6 +387,7 @@ export class CheckoutRepo implements CheckoutRepository {
     return {
       id: row.checkoutSessionId,
       customerId: row.customerId ?? undefined,
+      sessionId: row.sessionId ?? undefined,
       guestEmail: row.email || undefined,
       basketId: row.basketId,
       status: row.status as CheckoutStatus,

@@ -45,7 +45,7 @@ export const checkoutResolvers = {
     ) => {
       requireAuth(context);
       const useCase = initiateCheckoutUseCase;
-      const command = new InitiateCheckoutCommand(args.basketId, args.customerId, args.guestEmail);
+      const command = new InitiateCheckoutCommand(args.basketId, args.customerId, args.guestEmail, undefined, context.sessionId);
       return useCase.execute(command);
     },
 

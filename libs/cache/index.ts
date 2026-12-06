@@ -1,4 +1,4 @@
-import { getRedisClient, isRedisConfigured } from '../redisClient';
+import { getCacheRedisClient, isRedisConfigured } from '../redisClient';
 import { MemoryCache } from './memoryCache';
 import { RedisCache } from './redisCache';
 import type { Cache } from './types';
@@ -45,7 +45,7 @@ export function createCache<T = unknown>(config: CacheConfig): Cache<T> {
     if (!isRedisConfigured()) {
       throw new Error('Cache type "redis" requires REDIS_URL or REDIS_HOST');
     }
-    return new RedisCache<T>(getRedisClient(), config.namespace, config.ttlMs);
+    return new RedisCache<T>(getCacheRedisClient(), config.namespace, config.ttlMs);
   }
   return new MemoryCache<T>(config.ttlMs);
 }

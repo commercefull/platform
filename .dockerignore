@@ -160,3 +160,8 @@ tsconfig.json
 # Local development files
 .vscode/
 .idea/
+
+# Test sources — never shipped inside the production image (INFRA-19)
+**/*.test.ts
+**/*.test.tsx
+**/tests/

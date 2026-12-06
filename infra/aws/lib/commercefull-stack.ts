@@ -48,6 +48,13 @@ export interface CommercefullStackProps extends cdk.StackProps {
   readonly enableApiGateway?: boolean;
 
   /**
+   * AWS-managed CloudFront origin-facing prefix list ID for the region
+   * (e.g. `pl-xxxx`). When set, ALB ingress is restricted to CloudFront
+   * edge IPs only (W-04 residual); otherwise the ALB accepts public traffic.
+   */
+  readonly cloudFrontPrefixListId?: string;
+
+  /**
    * Event bus provider for the app runtime
    * (memory|postgres|gcp-pubsub|aws-sqs|azure-servicebus).
    * When 'aws-sqs', an SQS queue + DLQ are provisioned and
@@ -89,6 +96,7 @@ export class CommercefullStack extends cdk.Stack {
       createVpc,
       existingVpcId: props.existingVpcId,
       natGateways,
+      cloudFrontPrefixListId: props.cloudFrontPrefixListId,
     });
 
     // ── VPC Endpoints (replaces NAT in cost-optimized mode) ────────────────
@@ -115,7 +123,9 @@ export class CommercefullStack extends cdk.Stack {
     const ecr = new EcrConstruct(this, 'Ecr');
 
     // ── Event bus (SQS + DLQ) ───────────────────────────────────────────
-    const eventBusProvider = props.eventBusProvider || 'memory';
+    // Default 'postgres' outbox — 'memory' cannot cross tasks and web
+    // replicas run with EVENT_CONSUMER_DISABLED (INFRA-04).
+    const eventBusProvider = props.eventBusProvider || 'postgres';
     const messaging = eventBusProvider === 'aws-sqs' ? new MessagingConstruct(this, 'Messaging', { environment }) : undefined;
 
     // ── Application secrets ──────────────────────────────────────────────
@@ -143,6 +153,10 @@ export class CommercefullStack extends cdk.Stack {
       ADMIN_JWT_SECRET: generatedSecret('AdminJwtSecret', 'admin-jwt-secret'),
       B2B_JWT_SECRET: generatedSecret('B2bJwtSecret', 'b2b-jwt-secret'),
       COOKIE_SECRET: generatedSecret('CookieSecret', 'cookie-secret'),
+      // W-15: previously unprovisioned secrets the app fails closed without
+      INTEGRATION_ENCRYPTION_KEY: generatedSecret('IntegrationEncryptionKey', 'integration-encryption-key'),
+      PAYMENT_WEBHOOK_SECRET: generatedSecret('PaymentWebhookSecret', 'payment-webhook-secret'),
+      SCIM_BEARER_TOKEN: generatedSecret('ScimBearerToken', 'scim-bearer-token'),
     };
 
     // Shared secret between CloudFront and the app — blocks direct-to-origin traffic
@@ -167,8 +181,10 @@ export class CommercefullStack extends cdk.Stack {
       dbCredentials: database.credentials,
       sessionSecret,
       appSecrets,
-      // CloudFront → (API Gateway | ALB) → task
-      trustProxyHops: enableCloudFront ? 2 : 1,
+      // Number of reverse-proxy hops in front of the task — computed from
+      // the layers actually enabled (CloudFront + API Gateway + ALB can
+      // all be on at once, which is 3 hops, not 2). INFRA-06.
+      trustProxyHops: Number(enableCloudFront) + Number(enableApiGateway) + Number(enableAlb),
       enableAlb,
       extraEnv: {
         EVENT_BUS_PROVIDER: eventBusProvider,
@@ -208,6 +224,7 @@ export class CommercefullStack extends cdk.Stack {
           environment,
           vpc: vpc.vpc,
           cloudMapService: ecs.cloudMapService,
+          vpcLinkSecurityGroups: [vpc.vpcLinkSecurityGroup],
           domainName,
         });
       } else if (ecs.httpsListener) {
@@ -216,6 +233,7 @@ export class CommercefullStack extends cdk.Stack {
           environment,
           vpc: vpc.vpc,
           listener: ecs.httpsListener,
+          vpcLinkSecurityGroups: [vpc.vpcLinkSecurityGroup],
           domainName,
         });
       }
@@ -251,6 +269,13 @@ export class CommercefullStack extends cdk.Stack {
 
       new route53.ARecord(this, 'CloudFrontAlias', {
         zone: hostedZone,
+        target: route53.RecordTarget.fromAlias(new route53targets.CloudFrontTarget(cloudFront.distribution)),
+      });
+
+      // www.${domainName} — ACM/CloudFront serve it, so DNS must too (INFRA-06)
+      new route53.ARecord(this, 'CloudFrontAliasWww', {
+        zone: hostedZone,
+        recordName: 'www',
         target: route53.RecordTarget.fromAlias(new route53targets.CloudFrontTarget(cloudFront.distribution)),
       });
     }

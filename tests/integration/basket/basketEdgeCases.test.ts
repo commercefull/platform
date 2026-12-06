@@ -36,15 +36,25 @@ describe('Basket Edge Cases & Gap Tests', () => {
     }
   });
 
-  // Helper to create a fresh basket
+  // Helper to create a fresh basket. Registers a fresh customer per call —
+  // authenticated get-or-create returns the customer's most recent active
+  // basket, and the seeded basket pools mean a shared test customer never
+  // gets an empty one.
   const createBasket = async (): Promise<string | null> => {
+    const register = await client.post('/customer/identity/register', {
+      email: `edge-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
+      password: 'Password123!',
+      firstName: 'Edge',
+      lastName: 'Case',
+    });
+    customerToken = register.data?.accessToken ?? '';
     if (!customerToken) return null;
     const response = await client.post(
       '/customer/basket',
       { sessionId: `gap-test-${Date.now()}-${Math.random()}` },
       { headers: { Authorization: `Bearer ${customerToken}` } },
     );
-    if (response.status !== 200 || !response.data?.data?.basketId) return null;
+    if (![200, 201].includes(response.status) || !response.data?.data?.basketId) return null;
     return response.data.data.basketId;
   };
 
@@ -88,7 +98,7 @@ describe('Basket Edge Cases & Gap Tests', () => {
       expect(response.data.data.items.length).toBe(2);
       expect(response.data.data.itemCount).toBe(5);
       // Seeded prices: TEST_PRODUCT_1 effective $79.99 (sale), TEST_PRODUCT_2 $149.99
-      expect(response.data.data.subtotal).toBeCloseTo(2 * 79.99 + 3 * 149.99, 2);
+      expect(response.data.data.subtotalCents).toBe(2 * 7999 + 3 * 14999);
 
       // Cleanup
       await client
@@ -111,7 +121,7 @@ describe('Basket Edge Cases & Gap Tests', () => {
       const beforeResp = await client.get(`/customer/basket/${basketId}`, {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
-      const subtotalBefore = beforeResp.data.data.subtotal;
+      const subtotalBefore = beforeResp.data.data.subtotalCents;
 
       const updateResp = await client.patch(
         `/customer/basket/${basketId}/items/${itemId}`,
@@ -120,7 +130,7 @@ describe('Basket Edge Cases & Gap Tests', () => {
       );
 
       expect(updateResp.status).toBe(200);
-      expect(updateResp.data.data.subtotal).toBeGreaterThan(subtotalBefore);
+      expect(updateResp.data.data.subtotalCents).toBeGreaterThan(subtotalBefore);
 
       // Cleanup
       await client
@@ -176,7 +186,7 @@ describe('Basket Edge Cases & Gap Tests', () => {
 
       expectStatus(response, 200);
       expect(response.data.success).toBe(true);
-      expect(response.data.data).toHaveProperty('discountAmount');
+      expect(response.data.data).toHaveProperty('discountAmountCents');
 
       // Cleanup
       await client
@@ -234,20 +244,21 @@ describe('Basket Edge Cases & Gap Tests', () => {
 
       await addItem(basketId, TEST_PRODUCT_1_ID, 2);
 
-      // Apply first (use coupon that requires min order 100 so apply fails for this basket)
-      await client.post(
+      // 2 × $79.99 = $159.98 clears the TESTFIXED10_MIN100 min-order threshold.
+      const apply = await client.post(
         `/customer/basket/${basketId}/coupon`,
         { couponCode: 'TESTFIXED10_MIN100' },
         { headers: { Authorization: `Bearer ${customerToken}` } },
       );
+      expectStatus(apply, 200);
 
       // Then remove
       const response = await client.delete(`/customer/basket/${basketId}/coupon`, {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
 
-      // Returns 400 "No coupon applied to this basket" if coupon wasn't actually applied
-      expectStatus(response, 400);
+      expectStatus(response, 200);
+      expect(response.data.data.coupon ?? null).toBeNull();
 
       // Cleanup
       await client
@@ -355,7 +366,7 @@ describe('Basket Edge Cases & Gap Tests', () => {
 
       expect(response.status).toBe(200);
       expect(response.data.data.itemCount).toBe(0);
-      expect(response.data.data.subtotal).toBe(0);
+      expect(response.data.data.subtotalCents).toBe(0);
 
       // Cleanup
       await client
@@ -379,7 +390,7 @@ describe('Basket Edge Cases & Gap Tests', () => {
       expect(response.status).toBe(200);
       expect(response.data.data.itemCount).toBe(5);
       // Seeded prices: TEST_PRODUCT_1 effective $79.99 (sale), TEST_PRODUCT_2 $149.99
-      expect(response.data.data.subtotal).toBeCloseTo(3 * 79.99 + 2 * 149.99, 2);
+      expect(response.data.data.subtotalCents).toBe(3 * 7999 + 2 * 14999);
 
       // Cleanup
       await client

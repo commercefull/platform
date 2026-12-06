@@ -6,7 +6,7 @@
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { getCheckoutPorts } from '../../application/wired';
 import { getPickupSlotsUseCase, manageCheckoutSessionUseCase, setPickupLocationUseCase } from '../../application/useCases/wired';
-import { respond, respondError } from './CheckoutController';
+import { respond, respondError, requireOwnedCheckout } from './CheckoutController';
 
 type CheckoutPorts = ReturnType<typeof getCheckoutPorts>;
 type CheckoutSession = NonNullable<Awaited<ReturnType<typeof manageCheckoutSessionUseCase.findById>>>;
@@ -20,13 +20,8 @@ interface PickupLocationBody {
  * GET /checkout/:checkoutId/shipping-methods
  */
 export const getShippingMethods = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { checkoutId } = req.params;
-
-  const session = await manageCheckoutSessionUseCase.findById(checkoutId);
-  if (!session) {
-    respondError(req, res, 'Checkout session not found', 404);
-    return;
-  }
+  const session = await requireOwnedCheckout(req, res);
+  if (!session) return;
 
   if (!session.shippingAddress) {
     respondError(req, res, 'Shipping address must be set first', 400);
@@ -109,6 +104,9 @@ export const setPickupLocation = async (
   const { checkoutId } = req.params;
   const { pickupLocationId } = req.body;
 
+  const ownedSession = await requireOwnedCheckout(req, res);
+  if (!ownedSession) return;
+
   if (!pickupLocationId) {
     respondError(req, res, 'Pickup location ID is required', 400);
     return;
@@ -128,13 +126,8 @@ export const setPickupLocation = async (
  * GET /checkout/:checkoutId/local-delivery-options
  */
 export const getLocalDeliveryOptions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { checkoutId } = req.params;
-
-  const session = await manageCheckoutSessionUseCase.findById(checkoutId);
-  if (!session) {
-    respondError(req, res, 'Checkout session not found', 404);
-    return;
-  }
+  const session = await requireOwnedCheckout(req, res);
+  if (!session) return;
 
   const address = session.shippingAddress
     ? {
@@ -233,13 +226,8 @@ async function fetchLocalDeliveryOptions(ports: CheckoutPorts, session: Checkout
  * GET /checkout/:checkoutId/fulfillment-options
  */
 export const getFulfillmentOptions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { checkoutId } = req.params;
-
-  const session = await manageCheckoutSessionUseCase.findById(checkoutId);
-  if (!session) {
-    respondError(req, res, 'Checkout session not found', 404);
-    return;
-  }
+  const session = await requireOwnedCheckout(req, res);
+  if (!session) return;
 
   const ports = getCheckoutPorts();
   const types = fulfillmentTypesFor(await detectItemTypes(ports, session.basketId));
@@ -259,14 +247,10 @@ export const getFulfillmentOptions = async (req: HttpRequest, res: HttpResponse)
  * GET /checkout/:checkoutId/pickup-slots
  */
 export const getPickupSlots = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { checkoutId } = req.params;
   const daysAhead = req.query.days ? parseInt(String(req.query.days), 10) : 7;
 
-  const session = await manageCheckoutSessionUseCase.findById(checkoutId);
-  if (!session) {
-    respondError(req, res, 'Checkout session not found', 404);
-    return;
-  }
+  const session = await requireOwnedCheckout(req, res);
+  if (!session) return;
 
   const meta = session.metadata || {};
   const pickupLocationId = meta.pickupLocationId as string | undefined;

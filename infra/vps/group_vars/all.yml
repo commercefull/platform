@@ -5,13 +5,15 @@
 
 # Application
 app_name: 'commercefull'
-app_user: 'ubuntu'
-app_group: 'ubuntu'
+# V-09: dedicated system user — never run the app as a cloud-image user
+# (ubuntu/ec2-user has passwordless sudo on most images, so an app RCE is root)
+app_user: 'commercefull'
+app_group: 'commercefull'
 app_port: 3000
 node_env: 'production'
 
-# Paths
-app_base_dir: '/home/{{ app_user }}'
+# Paths — system user has no home dir; deploy under /srv
+app_base_dir: '/srv/{{ app_name }}'
 deploy_base: '{{ app_base_dir }}/deployments'
 current_link: '{{ app_base_dir }}/app'
 shared_dir: '{{ deploy_base }}/shared'
@@ -24,7 +26,8 @@ nodejs_version: '22'
 postgres_version: '18'
 db_name: 'commercefull-db'
 db_user: 'commercefull-user'
-# db_password should be in vault or passed via -e
+# db_password must live in group_vars/vault.yml (ansible-vault, git-ignored) —
+# never pass it via -e (leaks into shell history and the process list).
 
 # Git
 repo_url: 'git@github.com:commercefull/platform.git'
@@ -43,6 +46,9 @@ ssl_key_path: '/etc/letsencrypt/live/{{ domain_name }}/privkey.pem'
 backup_base_dir: '/var/lib/backups'
 local_backup_dir: 'backups'
 backup_retention_days: 30
+# V-08: symmetric passphrase used to gpg-encrypt backups before they leave
+# the host. Store in vault or pass via -e; backups stay plaintext when empty.
+backup_gpg_passphrase: ''
 
 # Timeouts
 reboot_timeout: 600

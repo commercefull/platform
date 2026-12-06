@@ -65,6 +65,10 @@ jobs:
       NODE_ENV: development
       PAYMENT_WEBHOOK_SECRET: test-secret-key
       INTEGRATION_ENCRYPTION_KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+      # Integration tests download media from the app itself (localhost).
+      SAFE_FETCH_ALLOWED_PRIVATE_HOSTS: localhost,127.0.0.1
+      # Social-login tests use stubbed token verification (no real OAuth).
+      SOCIAL_VERIFY_STUB: '1'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4

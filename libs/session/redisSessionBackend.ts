@@ -93,8 +93,8 @@ export class RedisSessionBackend implements SessionBackend {
     if (!raw) return;
     const data = JSON.parse(raw) as StoredSession;
     data.lastActivityAt = new Date().toISOString();
-    // KEEPTTL preserves the remaining expiry instead of resetting it
-    await this.client.set(this.sessionKey(sessionId), JSON.stringify(data), 'KEEPTTL');
+    // XX ensures an invalidated session is never resurrected without a TTL; KEEPTTL preserves remaining expiry
+    await this.client.set(this.sessionKey(sessionId), JSON.stringify(data), 'KEEPTTL', 'XX');
   }
 
   async invalidateSession(sessionId: string): Promise<void> {
@@ -124,11 +124,24 @@ export class RedisSessionBackend implements SessionBackend {
     const raws = await this.client.mget(sessionIds.map(sid => this.sessionKey(sid)));
     const now = Date.now();
     const sessions: SessionData[] = [];
+    const staleIds: string[] = [];
 
-    for (const raw of raws) {
-      if (!raw) continue;
+    for (let i = 0; i < raws.length; i++) {
+      const raw = raws[i];
+      if (!raw) {
+        staleIds.push(sessionIds[i]);
+        continue;
+      }
       const session = this.revive(JSON.parse(raw) as StoredSession);
-      if (session.expiresAt.getTime() > now) sessions.push(session);
+      if (session.expiresAt.getTime() > now) {
+        sessions.push(session);
+      } else {
+        staleIds.push(sessionIds[i]);
+      }
+    }
+
+    if (staleIds.length > 0) {
+      await this.client.srem(this.userKey(userId, userType), ...staleIds);
     }
 
     sessions.sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());

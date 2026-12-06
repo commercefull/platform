@@ -36,11 +36,6 @@ check_requirements() {
     # Change to project root to check for files
     cd "$(dirname "$0")/../.." || exit 1
 
-    if [ ! -f ".env" ]; then
-        print_error ".env file not found. Please copy .env.example to .env and configure it."
-        exit 1
-    fi
-
     if [ ! -f "infra/docker/.env.prod" ]; then
         print_error "infra/docker/.env.prod not found. Copy infra/docker/.env.prod.example and set real secrets."
         exit 1

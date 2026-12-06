@@ -30,7 +30,7 @@ describe('DownloadImageUseCase', () => {
       altText: 'Product photo',
     });
 
-    expect(fetchSpy).toHaveBeenCalledWith('https://example.com/product.png', expect.objectContaining({ redirect: 'follow' }));
+    expect(fetchSpy).toHaveBeenCalledWith('https://example.com/product.png', expect.objectContaining({ redirect: 'manual' }));
     expect(processImageUseCase.execute).toHaveBeenCalledWith(
       expect.objectContaining({
         file: expect.objectContaining({ mimetype: 'image/png', originalname: 'product.png', size: 4 }),

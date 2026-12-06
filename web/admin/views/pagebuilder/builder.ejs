@@ -106,9 +106,9 @@
 
 <script>
 const DRAFT_ID = '<%= draft.draftId %>';
-const BLOCK_TYPES = <%- blockTypesJson %>;
-const DRAFT = <%- draftJson %>;
-const PREVIEW = <%- previewJson %>;
+const BLOCK_TYPES = <%- jsonForHtml(blockTypesJson) %>;
+const DRAFT = <%- jsonForHtml(draftJson) %>;
+const PREVIEW = <%- jsonForHtml(previewJson) %>;
 
 // State
 let selectedBlockId = null;

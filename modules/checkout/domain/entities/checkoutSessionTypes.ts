@@ -30,6 +30,12 @@ export interface AppliedPromotion {
 export interface CheckoutSessionProps {
   id: string;
   customerId?: string;
+  /**
+   * Express-session id that owns a guest checkout (BIZ-04). Together with
+   * customerId this is the ownership binding enforced on every
+   * /checkout/:checkoutId/* endpoint — never serialized to clients.
+   */
+  sessionId?: string;
   guestEmail?: string;
   basketId: string;
   /** Selling market + store/channel/locale context resolved at session start. */

@@ -16,6 +16,14 @@ export interface VpcConstructProps {
    * Defaults to 1 (single NAT for cost efficiency).
    */
   readonly natGateways?: number;
+  /**
+   * When set (W-04 residual), the ALB security group accepts traffic only
+   * from this managed prefix list instead of the world — pass the region's
+   * `com.amazonaws.global.cloudfront.origin-facing` list ID so only
+   * CloudFront edge IPs can reach the origin. App-layer `x-origin-verify`
+   * remains the second check.
+   */
+  readonly cloudFrontPrefixListId?: string;
 }
 
 /**
@@ -30,6 +38,8 @@ export class VpcConstruct extends Construct {
   readonly albSecurityGroup: ec2.SecurityGroup;
   readonly ecsSecurityGroup: ec2.SecurityGroup;
   readonly dbSecurityGroup: ec2.SecurityGroup;
+  /** Security group attached to API Gateway VPC Link ENIs. */
+  readonly vpcLinkSecurityGroup: ec2.SecurityGroup;
 
   constructor(scope: Construct, id: string, props: VpcConstructProps) {
     super(scope, id);
@@ -71,14 +81,29 @@ export class VpcConstruct extends Construct {
       description: 'Security group for Application Load Balancer',
       allowAllOutbound: true,
     });
-    this.albSecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), 'Allow HTTP');
-    this.albSecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), 'Allow HTTPS');
+    // W-04: when CloudFront fronts the ALB, restrict ingress to the
+    // CloudFront origin-facing managed prefix list so the origin cannot be
+    // reached directly. Otherwise keep open ingress (direct ALB usage).
+    const albIngressPeer = props.cloudFrontPrefixListId
+      ? ec2.Peer.prefixList(props.cloudFrontPrefixListId)
+      : ec2.Peer.anyIpv4();
+    this.albSecurityGroup.addIngressRule(albIngressPeer, ec2.Port.tcp(80), 'Allow HTTP');
+    this.albSecurityGroup.addIngressRule(albIngressPeer, ec2.Port.tcp(443), 'Allow HTTPS');
 
     this.ecsSecurityGroup = new ec2.SecurityGroup(this, 'ECSSG', {
       vpc: this.vpc,
       description: 'Security group for ECS tasks',
       allowAllOutbound: true,
     });
+
+    // VPC Link ENIs for API Gateway — allow app traffic to reach ECS tasks
+    this.vpcLinkSecurityGroup = new ec2.SecurityGroup(this, 'VpcLinkSG', {
+      vpc: this.vpc,
+      description: 'Security group for API Gateway VPC Link ENIs',
+      allowAllOutbound: true,
+    });
+    this.ecsSecurityGroup.addIngressRule(this.albSecurityGroup, ec2.Port.tcp(3000), 'Allow app traffic from ALB');
+    this.ecsSecurityGroup.addIngressRule(this.vpcLinkSecurityGroup, ec2.Port.tcp(3000), 'Allow app traffic from VPC Link');
 
     this.dbSecurityGroup = new ec2.SecurityGroup(this, 'DBSG', {
       vpc: this.vpc,

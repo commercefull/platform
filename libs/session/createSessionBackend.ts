@@ -1,4 +1,4 @@
-import { getRedisClient, isRedisConfigured } from '../redisClient';
+import { getSessionRedisClient, isRedisConfigured } from '../redisClient';
 import { PostgresSessionBackend } from './postgresSessionBackend';
 import { RedisSessionBackend } from './redisSessionBackend';
 import type { SessionBackend } from './types';
@@ -33,7 +33,7 @@ export function createSessionBackend(type?: SessionBackendType): SessionBackend 
     if (!isRedisConfigured()) {
       throw new Error('Session backend "redis" requires REDIS_URL or REDIS_HOST');
     }
-    return new RedisSessionBackend(getRedisClient());
+    return new RedisSessionBackend(getSessionRedisClient());
   }
   return new PostgresSessionBackend();
 }

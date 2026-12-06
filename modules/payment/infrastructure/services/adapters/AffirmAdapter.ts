@@ -90,13 +90,13 @@ export class AffirmAdapter implements PSPAdapter {
 
     const body = {
       merchant_internal_reference_id: request.orderId,
-      amountCents: Math.round(request.amountCents * 100),
+      amount: Math.round(request.amountCents),
       currency: request.currency.toUpperCase(),
       items: [
         {
           display_name: request.description || `Order ${request.orderId}`,
           sku: request.orderId,
-          unit_price: Math.round(request.amountCents * 100),
+          unit_price: Math.round(request.amountCents),
           qty: 1,
           item_image_url: '',
           item_url: '',
@@ -205,7 +205,7 @@ export class AffirmAdapter implements PSPAdapter {
     const baseUrl = this.getBaseUrl(config);
 
     const body = {
-      amountCents: Math.round(request.amountCents * 100),
+      amount: Math.round(request.amountCents),
       reference_id: request.reason || 'refund',
     };
 
@@ -246,7 +246,7 @@ export class AffirmAdapter implements PSPAdapter {
           Authorization: this.getAuthHeader(config),
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ amountCents: 100, currency: 'USD' }),
+        body: JSON.stringify({ amount: 100, currency: 'USD' }),
       });
       return {
         healthy: res.status === 200 || res.status === 400 || res.status === 422,

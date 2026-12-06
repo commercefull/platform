@@ -64,10 +64,10 @@
 <script>
 (function () {
   const strings = {
-    uploading: <%- JSON.stringify(t('content:uploading')) %>,
-    upload: <%- JSON.stringify(t('content:uploadButton')) %>,
-    uploadSuccess: <%- JSON.stringify(t('content:uploadSuccess')) %>,
-    uploadError: <%- JSON.stringify(t('content:uploadError')) %>
+    uploading: <%- jsonForHtml(t('content:uploading')) %>,
+    upload: <%- jsonForHtml(t('content:uploadButton')) %>,
+    uploadSuccess: <%- jsonForHtml(t('content:uploadSuccess')) %>,
+    uploadError: <%- jsonForHtml(t('content:uploadError')) %>
   };
 
   const form = document.getElementById('upload-file-form');
@@ -125,13 +125,13 @@
   if (!grid || !status || !result) return;
 
   const strings = {
-    empty: <%- JSON.stringify(t('content:damNoAssets')) %>,
-    error: <%- JSON.stringify(t('content:damLoadError')) %>,
-    link: <%- JSON.stringify(t('content:damLink')) %>,
-    linking: <%- JSON.stringify(t('content:damLinking')) %>,
-    linked: <%- JSON.stringify(t('content:damLinked')) %>,
-    linkError: <%- JSON.stringify(t('content:damLinkError')) %>,
-    pasteInvalid: <%- JSON.stringify(t('content:damPasteInvalid')) %>
+    empty: <%- jsonForHtml(t('content:damNoAssets')) %>,
+    error: <%- jsonForHtml(t('content:damLoadError')) %>,
+    link: <%- jsonForHtml(t('content:damLink')) %>,
+    linking: <%- jsonForHtml(t('content:damLinking')) %>,
+    linked: <%- jsonForHtml(t('content:damLinked')) %>,
+    linkError: <%- jsonForHtml(t('content:damLinkError')) %>,
+    pasteInvalid: <%- jsonForHtml(t('content:damPasteInvalid')) %>
   };
 
   function showStatus(message, isError) {
@@ -211,7 +211,7 @@
     button.textContent = strings.link;
     if (!(asset.mimeType || '').startsWith('image/')) {
       button.disabled = true;
-      button.title = <%- JSON.stringify(t('content:damOnlyImages')) %>;
+      button.title = <%- jsonForHtml(t('content:damOnlyImages')) %>;
     }
     button.addEventListener('click', async function () {
       button.disabled = true;

@@ -23,6 +23,10 @@ const INSECURE_PLACEHOLDERS = new Set([
   'change-me',
   'secret',
   'test-secret-key',
+  // Committed .env.example placeholder values — must never reach production
+  'generate-a-secure-random-string-at-least-32-chars-long',
+  'generate-32-byte-encryption-key',
+  'bb90e8b58596c55070ee88b25ff01627ab0c227cd11d6f876af9e81a0cd12e9d8a1ebce3af5b0fd8098ac3946a590c55ebe890066db6403cb0ee324c6edf9f3d',
 ]);
 
 /**
@@ -79,6 +83,30 @@ export function validateAllSecrets(): Record<string, string> {
     secrets[name] = validateSecret(name, process.env[name]);
   }
 
+  // Realm secrets must be distinct — a shared value lets any realm's JWT
+  // authenticate to every other realm.
+  const realmValues = new Map<string, string>();
+  for (const name of REQUIRED_SECRETS) {
+    const other = realmValues.get(secrets[name]);
+    if (other) {
+      const msg = `Secrets ${name} and ${other} are identical — each auth realm must use a distinct secret`;
+      if (isProduction()) throw new Error(msg);
+      logger.warn(msg);
+    }
+    realmValues.set(secrets[name], name);
+  }
+
+  // Signed cookies (admin/storefront CSRF + guest session) need a real secret.
+  const cookieSecret = process.env.COOKIE_SECRET;
+  if (!cookieSecret || cookieSecret.trim() === '') {
+    if (isProduction()) {
+      throw new Error('Missing required secret: COOKIE_SECRET. Set it in your environment or .env file.');
+    }
+    logger.warn('COOKIE_SECRET is not set — signed cookies are disabled (insecure for production)');
+  } else {
+    validateSecret('COOKIE_SECRET', cookieSecret);
+  }
+
   if (isProduction()) {
     logger.info('All required secrets validated successfully');
   }
@@ -120,6 +148,12 @@ export function validateCorsOrigins(): string[] {
   for (const origin of origins) {
     if (origin.includes('yourdomain.com') || origin.includes('example.com')) {
       throw new Error(`ALLOWED_ORIGINS contains placeholder origin: ${origin}. Set real origins in production.`);
+    }
+    if (origin === '*') {
+      throw new Error('ALLOWED_ORIGINS must not contain the "*" wildcard in production.');
+    }
+    if (!origin.startsWith('https://')) {
+      throw new Error(`ALLOWED_ORIGINS must use https:// origins in production: ${origin}`);
     }
   }
 

@@ -61,8 +61,9 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024, // 10MB limit
   },
   fileFilter: (req: HttpRequest, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    // Only allow image files
-    if (file.mimetype.startsWith('image/')) {
+    // Only allow image files; SVG is rejected — served SVG executes
+    // inline scripts (stored XSS) when rendered from the uploads origin.
+    if (file.mimetype.startsWith('image/') && file.mimetype !== 'image/svg+xml') {
       cb(null, true);
     } else {
       cb(new Error('Only image files are allowed'));

@@ -13,6 +13,7 @@ import { createHmac } from 'crypto';
 import { logger } from '../../../../libs/logger';
 import { generateUUID } from '../../../../libs/uuid';
 import { eventBus, EventPayload } from '../../../../libs/events/eventBus';
+import { safeFetch, readBodyWithLimit } from '../../../../libs/safeFetch';
 import { WebhookEndpointEntity } from '../../domain/entities/WebhookEndpoint';
 import { WebhookDeliveryEntity } from '../../domain/entities/WebhookDelivery';
 import { WebhookRepositoryInterface } from '../../domain/repositories/WebhookRepository';
@@ -134,19 +135,19 @@ export class WebhookDispatchService {
       ...(endpoint.headers || {}),
     };
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
-
     try {
-      const response = await fetch(endpoint.url, {
-        method: 'POST',
-        headers,
-        body: bodyStr,
-        signal: controller.signal,
-      });
+      const response = await safeFetch(
+        endpoint.url,
+        {
+          method: 'POST',
+          headers,
+          body: bodyStr,
+        },
+        { timeoutMs: 30_000 },
+      );
 
       const durationMs = Date.now() - startTime;
-      const responseBody = await response.text();
+      const responseBody = (await readBodyWithLimit(response, 64 * 1024)).toString('utf8');
 
       if (response.ok) {
         delivery.recordSuccess(response.status, responseBody, durationMs);
@@ -172,8 +173,6 @@ export class WebhookDispatchService {
         retryIntervalMs: endpoint.retryPolicy.retryIntervalMs,
         backoffMultiplier: endpoint.retryPolicy.backoffMultiplier,
       });
-    } finally {
-      clearTimeout(timeout);
     }
 
     // Persist delivery result

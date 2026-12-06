@@ -21,7 +21,34 @@ describe('VpcConstruct', () => {
     template.resourceCountIs('AWS::EC2::VPC', 1);
     // CDK uses 2 AZs in test environments (no real AZs available)
     template.resourceCountIs('AWS::EC2::Subnet', 6);
-    template.resourceCountIs('AWS::EC2::SecurityGroup', 3);
+    // ALB, ECS, DB, and VPC Link security groups
+    template.resourceCountIs('AWS::EC2::SecurityGroup', 4);
+  });
+
+  test('allows app-port traffic from the VPC Link and ALB security groups', () => {
+    const app = new cdk.App();
+    const stack = new cdk.Stack(app, 'TestStack');
+    new VpcConstruct(stack, 'Vpc', {
+      environment: 'prod',
+      createVpc: true,
+      maxAzs: 2,
+    });
+
+    const template = Template.fromStack(stack);
+    // ECS ingress on port 3000 from both the ALB and VPC Link SGs
+    template.resourceCountIs('AWS::EC2::SecurityGroupIngress', 3);
+    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+      FromPort: 3000,
+      ToPort: 3000,
+      IpProtocol: 'tcp',
+      Description: 'Allow app traffic from VPC Link',
+    });
+    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+      FromPort: 3000,
+      ToPort: 3000,
+      IpProtocol: 'tcp',
+      Description: 'Allow app traffic from ALB',
+    });
   });
 
   test('creates ALB security group with HTTP and HTTPS ingress', () => {

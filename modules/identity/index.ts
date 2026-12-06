@@ -17,6 +17,7 @@ export * from './domain/errors/SsoErrors';
 export * from './domain/events/IdentityEvents';
 export * from './domain/events/emitIdentityEvent';
 export * from './domain/errors/IdentityErrors';
+export { SocialTokenVerifier, SocialTokenVerificationError } from './domain/services/SocialTokenVerifier';
 export * from './application/wired';
 
 // Interface exports (routers, GraphQL)

@@ -142,8 +142,10 @@ export class CheckoutChannelAdapter implements ChannelCheckoutPort {
     await this.deps.removeItemUseCase.execute(new RemoveItemCommand(basketId, basketItemId));
   }
 
-  async initiateCheckout(basketId: string, guestEmail?: string): Promise<ChannelCheckoutSnapshot> {
-    const response = await this.deps.initiateCheckoutUseCase.execute(new InitiateCheckoutCommand(basketId, undefined, guestEmail));
+  async initiateCheckout(basketId: string, guestEmail?: string, guestSessionId?: string): Promise<ChannelCheckoutSnapshot> {
+    const response = await this.deps.initiateCheckoutUseCase.execute(
+      new InitiateCheckoutCommand(basketId, undefined, guestEmail, undefined, guestSessionId),
+    );
     return this.fetch(response.checkoutId);
   }
 

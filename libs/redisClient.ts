@@ -18,6 +18,8 @@ export interface RedisConnectionConfig {
  * Connection env convention: REDIS_URL, or REDIS_HOST/REDIS_PORT/REDIS_PASSWORD/REDIS_DB.
  */
 let sharedClient: Redis | undefined;
+let sessionClient: Redis | undefined;
+let cacheClient: Redis | undefined;
 let errorLogged = false;
 
 export function isRedisConfigured(): boolean {
@@ -35,7 +37,9 @@ function redisClientOptions(): RedisOptions {
     connectTimeout: 5000,
     keepAlive: 10_000,
     retryStrategy: (times: number) => Math.min(times * 200, 5000),
-    reconnectOnError: () => true,
+    // Only reconnect on failover-style errors — reconnecting on every
+    // command error (WRONGTYPE, NOAUTH, OOM) just amplifies the failure.
+    reconnectOnError: (err: Error) => err.message.includes('READONLY') || err.message.includes('LOADING'),
   };
 }
 
@@ -91,8 +95,52 @@ export function getRedisClient(): Redis {
   return sharedClient;
 }
 
+/** Build a connection config from a purpose-prefixed env family (e.g. REDIS_SESSION_*). */
+function prefixedEnvConfig(prefix: string): RedisConnectionConfig | undefined {
+  const url = process.env[`${prefix}_URL`];
+  const path = process.env[`${prefix}_SOCKET`];
+  const host = process.env[`${prefix}_HOST`];
+  if (!url && !path && !host) return undefined;
+  return {
+    url,
+    path,
+    host,
+    port: parseInt(process.env[`${prefix}_PORT`] || '6379', 10),
+    // Purpose-specific password wins; otherwise inherit the shared credential
+    password: process.env[`${prefix}_PASSWORD`] || process.env.REDIS_PASSWORD || undefined,
+    db: parseInt(process.env[`${prefix}_DB`] || '0', 10),
+  };
+}
+
+/**
+ * Session-dedicated client (INFRA-16). Sessions must never share an
+ * LRU-evicting instance with cache keys — an allkeys-lru cache instance
+ * silently drops live sessions under memory pressure. Honors REDIS_SESSION_*
+ * env vars; falls back to the shared REDIS_* client when unset.
+ */
+export function getSessionRedisClient(): Redis {
+  const config = prefixedEnvConfig('REDIS_SESSION');
+  if (!config) return getRedisClient();
+  if (!sessionClient) sessionClient = createRedisClient(config);
+  return sessionClient;
+}
+
+/**
+ * Cache-dedicated client (INFRA-16). Honors REDIS_CACHE_* env vars; falls
+ * back to the shared REDIS_* client when unset. Point this at a separate
+ * instance running allkeys-lru in production.
+ */
+export function getCacheRedisClient(): Redis {
+  const config = prefixedEnvConfig('REDIS_CACHE');
+  if (!config) return getRedisClient();
+  if (!cacheClient) cacheClient = createRedisClient(config);
+  return cacheClient;
+}
+
 export async function closeRedisClient(): Promise<void> {
-  const client = sharedClient;
+  const clients = [sharedClient, sessionClient, cacheClient];
   sharedClient = undefined;
-  if (client) await client.quit();
+  sessionClient = undefined;
+  cacheClient = undefined;
+  await Promise.all(clients.filter((c): c is Redis => !!c).map(c => c.quit()));
 }

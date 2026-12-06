@@ -24,8 +24,9 @@ describe('CommercefullStack', () => {
     template.resourceCountIs('AWS::RDS::DBInstance', 1);
     template.resourceCountIs('AWS::S3::Bucket', 1);
     template.resourceCountIs('AWS::ECS::Cluster', 1);
-    template.resourceCountIs('AWS::ECS::TaskDefinition', 1);
-    template.resourceCountIs('AWS::ECS::Service', 1);
+    template.resourceCountIs('AWS::ECS::TaskDefinition', 2);
+    // Web service + dedicated singleton worker service (INFRA-04)
+    template.resourceCountIs('AWS::ECS::Service', 2);
     template.resourceCountIs('AWS::ECR::Repository', 1);
   });
 
@@ -70,7 +71,8 @@ describe('CommercefullStack', () => {
   test('creates Secrets Manager secrets for DB, session, per-realm JWT, cookie and origin verification', () => {
     const { template } = createStack();
     // db + session + customer/organization/admin/b2b JWT + cookie + origin-verify
-    template.resourceCountIs('AWS::SecretsManager::Secret', 8);
+    // + integration-encryption-key + payment-webhook-secret + scim-bearer-token
+    template.resourceCountIs('AWS::SecretsManager::Secret', 11);
   });
 
   test('attaches a WAF web ACL to CloudFront', () => {

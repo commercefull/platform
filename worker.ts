@@ -33,6 +33,7 @@ import { closeDatabasePool, getPoolStats } from './libs/db/pool';
 import { closeRedisClient } from './libs/redisClient';
 import { cronScheduler } from './libs/jobs/cronScheduler';
 import { renderRuntimeMetrics } from './libs/runtimeMetrics';
+import { isBlockedIp } from './libs/safeFetch';
 
 registerModuleManifestsSync();
 themeRegistry.registerBuiltInThemes();
@@ -66,6 +67,8 @@ if (process.env.CRON_DISABLED !== '1') {
 }
 
 // Minimal health endpoint for container orchestrators.
+// WORKER_BIND_HOST=127.0.0.1 binds it to loopback when the worker does
+// not need to be reachable by an external probe (e.g. same-host setups).
 let server: http.Server | null = null;
 if (process.env.WORKER_NO_HTTP !== '1') {
   server = http.createServer((req, res) => {
@@ -73,6 +76,14 @@ if (process.env.WORKER_NO_HTTP !== '1') {
       res.writeHead(consuming ? 200 : 503, { 'content-type': 'application/json' });
       res.end(consuming ? '{"status":"ok","role":"worker"}' : '{"status":"starting","role":"worker"}');
     } else if (req.url === '/metrics' && process.env.METRICS_ENABLED === '1') {
+      // Same isolation as the web tier: METRICS_TOKEN or a private/loopback peer.
+      const token = process.env.METRICS_TOKEN;
+      const bearer = req.headers.authorization;
+      const peer = req.socket.remoteAddress ?? '';
+      if ((!token || bearer !== `Bearer ${token}`) && !isBlockedIp(peer)) {
+        res.writeHead(404).end();
+        return;
+      }
       res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4; charset=utf-8' });
       res.end(renderRuntimeMetrics(getPoolStats()));
     } else {
@@ -80,8 +91,11 @@ if (process.env.WORKER_NO_HTTP !== '1') {
     }
   });
   const port = Number(process.env.PORT || 3001);
-  server.listen(port, () => logger.info('Worker health endpoint listening', { port }));
+  const bindHost = process.env.WORKER_BIND_HOST || '0.0.0.0';
+  server.listen(port, bindHost, () => logger.info('Worker health endpoint listening', { port, bindHost }));
 }
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 let shutdownRequested = false;
 const shutdown = (signal: string): void => {
@@ -90,6 +104,13 @@ const shutdown = (signal: string): void => {
   consuming = false;
   cronScheduler.shutdown();
   logger.info('Worker graceful shutdown started', { signal });
+
+  // Never hang forever waiting on resources — force-exit past the deadline.
+  const killTimer = setTimeout(() => {
+    logger.error('Worker graceful shutdown timed out — forcing exit');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  killTimer.unref();
 
   const closeResources = () => {
     flushAnalyticsWrites()
@@ -105,3 +126,14 @@ const shutdown = (signal: string): void => {
 };
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+
+// Crash paths: log then run the same drain instead of dying abruptly,
+// so in-flight outbox/transport state gets a chance to flush.
+process.on('unhandledRejection', reason => {
+  logger.error('Unhandled promise rejection in worker', { error: reason instanceof Error ? reason.message : String(reason) });
+  shutdown('unhandledRejection');
+});
+process.on('uncaughtException', error => {
+  logger.error('Uncaught exception in worker', { error: error.message, stack: error.stack });
+  shutdown('uncaughtException');
+});

@@ -30,6 +30,17 @@ describe('Regional Checkout Integration', () => {
   const authHeaders = () => ({ Authorization: `Bearer ${customerToken}` });
 
   const createBasket = async (storeSlug: string, currency?: string): Promise<Record<string, unknown>> => {
+    // Register a fresh customer per basket: authenticated get-or-create
+    // returns the customer's most recent active basket for the store, and
+    // checkout-bound baskets can't be deleted (409) — a new identity is the
+    // only way to guarantee a clean 201.
+    const register = await client.post('/customer/identity/register', {
+      email: `regional-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
+      password: 'Password123!',
+      firstName: 'Regional',
+      lastName: 'Checkout',
+    });
+    customerToken = register.data.accessToken;
     const response = await client.post(`/customer/basket?store=${storeSlug}`, currency ? { currency } : {}, { headers: authHeaders() });
     expectStatus(response, 201);
     return response.data.data;

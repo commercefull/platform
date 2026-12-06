@@ -93,15 +93,15 @@ export class KlarnaAdapter implements PSPAdapter {
       purchase_country: ((config.extra?.country as string) || 'US').toUpperCase(),
       purchase_currency: request.currency.toUpperCase(),
       locale: (config.extra?.locale as string) || 'en-US',
-      order_amount: Math.round(request.amountCents * 100),
+      order_amount: Math.round(request.amountCents),
       order_lines: [
         {
           type: 'physical',
           reference: request.orderId,
           name: request.description || `Order ${request.orderId}`,
           quantity: 1,
-          total_amount: Math.round(request.amountCents * 100),
-          unit_price: Math.round(request.amountCents * 100),
+          total_amount: Math.round(request.amountCents),
+          unit_price: Math.round(request.amountCents),
         },
       ],
       merchant_urls: {
@@ -145,7 +145,7 @@ export class KlarnaAdapter implements PSPAdapter {
   async capturePayment(request: CaptureRequest, config: PSPConfig): Promise<CaptureResponse> {
     const baseUrl = this.getBaseUrl(config);
 
-    const body = request.amountCents ? { captured_amount: Math.round(request.amountCents * 100) } : {};
+    const body = request.amountCents ? { captured_amount: Math.round(request.amountCents) } : {};
 
     const res = await fetch(`${baseUrl}/ordermanagement/v1/orders/${request.externalTransactionId}/captures`, {
       method: 'POST',
@@ -209,7 +209,7 @@ export class KlarnaAdapter implements PSPAdapter {
     const baseUrl = this.getBaseUrl(config);
 
     const body = {
-      refunded_amount: Math.round(request.amountCents * 100),
+      refunded_amount: Math.round(request.amountCents),
       description: request.reason,
     };
 

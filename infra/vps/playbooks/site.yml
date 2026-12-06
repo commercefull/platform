@@ -51,6 +51,6 @@
 
           Next steps:
           1. Create database: ansible-playbook playbooks/db-setup.yml -e "db_password=your-password"
-          2. Create shared .env: ssh {{ app_user }}@server "nano {{ shared_dir }}/.env"
+          2. Create shared .env: ssh <admin-user>@server "sudo -u {{ app_user }} mkdir -p {{ shared_dir }} && sudo nano {{ shared_dir }}/.env"
           3. Deploy app: ansible-playbook playbooks/deploy.yml
       tags: [info]

@@ -37,9 +37,15 @@ function detectProvider(req: HttpRequest): string {
 // Handler
 // ============================================================================
 
+const INSECURE_WEBHOOK_SECRETS = new Set(['test-secret-key', 'change-me', 'secret', 'generate_secure_webhook_secret']);
+
 export async function handleGatewayWebhook(req: HttpRequest, res: HttpResponse): Promise<void> {
   try {
-    const rawBody: Buffer = req.body as Buffer;
+    const rawBody = req.body;
+    if (!Buffer.isBuffer(rawBody)) {
+      jsonResponse(res, 400, { error: 'Raw request body is required' });
+      return;
+    }
 
     // 1. Detect provider
     const provider = detectProvider(req);
@@ -49,18 +55,21 @@ export async function handleGatewayWebhook(req: HttpRequest, res: HttpResponse):
     const gatewayRow = await managePaymentRecordsUseCase.getDefaultGateway('default').catch(() => null);
     const secret: string = (gatewayRow as { webhookSecret?: string } | null)?.webhookSecret || process.env.PAYMENT_WEBHOOK_SECRET || '';
 
-    // 3. Verify signature
-    if (secret) {
-      const valid = gatewayWebhooks.verifySignature(provider, rawBody, req.headers as Record<string, string | undefined>, secret);
-      if (!valid) {
-        jsonResponse(res, 400, { error: 'Invalid signature' });
-        return;
-      }
-    } else {
-      logger.warn(`[webhook] No webhook secret configured for provider "${provider}" — skipping signature verification`);
+    // 3. Fail closed when no valid webhook secret is configured
+    if (!secret || (process.env.NODE_ENV === 'production' && INSECURE_WEBHOOK_SECRETS.has(secret))) {
+      logger.error(`[webhook] Webhook secret is missing or insecure for provider "${provider}" — rejecting request`);
+      jsonResponse(res, 503, { error: 'Webhook signature verification is not configured' });
+      return;
     }
 
-    // 4. Parse body
+    // 4. Verify signature
+    const valid = gatewayWebhooks.verifySignature(provider, rawBody, req.headers as Record<string, string | undefined>, secret);
+    if (!valid) {
+      jsonResponse(res, 400, { error: 'Invalid signature' });
+      return;
+    }
+
+    // 5. Parse body
     let rawPayload: Record<string, unknown>;
     try {
       rawPayload = JSON.parse(rawBody.toString('utf8'));
@@ -69,7 +78,7 @@ export async function handleGatewayWebhook(req: HttpRequest, res: HttpResponse):
       return;
     }
 
-    // 5. Apply the event — recording, normalization, transaction state,
+    // 6. Apply the event — recording, normalization, transaction state,
     //    order/checkout sync, and event emission all live in the use case.
     //    It never throws; every outcome acknowledges the webhook.
     await applyGatewayWebhookEventUseCase.execute(provider, rawPayload);

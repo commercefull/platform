@@ -181,9 +181,9 @@
   new Chart(segmentCtx, {
     type: 'doughnut',
     data: {
-      labels: <%- JSON.stringify((segmentationAnalysis.segments || []).map(s => s.name)) %>,
+      labels: <%- jsonForHtml((segmentationAnalysis.segments || []).map(s => s.name)) %>,
       datasets: [{
-        data: <%- JSON.stringify((segmentationAnalysis.segments || []).map(s => s.size)) %>,
+        data: <%- jsonForHtml((segmentationAnalysis.segments || []).map(s => s.size)) %>,
         backgroundColor: ['#28a745', '#17a2b8', '#ffc107', '#dc3545']
       }]
     },
@@ -198,10 +198,10 @@
   new Chart(clvCtx, {
     type: 'bar',
     data: {
-      labels: <%- JSON.stringify((lifetimeValue.clvBySegment || []).map(s => s.segment)) %>,
+      labels: <%- jsonForHtml((lifetimeValue.clvBySegment || []).map(s => s.segment)) %>,
       datasets: [{
         label: '<%= t("analytics:averageCLV") %>',
-        data: <%- JSON.stringify((lifetimeValue.clvBySegment || []).map(s => s.clv)) %>,
+        data: <%- jsonForHtml((lifetimeValue.clvBySegment || []).map(s => s.clv)) %>,
         backgroundColor: ['#28a745', '#17a2b8', '#ffc107', '#dc3545']
       }]
     },

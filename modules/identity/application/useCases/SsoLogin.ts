@@ -3,6 +3,7 @@ import { eventBus } from '../../../../libs/events/eventBus';
 import { SamlProviderRepository, OidcProviderRepository } from '../../domain/repositories/SsoProviderRepository';
 import { SamlAssertionParser, SamlUserInfo } from '../../domain/services/SamlAssertionParser';
 import { OidcTokenExchange, OidcUserInfo } from '../../domain/services/OidcTokenExchange';
+import { OidcStateStore } from '../../domain/services/OidcStateStore';
 import { SsoProviderNotFoundError, SsoValidationError } from '../../domain/errors/SsoErrors';
 import { NotImplementedError } from '../../domain/errors/IdentityErrors';
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
@@ -23,6 +24,7 @@ export interface SsoLoginResult {
 export class SsoLoginUseCase {
   private readonly samlParser = new SamlAssertionParser();
   private readonly oidcExchange = new OidcTokenExchange();
+  private readonly oidcStateStore = new OidcStateStore();
 
   constructor(
     private readonly samlRepo: SamlProviderRepository,
@@ -72,13 +74,16 @@ export class SsoLoginUseCase {
 
   /**
    * Initiate OIDC SSO — returns the authorization URL.
+   * The CSRF `state`, `nonce`, and PKCE `codeVerifier` are stored
+   * server-side and verified on callback — never trust client echoes.
    */
-  async initiateOidc(providerId: string): Promise<{ authUrl: string; state: string; codeVerifier?: string }> {
+  async initiateOidc(providerId: string): Promise<{ authUrl: string; state: string }> {
     const provider = await this.oidcRepo.findById(providerId);
     if (!provider) throw new SsoProviderNotFoundError(providerId);
     if (!provider.isActive) throw new SsoValidationError('OIDC provider is not active');
 
     const state = this.oidcExchange.generateState();
+    const nonce = this.oidcExchange.generateState();
     let codeVerifier: string | undefined;
     let codeChallenge: string | undefined;
 
@@ -88,20 +93,52 @@ export class SsoLoginUseCase {
       codeChallenge = pkce.challenge;
     }
 
-    const authUrl = this.oidcExchange.buildAuthorizationUrl(provider, state, codeChallenge);
-    return { authUrl, state, codeVerifier };
+    await this.oidcStateStore.save(state, {
+      providerId,
+      nonce,
+      codeVerifier,
+      createdAt: Date.now(),
+    });
+
+    const authUrl = this.oidcExchange.buildAuthorizationUrl(provider, state, codeChallenge, nonce);
+    return { authUrl, state };
   }
 
   /**
-   * Handle OIDC callback — exchange code for tokens, fetch userinfo, issue JWT.
+   * Handle OIDC callback — verify server-side state, exchange code for
+   * tokens, verify id_token via JWKS, fetch userinfo, issue JWT.
    */
-  async handleOidcCallback(providerId: string, code: string, codeVerifier?: string, ip?: string): Promise<SsoLoginResult> {
+  async handleOidcCallback(providerId: string, code: string, state: string, ip?: string): Promise<SsoLoginResult> {
     const provider = await this.oidcRepo.findById(providerId);
     if (!provider) throw new SsoProviderNotFoundError(providerId);
     if (!provider.isActive) throw new SsoValidationError('OIDC provider is not active');
 
-    const tokens = await this.oidcExchange.exchangeCodeForTokens(provider, code, codeVerifier);
+    if (!state) {
+      throw new SsoValidationError('OIDC state parameter is required');
+    }
+
+    // Single-use server-side state — binds this callback to the login we initiated
+    const entry = await this.oidcStateStore.consume(state);
+    if (!entry || entry.providerId !== providerId) {
+      throw new SsoValidationError('Invalid or expired OIDC state');
+    }
+
+    if (provider.usePkce && !entry.codeVerifier) {
+      throw new SsoValidationError('PKCE verifier missing for OIDC login');
+    }
+
+    const tokens = await this.oidcExchange.exchangeCodeForTokens(provider, code, entry.codeVerifier);
+
+    // Verify id_token signature/issuer/audience/nonce via JWKS when present
+    if (tokens.idToken) {
+      await this.oidcExchange.verifyIdToken(provider, tokens.idToken, entry.nonce);
+    }
+
     const userInfo = await this.oidcExchange.fetchUserInfo(provider, tokens.accessToken);
+
+    if (userInfo.emailVerified === false) {
+      throw new SsoValidationError('OIDC account email is not verified');
+    }
 
     return this.findOrCreateAndIssueToken(userInfo, 'oidc', providerId, ip);
   }

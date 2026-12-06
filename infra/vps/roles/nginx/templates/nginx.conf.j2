@@ -139,8 +139,10 @@ http {
         # Client body size (for file uploads)
         client_max_body_size {{ nginx_client_max_body_size }};
 
-        # SECURITY: credential endpoints — strict rate limit
-        location ~ ^/(signin|signup|admin/login|customer/identity/(login|register|token|refresh|forgot-password|reset-password)|business/auth/(login|register|token|refresh|validate|forgot-password|reset-password))$ {
+        # SECURITY: credential endpoints — strict rate limit.
+        # Case-insensitive (~*) with optional trailing slash — `/SIGNIN` and
+        # `/signin/` must not bypass the limit.
+        location ~* ^/(signin|signup|admin/login|customer/identity/(login|register|token|refresh|forgot-password|reset-password)|business/auth/(login|register|token|refresh|validate|forgot-password|reset-password))/?$ {
             limit_req zone=auth_limit burst={{ nginx_auth_rate_limit_burst }} nodelay;
             limit_conn conn_limit 10;
 

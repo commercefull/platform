@@ -49,6 +49,17 @@ describe('cookieParser', () => {
     expect(req.cookies.sid).toBeUndefined();
   });
 
+  it('verifies Express-encoded s%3A signed cookies using standard stripped base64', () => {
+    const secret = 'test-secret';
+    // Choose a value whose HMAC-SHA256 base64 contains '+' or '/' (or standard base64 format)
+    const rawValue = 'session-value-with-base64-sig';
+    const expressSig = createHmac('sha256', secret).update(rawValue).digest('base64').replace(/=+$/, '');
+    const encoded = encodeURIComponent(`s:${rawValue}.${expressSig}`);
+    const req = run(`sid=${encoded}`, secret);
+    expect(req.signedCookies.sid).toBe(rawValue);
+    expect(req.cookies.sid).toBeUndefined();
+  });
+
   it('keeps unsigned s:-prefixed cookies out of signedCookies without a secret', () => {
     const req = run('sid=s:abc.fake');
     expect(req.cookies.sid).toBe('s:abc.fake');
