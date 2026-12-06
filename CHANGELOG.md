@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.1](https://github.com/commercefull/platform/compare/v1.8.0...v1.8.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **api:** resolve integration regressions from security hardening ([879aaa1](https://github.com/commercefull/platform/commit/879aaa1ca4092484e95440ae3ea6f26c721f8101))
+* **security:** remediate security-review-2026-12 findings and Sept re… ([0c40028](https://github.com/commercefull/platform/commit/0c40028df5ac0f4da61efdd7eb249c0cae91ecd5))
+* **security:** remediate security-review-2026-12 findings and Sept residuals ([95afd16](https://github.com/commercefull/platform/commit/95afd162bbdbee9532a9ed847b9b3374e115f2eb))
+* **tests:** regenerate openapi docs and send same-origin headers in int test client ([2ce8e45](https://github.com/commercefull/platform/commit/2ce8e45458ff64395c72cf2cf1cfa170484a27e9))
+
 ## [1.8.0](https://github.com/commercefull/platform/compare/v1.7.4...v1.8.0) (2026-12-04)
 
 
