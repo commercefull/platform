@@ -30,7 +30,7 @@
     "test": "jest --selectProjects unit --detectOpenHandles",
     "test:unit": "jest --selectProjects unit --detectOpenHandles",
     "test:storefront": "jest --selectProjects storefront --detectOpenHandles",
-    "test:int": "jest --selectProjects integration --runInBand --detectOpenHandles",
+    "test:int": "jest --selectProjects integration --maxWorkers=2 --workerIdleMemoryLimit=512MB --detectOpenHandles",
     "test:all": "yarn test:unit && yarn test:storefront && yarn test:int",
     "lint": "node_modules/tsgo/bin/tsc --noEmit && eslint . --ext .ts,.js && dependency-cruiser . && tsx scripts/check-sql-schema.ts && tsx scripts/check-select-star.ts",
     "lint:errors": "eslint . --ext .ts,.js --quiet",

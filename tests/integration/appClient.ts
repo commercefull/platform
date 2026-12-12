@@ -14,6 +14,7 @@
 import supertest from 'supertest';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { createApp } from '../../boot/createApp';
+import { stopGraphQLServer } from '../../boot/graphql';
 import { unregisterAllEventHandlers } from '../../boot/registerEventHandlers';
 import { cronScheduler } from '../../libs/jobs/cronScheduler';
 import { stopEventTransport } from '../../libs/events/transportRegistry';
@@ -77,6 +78,7 @@ export const shutdownTestApp = async (): Promise<void> => {
   const flush = () => flushAnalyticsWrites({ stop: true }).catch(() => {});
   await (testDb ? runWithTestDb(testDb, flush) : flush());
   await Promise.allSettled([
+    stopGraphQLServer(),
     unregisterAllEventHandlers(),
     stopEventTransport(),
     closeRedisClient(),

@@ -268,6 +268,15 @@ function serveGraphiQL(req: Parameters<RequestHandler>[0], res: Parameters<Reque
   return true;
 }
 
+let apolloServer: ApolloServer<GraphQLContext> | undefined;
+
+/** Gracefully drain in-flight GraphQL requests and release the schema/caches. */
+export async function stopGraphQLServer(): Promise<void> {
+  const server = apolloServer;
+  apolloServer = undefined;
+  await server?.stop();
+}
+
 export function configureGraphQL(app: HttpApplication): void {
   const enabledModules = GRAPHQL_MODULES.filter(m => moduleRegistry.shouldIncludeGraphQL(m.module));
 
@@ -276,15 +285,20 @@ export function configureGraphQL(app: HttpApplication): void {
     resolvers: mergeResolvers(enabledModules.map(m => m.res) as unknown as NonNullable<Parameters<typeof mergeResolvers>[0]>),
   });
 
-  const apolloServer = new ApolloServer<GraphQLContext>({
+  apolloServer = new ApolloServer<GraphQLContext>({
     schema,
     introspection: process.env.NODE_ENV !== 'production',
+    // Lifecycle is managed explicitly (app.ts shutdown / test teardown) —
+    // Apollo's own SIGINT/SIGTERM handlers would leak one pair of process
+    // listeners per createApp() call and retain each jest sandbox context.
+    stopOnTerminationSignals: false,
     validationRules: getGraphQLValidationRules(
       parseInt(process.env.GRAPHQL_MAX_DEPTH ?? '10', 10),
       parseInt(process.env.GRAPHQL_MAX_COMPLEXITY ?? '1000', 10),
     ),
     formatError: formatGraphQLError,
   });
+  const server = apolloServer;
 
   // Initialize persisted queries (if enabled via env)
   initPersistedQueries();
@@ -304,10 +318,10 @@ export function configureGraphQL(app: HttpApplication): void {
     }
   });
 
-  apolloServer
+  server
     .start()
     .then(() => {
-      graphqlHandler = expressMiddleware<GraphQLContext>(apolloServer, {
+      graphqlHandler = expressMiddleware<GraphQLContext>(server, {
         context: async args => buildContext(args),
       });
       logger.info('GraphQL endpoint mounted at /graphql');

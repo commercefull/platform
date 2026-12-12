@@ -13,7 +13,12 @@ const dbDurationSums = new Map<string, number>();
 const dbDurationCounts = new Map<string, number>();
 const cacheOperations = new Map<string, number>();
 const scheduledJobs = new Map<string, { success: number; failure: number; durationMs: number }>();
-const eventLoopDelay = monitorEventLoopDelay({ resolution: 20 });
+// Under Jest every test file loads this module inside a fresh vm sandbox; an
+// enabled native histogram would retain that sandbox context for the life of
+// the worker, so tests get a no-op shim (metrics tests still see the series).
+const eventLoopDelay = process.env.JEST_WORKER_ID
+  ? { enable: () => {}, reset: () => {}, percentile: (_percentile: number) => NaN }
+  : monitorEventLoopDelay({ resolution: 20 });
 eventLoopDelay.enable();
 
 const surfaceForPath = (path: string): string => {

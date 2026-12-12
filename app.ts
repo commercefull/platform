@@ -11,6 +11,7 @@ import { stopEventTransport } from './libs/events/transportRegistry';
 import { closeRedisClient } from './libs/redisClient';
 import { flushAnalyticsWrites } from './modules/analytics/infrastructure';
 import { cronScheduler } from './libs/jobs/cronScheduler';
+import { stopGraphQLServer } from './boot/graphql';
 
 const { app, healthService } = createApp();
 
@@ -48,7 +49,9 @@ const shutdown = (signal: string): void => {
   server.close(() => {
     void flushAnalyticsWrites({ stop: true })
       .catch(() => {})
-      .then(() => Promise.allSettled([stopEventTransport(), closeRedisClient(), closeDatabasePool(), stopTracing()]))
+      .then(() =>
+        Promise.allSettled([stopGraphQLServer(), stopEventTransport(), closeRedisClient(), closeDatabasePool(), stopTracing()]),
+      )
       .then(results => {
         clearTimeout(forceShutdown);
         const failed = results.some(result => result.status === 'rejected');
