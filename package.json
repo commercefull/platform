@@ -108,7 +108,7 @@
     "express-session": "1.19.0",
     "graphql": "17.1.0",
     "helmet": "9.0.0",
-    "i18next": "26.6.0",
+    "i18next": "27.2.12",
     "i18next-fs-backend": "2.7.4",
     "i18next-http-middleware": "3.11.2",
     "ioredis": "6.1.1",
