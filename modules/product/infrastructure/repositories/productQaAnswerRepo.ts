@@ -3,11 +3,12 @@ import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 
 import type { ProductQaAnswerStatus, ProductQaAnswer } from '../../domain/repositories/ProductCatalogPorts';
 import type { ProductQaAnswer as DbProductQaAnswer } from '../../../../libs/db/types';
+import { PRODUCT_QA_ANSWER_COLUMNS } from 'libs/db/columns';
 type ProductQaAnswerCreateParams = Omit<ProductQaAnswer, 'productQaAnswerId' | 'createdAt' | 'updatedAt'>;
 
 class ProductQaAnswerRepo {
   async findByQuestion(productQaId: string, status?: ProductQaAnswerStatus): Promise<ProductQaAnswer[]> {
-    let sql = `SELECT * FROM "productQaAnswer" WHERE "questionId" = $1`;
+    let sql = `SELECT ${PRODUCT_QA_ANSWER_COLUMNS} FROM "productQaAnswer" WHERE "questionId" = $1`;
     const params: unknown[] = [productQaId];
 
     if (status) {

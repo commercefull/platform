@@ -8,6 +8,7 @@ import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { manageSupportTicketsUseCase, manageFaqUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Support Dashboard
@@ -42,15 +43,15 @@ export const listSupportTickets = async (req: HttpRequest, res: HttpResponse): P
     status: status as string | undefined,
     priority: priority as string | undefined,
     search: search as string | undefined,
-    limit: parseInt(limit as string) || 50,
-    offset: parseInt(offset as string) || 0,
+    limit: parsePagination({ limit }, 50).limit,
+    offset: parsePagination({ offset }).offset,
   });
 
   adminRespond(req, res, 'support/tickets', {
     pageName: 'Support Tickets',
     tickets,
     filters: { status, priority, search },
-    pagination: { limit: parseInt(limit as string) || 50, offset: parseInt(offset as string) || 0 },
+    pagination: { limit: parsePagination({ limit }, 50).limit, offset: parsePagination({ offset }).offset },
   });
 };
 

@@ -25,8 +25,20 @@ docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ## Health Check
 
 ```
-GET /health → { "status": "ok", "timestamp": "2026-02-16T..." }
+GET /live   → liveness only (no dependency probes)
+GET /ready  → startup + database + Redis probes
+GET /health → same report as /ready
 ```
+
+Readiness probes are cached for ~3s with single-flight coalescing
+(`libs/health.ts`, `checkCacheMs`), so health-check traffic and floods cannot
+amplify into `SELECT 1`/`PING` load on PostgreSQL/Redis. These paths are also
+exempt from the global rate limiter and `ORIGIN_VERIFY_SECRET` — keep them
+cheap; never add uncached work to them.
+
+`GET /metrics` (when `METRICS_ENABLED=1`) requires either the `METRICS_TOKEN`
+bearer — compared in constant time via `safeEqual` — or a private/loopback
+TCP peer; it returns 404 otherwise.
 
 ## Environment Variables
 

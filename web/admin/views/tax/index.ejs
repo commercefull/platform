@@ -293,7 +293,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function editTaxRate(id) { window.location.href = `/admin/tax/rates/${id}/edit`; }
   function editTaxZone(id) { window.location.href = `/admin/tax/zones/${id}/edit`; }
   function editTaxClass(id) { window.location.href = `/admin/tax/classes/${id}/edit`; }

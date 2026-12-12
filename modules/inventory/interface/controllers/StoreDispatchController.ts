@@ -1,5 +1,6 @@
 import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 
 import { DispatchStatus } from '../../domain/entities/StoreDispatch';
 import {
@@ -11,6 +12,7 @@ import {
   receiveStoreDispatchUseCase,
   cancelStoreDispatchUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 interface CreateDispatchBody {
   fromStoreId: string;
@@ -72,15 +74,22 @@ export const createStoreDispatch = async (
 };
 
 export const listStoreDispatches = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const organizationId = resolveOrganizationId(req.user);
+  if (!organizationId) {
+    respondError(res, 'Forbidden: organization scope required', 403);
+    return;
+  }
   const useCase = listStoreDispatchesUseCase;
   const result = await useCase.execute({
+    organizationId,
     fromStoreId: req.query.fromStoreId as string | undefined,
     toStoreId: req.query.toStoreId as string | undefined,
     status: req.query.status as DispatchStatus | undefined,
     dateFrom: req.query.dateFrom ? new Date(req.query.dateFrom as string) : undefined,
     dateTo: req.query.dateTo ? new Date(req.query.dateTo as string) : undefined,
-    limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined,
-    offset: req.query.offset ? parseInt(req.query.offset as string, 10) : undefined,
+    limit: req.query.limit ? parsePagination(req.query).limit : undefined,
+    offset: req.query.offset ? parsePagination(req.query).offset : undefined,
+    cursor: req.query.cursor as string | undefined,
   });
 
   respond(res, result);
@@ -88,7 +97,7 @@ export const listStoreDispatches = async (req: HttpRequest, res: HttpResponse): 
 
 export const getStoreDispatch = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const useCase = getStoreDispatchUseCase;
-  const result = await useCase.execute(req.params.dispatchId);
+  const result = await useCase.execute(req.params.dispatchId!, resolveOrganizationId(req.user));
 
   if (!result) {
     respondError(res, 'Dispatch not found', 404);
@@ -104,7 +113,7 @@ export const approveStoreDispatch = async (
 ): Promise<void> => {
   const useCase = approveStoreDispatchUseCase;
   const actor = req.body.approvedBy || 'test-admin';
-  const result = await useCase.execute(req.params.dispatchId, actor);
+  const result = await useCase.execute(req.params.dispatchId!, actor);
   respond(res, result);
 };
 
@@ -114,7 +123,7 @@ export const dispatchFromStore = async (
 ): Promise<void> => {
   const useCase = dispatchFromStoreUseCase;
   const actor = req.body.dispatchedBy || 'test-admin';
-  const result = await useCase.execute(req.params.dispatchId, actor, req.body.items);
+  const result = await useCase.execute(req.params.dispatchId!, actor, req.body.items);
   respond(res, result);
 };
 
@@ -124,7 +133,7 @@ export const receiveStoreDispatch = async (
 ): Promise<void> => {
   const useCase = receiveStoreDispatchUseCase;
   const result = await useCase.execute({
-    dispatchId: req.params.dispatchId,
+    dispatchId: req.params.dispatchId!,
     receivedBy: req.body.receivedBy || 'test-admin',
     items: req.body.items || [],
     notes: req.body.notes,
@@ -137,6 +146,6 @@ export const cancelStoreDispatch = async (
   res: HttpResponse,
 ): Promise<void> => {
   const useCase = cancelStoreDispatchUseCase;
-  const result = await useCase.execute(req.params.dispatchId, req.body.reason);
+  const result = await useCase.execute(req.params.dispatchId!, req.body.reason, resolveOrganizationId(req.user));
   respond(res, result);
 };

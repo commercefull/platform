@@ -5,6 +5,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import type { CustomerGroupMembership as DbCustomerGroupMembership } from '../../../../libs/db/types';
 import { CustomerValidationError, FailedToCreateCustomerError } from '../../domain/errors/CustomerErrors';
 
+import { CUSTOMER_GROUP_MEMBERSHIP_COLUMNS } from 'libs/db/columns';
 // Re-export DB type
 type CustomerGroupMembership = DbCustomerGroupMembership;
 
@@ -18,20 +19,20 @@ type CustomerGroupMembershipUpdateParams = Partial<Pick<CustomerGroupMembership,
 class CustomerGroupMembershipRepo {
   async findById(id: string): Promise<CustomerGroupMembership | null> {
     return await queryOne<DbCustomerGroupMembership>(
-      `SELECT * FROM "customerGroupMembership" WHERE "customerGroupMembershipId" = $1 AND "deletedAt" IS NULL`,
+      `SELECT ${CUSTOMER_GROUP_MEMBERSHIP_COLUMNS} FROM "customerGroupMembership" WHERE "customerGroupMembershipId" = $1 AND "deletedAt" IS NULL`,
       [id],
     );
   }
 
   async findByCustomerId(customerId: string, activeOnly = false): Promise<CustomerGroupMembership[]> {
-    let sql = `SELECT * FROM "customerGroupMembership" WHERE "customerId" = $1 AND "deletedAt" IS NULL`;
+    let sql = `SELECT ${CUSTOMER_GROUP_MEMBERSHIP_COLUMNS} FROM "customerGroupMembership" WHERE "customerId" = $1 AND "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "createdAt" DESC`;
     return (await query<DbCustomerGroupMembership[]>(sql, [customerId])) || [];
   }
 
   async findByGroupId(customerGroupId: string, activeOnly = false): Promise<CustomerGroupMembership[]> {
-    let sql = `SELECT * FROM "customerGroupMembership" WHERE "customerGroupId" = $1 AND "deletedAt" IS NULL`;
+    let sql = `SELECT ${CUSTOMER_GROUP_MEMBERSHIP_COLUMNS} FROM "customerGroupMembership" WHERE "customerGroupId" = $1 AND "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "createdAt" DESC`;
     return (await query<DbCustomerGroupMembership[]>(sql, [customerGroupId])) || [];
@@ -39,7 +40,7 @@ class CustomerGroupMembershipRepo {
 
   async findByCustomerAndGroup(customerId: string, customerGroupId: string): Promise<CustomerGroupMembership | null> {
     return await queryOne<DbCustomerGroupMembership>(
-      `SELECT * FROM "customerGroupMembership" WHERE "customerId" = $1 AND "customerGroupId" = $2 AND "deletedAt" IS NULL`,
+      `SELECT ${CUSTOMER_GROUP_MEMBERSHIP_COLUMNS} FROM "customerGroupMembership" WHERE "customerId" = $1 AND "customerGroupId" = $2 AND "deletedAt" IS NULL`,
       [customerId, customerGroupId],
     );
   }

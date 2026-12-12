@@ -3,6 +3,7 @@ import type { HttpRequest, HttpResponse } from 'libs/http';
 import { manageContentUseCase, getNavigationWithItemsUseCase } from '../../application/useCases/wired';
 import { GetNavigationWithItemsQuery } from '../../application/useCases/navigation/GetNavigationWithItems';
 import { matchesContentScope } from '../../domain/valueObjects/contentScope';
+import { parsePagination } from 'libs/validation';
 
 const contentUC = manageContentUseCase;
 
@@ -20,8 +21,8 @@ function publicationContext(res: HttpResponse) {
  * with limited information
  */
 export const getPublishedPages = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   // Only return published pages visible in this context
   const pages = await contentUC.findPublishedPagesForContext(publicationContext(res), limit, offset);

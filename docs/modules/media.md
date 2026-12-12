@@ -139,7 +139,7 @@ The admin media upload page includes an authenticated picker at `/admin/content/
 | POST   | `/admin/content/media/upload-file`                   | `uploadMediaFileMiddleware`                       | —                            |
 | GET    | `/business/media/dam/assets`                         | `asyncHandler(mediaController.listDamAssets)`     | DAM Platform integration     |
 | GET    | `/business/media/dam/assets/:assetId/thumbnail`      | `asyncHandler(mediaController.damAssetThumbnail)` | —                            |
-| POST   | `/business/media/dam/import`                         | `asyncHandler(mediaController.importDamAsset)`    | —                            |
+| POST   | `/business/media/dam/import`                         | `requirePermission('media', 'import')`            | —                            |
 | POST   | `/business/media/dam/link`                           | `asyncHandler(mediaController.linkDamAsset)`      | —                            |
 | POST   | `/business/media/download`                           | `asyncHandler(mediaController.downloadImage)`     | Download remote image by URL |
 | POST   | `/business/media/upload`                             | `uploadSingle`                                    | Upload single image          |

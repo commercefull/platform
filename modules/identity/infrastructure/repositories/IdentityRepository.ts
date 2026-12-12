@@ -34,6 +34,7 @@ export interface CreateAdminInput {
 export type { AdminUserRecord, CreateAdminUserParams, RoleRecord } from '../../domain/repositories/AdminIdentityPorts';
 import type { AdminUserRecord, CreateAdminUserParams, RoleRecord } from '../../domain/repositories/AdminIdentityPorts';
 
+import { ROLE_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Identity Repository Class
 // ============================================================================
@@ -314,7 +315,7 @@ export class IdentityRepository implements IStoreUserRepository {
   }
 
   async findRoleById(roleId: string): Promise<RoleRecord | null> {
-    return queryOne<DbRole>(`SELECT * FROM "role" WHERE "roleId" = $1`, [roleId]);
+    return queryOne<DbRole>(`SELECT ${ROLE_COLUMNS} FROM "role" WHERE "roleId" = $1`, [roleId]);
   }
 
   async createRole(params: { name: string; description?: string; permissions: string[] }): Promise<string> {

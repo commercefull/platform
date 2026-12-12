@@ -1,6 +1,7 @@
 import { query, queryOne } from '../../../../libs/db';
 import type { InventoryLocation as DbInventoryLocation } from '../../../../libs/db/types';
 
+import { INVENTORY_LOCATION_COLUMNS } from 'libs/db/columns';
 export type InventoryLocation = DbInventoryLocation;
 
 /** Product availability queries across stock locations. */
@@ -10,7 +11,7 @@ export class InventoryAvailabilityRepo {
     variantId?: string,
     requiredQuantity: number = 1,
   ): Promise<{ available: boolean; totalAvailable: number; locations: InventoryLocation[] }> {
-    let sql = `SELECT * FROM "inventoryLocation" WHERE "productId" = $1 AND "status" = 'available'`;
+    let sql = `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE "productId" = $1 AND "status" = 'available'`;
     const params: unknown[] = [productId];
 
     if (variantId) {

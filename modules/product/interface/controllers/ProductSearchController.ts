@@ -8,6 +8,7 @@ import {
 } from '../../application/useCases/wired';
 import type { SearchProductsQuery } from '../../application/useCases/attribute/SearchProducts';
 import type { AttributeFilter } from '../../application/ports/ProductSearchPort';
+import { parsePagination } from 'libs/validation';
 
 type QueryBag = Record<string, unknown>;
 
@@ -89,7 +90,7 @@ class ProductSearchController {
 
     const result = await getSearchSuggestionsUseCase.execute({
       query: (q || query) as string,
-      limit: limit ? parseInt(limit as string, 10) : 10,
+      limit: parsePagination({ limit }, 10).limit,
     });
 
     if (!result.success) {
@@ -110,7 +111,7 @@ class ProductSearchController {
 
     const result = await findSimilarProductsUseCase.execute({
       productId,
-      limit: limit ? parseInt(limit as string, 10) : 10,
+      limit: parsePagination({ limit }, 10).limit,
     });
 
     if (!result.success) {

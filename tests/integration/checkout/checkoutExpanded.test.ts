@@ -3,20 +3,12 @@
  * Tests: full checkout flow, address selection, fulfillment method, payment integration
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { loginTestUser, expectStatus } from '../testUtils';
 import { TEST_PRODUCT_1_ID, TEST_SHIPPING_ADDRESS, TEST_BILLING_ADDRESS } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Checkout Expanded Tests', () => {
   let client: AxiosInstance;
@@ -31,7 +23,7 @@ describe('Checkout Expanded Tests', () => {
   const authHeaders = () => ({ Authorization: `Bearer ${customerToken}` });
 
   const createBasketWithItem = async (): Promise<string | null> => {
-    if (!customerToken) return null;
+    if (!customerToken) throw new Error('customer registration did not return accessToken');
     const basketResp = await client.post(
       '/customer/basket',
       { sessionId: `checkout-exp-${Date.now()}-${Math.random()}` },

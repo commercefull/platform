@@ -3,6 +3,10 @@ import { Table } from '../../../../libs/db/types';
 import { PricingRule, PricingRuleCreateProps, PricingRuleScope, PricingRuleStatus, PricingRuleUpdateProps } from '../../domain/pricingRule';
 import { FailedToCreatePricingError, PricingRuleNotFoundError } from '../../domain/errors/PricingErrors';
 import type { PricingRule as DbPricingRule } from '../../../../libs/db/types';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const PRICING_RULE_SORTABLE_COLUMNS = ['name', 'ruleType', 'scope', 'priority', 'startDate', 'endDate', 'createdAt', 'updatedAt'] as const;
 
 function resolveRuleStatus(row: DbPricingRule, now: Date): PricingRuleStatus {
   if (!row.isActive) return PricingRuleStatus.INACTIVE;
@@ -251,7 +255,7 @@ class PricingRuleRepo {
     const sql = `
       SELECT * FROM "${this.tableName}"
       ${whereClause}
-      ORDER BY "${orderBy}" ${direction}
+      ORDER BY ${buildOrderClause(orderBy, direction, PRICING_RULE_SORTABLE_COLUMNS, 'priority')}
       LIMIT $${params.length - 1} OFFSET $${params.length}
     `;
 

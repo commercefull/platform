@@ -23,6 +23,7 @@ import { WarehouseCodeAlreadyExistsError, FailedToCreateWarehouseError } from '.
 
 import type { WarehouseRecord, WarehouseCreateParams, WarehouseUpdateParams } from '../../domain/repositories/WarehouseRepository';
 import type { DistributionWarehouse as DbDistributionWarehouse } from '../../../../libs/db/types';
+import { DISTRIBUTION_WAREHOUSE_COLUMNS } from 'libs/db/columns';
 export type { WarehouseCreateParams, WarehouseUpdateParams } from '../../domain/repositories/WarehouseRepository';
 export type Warehouse = WarehouseRecord;
 
@@ -108,9 +109,10 @@ class WarehouseRepo {
    * Find warehouse by ID
    */
   async findById(warehouseId: string): Promise<Warehouse | null> {
-    const row = await queryOne<DbDistributionWarehouse>(`SELECT * FROM "distributionWarehouse" WHERE "distributionWarehouseId" = $1`, [
-      warehouseId,
-    ]);
+    const row = await queryOne<DbDistributionWarehouse>(
+      `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE "distributionWarehouseId" = $1`,
+      [warehouseId],
+    );
     return row ? rowToWarehouse(row) : null;
   }
 
@@ -118,7 +120,10 @@ class WarehouseRepo {
    * Find warehouse by code
    */
   async findByCode(code: string): Promise<Warehouse | null> {
-    const row = await queryOne<DbDistributionWarehouse>(`SELECT * FROM "distributionWarehouse" WHERE "code" = $1`, [code]);
+    const row = await queryOne<DbDistributionWarehouse>(
+      `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE "code" = $1`,
+      [code],
+    );
     return row ? rowToWarehouse(row) : null;
   }
 
@@ -126,7 +131,7 @@ class WarehouseRepo {
    * Find all warehouses
    */
   async findAll(activeOnly: boolean = false): Promise<Warehouse[]> {
-    let sql = `SELECT * FROM "distributionWarehouse"`;
+    let sql = `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse"`;
 
     if (activeOnly) {
       sql += ` WHERE "isActive" = true`;
@@ -143,7 +148,7 @@ class WarehouseRepo {
    */
   async findDefault(): Promise<Warehouse | null> {
     const row = await queryOne<DbDistributionWarehouse>(
-      `SELECT * FROM "distributionWarehouse" WHERE "isDefault" = true AND "isActive" = true LIMIT 1`,
+      `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE "isDefault" = true AND "isActive" = true LIMIT 1`,
     );
     return row ? rowToWarehouse(row) : null;
   }
@@ -152,7 +157,7 @@ class WarehouseRepo {
    * Find fulfillment centers
    */
   async findFulfillmentCenters(activeOnly: boolean = true): Promise<Warehouse[]> {
-    let sql = `SELECT * FROM "distributionWarehouse" WHERE "isFulfillmentCenter" = true`;
+    let sql = `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE "isFulfillmentCenter" = true`;
 
     if (activeOnly) {
       sql += ` AND "isActive" = true`;
@@ -168,7 +173,7 @@ class WarehouseRepo {
    * Find return centers
    */
   async findReturnCenters(activeOnly: boolean = true): Promise<Warehouse[]> {
-    let sql = `SELECT * FROM "distributionWarehouse" WHERE "isReturnCenter" = true`;
+    let sql = `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE "isReturnCenter" = true`;
 
     if (activeOnly) {
       sql += ` AND "isActive" = true`;
@@ -185,7 +190,7 @@ class WarehouseRepo {
    */
   async findByMerchantId(organizationId: string): Promise<Warehouse[]> {
     const results = await query<DbDistributionWarehouse[]>(
-      `SELECT * FROM "distributionWarehouse" WHERE "organizationId" = $1 ORDER BY "name" ASC`,
+      `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE "organizationId" = $1 ORDER BY "name" ASC`,
       [organizationId],
     );
     return (results || []).map(rowToWarehouse);
@@ -195,7 +200,7 @@ class WarehouseRepo {
    * Find warehouses by country
    */
   async findByCountry(country: string, activeOnly: boolean = true): Promise<Warehouse[]> {
-    let sql = `SELECT * FROM "distributionWarehouse" WHERE "country" = $1`;
+    let sql = `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE "country" = $1`;
     const params: unknown[] = [country];
 
     if (activeOnly) {
@@ -413,8 +418,7 @@ class WarehouseRepo {
    * Search warehouses
    */
   async search(searchTerm: string, activeOnly: boolean = true): Promise<Warehouse[]> {
-    let sql = `SELECT * FROM "distributionWarehouse" 
-               WHERE ("name" ILIKE $1 OR "code" ILIKE $1 OR "city" ILIKE $1)`;
+    let sql = `SELECT ${DISTRIBUTION_WAREHOUSE_COLUMNS} FROM "distributionWarehouse" WHERE ("name" ILIKE $1 OR "code" ILIKE $1 OR "city" ILIKE $1)`;
     const params: unknown[] = [`%${searchTerm}%`];
 
     if (activeOnly) {

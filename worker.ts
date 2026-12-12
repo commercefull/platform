@@ -17,6 +17,8 @@
  * disable it entirely.
  */
 
+import './boot/tracing'; // must be first — OTel hooks Express/pg before they load
+import { stopTracing } from './boot/tracing';
 import http from 'http';
 import { logger } from './libs/logger';
 import { registerAllEventHandlers } from './boot/registerEventHandlers';
@@ -34,6 +36,7 @@ import { closeRedisClient } from './libs/redisClient';
 import { cronScheduler } from './libs/jobs/cronScheduler';
 import { renderRuntimeMetrics } from './libs/runtimeMetrics';
 import { isBlockedIp } from './libs/safeFetch';
+import { safeEqual } from './libs/httpSecurity';
 
 registerModuleManifestsSync();
 themeRegistry.registerBuiltInThemes();
@@ -80,7 +83,9 @@ if (process.env.WORKER_NO_HTTP !== '1') {
       const token = process.env.METRICS_TOKEN;
       const bearer = req.headers.authorization;
       const peer = req.socket.remoteAddress ?? '';
-      if ((!token || bearer !== `Bearer ${token}`) && !isBlockedIp(peer)) {
+      const authorized =
+        typeof token === 'string' && token.length > 0 && typeof bearer === 'string' && safeEqual(bearer, `Bearer ${token}`);
+      if (!authorized && !isBlockedIp(peer)) {
         res.writeHead(404).end();
         return;
       }
@@ -113,9 +118,9 @@ const shutdown = (signal: string): void => {
   killTimer.unref();
 
   const closeResources = () => {
-    flushAnalyticsWrites()
+    void flushAnalyticsWrites({ stop: true })
       .catch(() => {})
-      .then(() => Promise.allSettled([stopEventTransport(), closeRedisClient(), closeDatabasePool()]))
+      .then(() => Promise.allSettled([stopEventTransport(), closeRedisClient(), closeDatabasePool(), stopTracing()]))
       .then(results => {
         const failed = results.some(result => result.status === 'rejected');
         process.exit(failed ? 1 : 0);

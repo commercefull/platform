@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { testPromotion, SEEDED_CART_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Generic Promotion API Tests', () => {
   let client: AxiosInstance;
@@ -16,10 +17,6 @@ describe('Generic Promotion API Tests', () => {
   });
 
   it('should create a new promotion', async () => {
-    if (!adminToken) {
-      return;
-    }
-
     const response = await client.post('/business/promotions', testPromotion, {
       headers: { Authorization: `Bearer ${adminToken}` },
     });

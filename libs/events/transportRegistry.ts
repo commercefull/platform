@@ -38,6 +38,11 @@ export function setEventTransport(t: EventTransport): void {
   transport = t;
 }
 
+/** Provider name of the active transport ('postgres', 'memory', …) — undefined before init. */
+export function getEventTransportProvider(): string | undefined {
+  return transport?.provider;
+}
+
 /** Start the active subscriber (no-op for providers without one, e.g. memory). */
 export async function startEventSubscriber(): Promise<void> {
   if (transport?.subscriber && dispatchFn) {

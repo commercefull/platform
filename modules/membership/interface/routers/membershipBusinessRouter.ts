@@ -20,10 +20,12 @@ import {
   getUserMembershipBenefits,
 } from '../controllers/membershipBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/membership', isOrganizationLoggedIn);
+router.use('/membership', requireResourceAccess('membership'), requireStoreAccess());
 
 // Admin routes for membership tier management
 router.get('/membership/tiers', asyncHandler(getMembershipTiers));
@@ -44,7 +46,7 @@ router.get('/membership/user-memberships', asyncHandler(getUserMemberships));
 router.get('/membership/user-memberships/:id', asyncHandler(getUserMembershipById));
 router.post('/membership/user-memberships', asyncHandler(createUserMembership));
 router.put('/membership/user-memberships/:id', asyncHandler(updateUserMembership));
-router.post('/membership/user-memberships/:id/cancel', asyncHandler(cancelUserMembership));
+router.post('/membership/user-memberships/:id/cancel', requirePermission('membership', 'update'), asyncHandler(cancelUserMembership));
 
 // Admin routes for fetching user-specific membership data
 router.get('/membership/users/:userId/membership', asyncHandler(getUserMembershipByUserId));

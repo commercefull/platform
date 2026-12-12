@@ -55,7 +55,7 @@
 <meta name="twitter:title" content="<%= product.name %>">
 <meta name="twitter:description" content="<%= product.shortDescription || product.description || '' %>">
 
-<script type="application/ld+json">
+<script type="application/ld+json" nonce="<%= cspNonce %>">
 {
   "@context": "https://schema.org/",
   "@type": "Product",

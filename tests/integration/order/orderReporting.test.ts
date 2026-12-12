@@ -12,7 +12,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 const ORDER_ID = '00000000-0000-0000-0000-000000000200';
 const FULFILLMENT_ID = '00000000-0000-0000-0000-000000000210';

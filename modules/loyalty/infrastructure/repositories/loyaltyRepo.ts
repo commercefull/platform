@@ -4,7 +4,7 @@
  * Handles persistence for loyalty-related entities.
  */
 
-import { query, queryOne } from '../../../../libs/db';
+import { query, queryOne, withTransaction } from '../../../../libs/db';
 import { generateUUID } from '../../../../libs/uuid';
 import {
   LoyaltyTier as DbLoyaltyTier,
@@ -57,6 +57,7 @@ import {
   createTransaction as qCreateTransaction,
 } from './loyaltyTransactionQueries';
 
+import { LOYALTY_POINTS_COLUMNS, LOYALTY_TIER_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Repository
 // ============================================================================
@@ -67,12 +68,12 @@ export class LoyaltyRepo {
   // ==========================================================================
 
   async findTierById(tierId: string): Promise<LoyaltyTier | null> {
-    const sql = `SELECT * FROM "loyaltyTier" WHERE "tierId" = $1`;
+    const sql = `SELECT ${LOYALTY_TIER_COLUMNS} FROM "loyaltyTier" WHERE "tierId" = $1`;
     return await queryOne<DbLoyaltyTier>(sql, [tierId]);
   }
 
   async findAllTiers(includeInactive: boolean = false): Promise<LoyaltyTier[]> {
-    let sql = `SELECT * FROM "loyaltyTier"`;
+    let sql = `SELECT ${LOYALTY_TIER_COLUMNS} FROM "loyaltyTier"`;
     if (!includeInactive) {
       sql += ` WHERE "isActive" = true`;
     }
@@ -83,8 +84,7 @@ export class LoyaltyRepo {
 
   async findTierByPointsThreshold(points: number): Promise<LoyaltyTier | null> {
     const sql = `
-      SELECT * FROM "loyaltyTier" 
-      WHERE "isActive" = true AND "pointsThreshold" <= $1 
+      SELECT ${LOYALTY_TIER_COLUMNS} FROM "loyaltyTier" WHERE "isActive" = true AND "pointsThreshold" <= $1 
       ORDER BY "pointsThreshold" DESC 
       LIMIT 1
     `;
@@ -175,7 +175,7 @@ export class LoyaltyRepo {
   // ==========================================================================
 
   async findCustomerPoints(customerId: string): Promise<LoyaltyPoints | null> {
-    const sql = `SELECT * FROM "loyaltyPoints" WHERE "customerId" = $1`;
+    const sql = `SELECT ${LOYALTY_POINTS_COLUMNS} FROM "loyaltyPoints" WHERE "customerId" = $1`;
     return await queryOne<DbLoyaltyPoints>(sql, [customerId]);
   }
 
@@ -220,41 +220,48 @@ export class LoyaltyRepo {
     const { customerId, pointsChange, action, description, orderId, referenceId } = params;
     const now = new Date();
 
-    // Get or create customer points
-    let customerPoints = await this.findCustomerPoints(customerId);
-    if (!customerPoints) {
-      // Get default tier
-      const defaultTier = await this.findTierByPointsThreshold(0);
-      if (!defaultTier) throw new NoDefaultTierError();
-      customerPoints = await this.initializeCustomerPoints(customerId, defaultTier.tierId);
-    }
+    // INT-04: read → adjust → record inside one tx with the points row locked —
+    // concurrent earn/redeem calls can no longer lose each other's delta.
+    const updatedPoints = await withTransaction(async tx => {
+      // Get or create customer points
+      const customerPoints = await this.findCustomerPoints(customerId);
+      if (!customerPoints) {
+        // Get default tier
+        const defaultTier = await this.findTierByPointsThreshold(0);
+        if (!defaultTier) throw new NoDefaultTierError();
+        await this.initializeCustomerPoints(customerId, defaultTier.tierId);
+      }
 
-    const newCurrentPoints = Math.max(0, customerPoints.currentPoints + pointsChange);
-    const newLifetimePoints = pointsChange > 0 ? customerPoints.lifetimePoints + pointsChange : customerPoints.lifetimePoints;
+      // Row lock, then atomic arithmetic — no lost updates.
+      await tx.query(`SELECT 1 FROM "loyaltyPoints" WHERE "customerId" = $1 FOR UPDATE`, [customerId]);
 
-    // Update points
-    const updateSql = `
-      UPDATE "loyaltyPoints" 
-      SET "currentPoints" = $2, "lifetimePoints" = $3, "lastActivity" = $4, "updatedAt" = $5
-      WHERE "customerId" = $1
-      RETURNING *
-    `;
-    const updatedPoints = await queryOne<DbLoyaltyPoints>(updateSql, [customerId, newCurrentPoints, newLifetimePoints, now, now]);
+      const updateSql = `
+        UPDATE "loyaltyPoints"
+        SET "currentPoints" = GREATEST(0, "currentPoints" + $2),
+            "lifetimePoints" = "lifetimePoints" + (CASE WHEN $2 > 0 THEN $2 ELSE 0 END),
+            "lastActivity" = $3, "updatedAt" = $4
+        WHERE "customerId" = $1
+        RETURNING *
+      `;
+      const updatedPoints = await tx.queryOne<DbLoyaltyPoints>(updateSql, [customerId, pointsChange, now, now]);
+      if (!updatedPoints) throw new FailedToAdjustPointsError();
 
-    // Record transaction
-    await this.createTransaction({
-      customerId,
-      orderId,
-      action,
-      points: pointsChange,
-      description,
-      referenceId,
+      // Record transaction
+      await this.createTransaction({
+        customerId,
+        orderId,
+        action,
+        points: pointsChange,
+        description,
+        referenceId,
+      });
+
+      // Check for tier upgrade
+      await this.checkAndUpdateTier(customerId, updatedPoints.lifetimePoints);
+
+      return updatedPoints;
     });
 
-    // Check for tier upgrade
-    await this.checkAndUpdateTier(customerId, newLifetimePoints);
-
-    if (!updatedPoints) throw new FailedToAdjustPointsError();
     return updatedPoints;
   }
 

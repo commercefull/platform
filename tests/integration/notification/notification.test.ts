@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { testNotificationData, loginTestUser, SEEDED_NOTIFICATION_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 /**
  * Interface for Notification objects to ensure type safety in tests
@@ -204,10 +205,6 @@ describe('Notification Tests', () => {
 
   describe('Customer Notification Operations', () => {
     it('should get customer notifications', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       const response = await client.get('/business/notifications/recent', {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
@@ -220,10 +217,6 @@ describe('Notification Tests', () => {
     });
 
     it('should get unread customer notifications', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       const response = await client.get('/business/notifications/unread', {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
@@ -253,10 +246,6 @@ describe('Notification Tests', () => {
     });
 
     it('should mark all notifications as read (customer)', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       // Mark all as read
       const response = await client.put(
         '/business/notifications/read-all',
@@ -278,10 +267,6 @@ describe('Notification Tests', () => {
 
       // Create a second test user
       const secondCustomerToken = await loginTestUser(client, 'customer2@example.com', 'password123');
-
-      if (!secondCustomerToken) {
-        return;
-      }
 
       // Try to access the first customer's notification
       const response = await client.get(`/business/notifications/${testNotificationId}`, {

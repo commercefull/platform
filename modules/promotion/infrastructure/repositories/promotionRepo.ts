@@ -6,6 +6,21 @@ import type { Promotion as DbPromotion } from '../../../../libs/db/types';
 import type { PromotionRule as DbPromotionRule } from '../../../../libs/db/types';
 import type { PromotionAction as DbPromotionAction } from '../../../../libs/db/types';
 import type { PromotionUsage as DbPromotionUsage } from '../../../../libs/db/types';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const PROMOTION_SORTABLE_COLUMNS = [
+  'name',
+  'status',
+  'scope',
+  'priority',
+  'startDate',
+  'endDate',
+  'usageCount',
+  'createdAt',
+  'updatedAt',
+] as const;
+
 import {
   createRule as qCreateRule,
   findRulesByPromotionId as qFindRulesByPromotionId,
@@ -152,7 +167,7 @@ class PromotionRepo {
       params.push(endAfter);
     }
 
-    sql += ` ORDER BY "${orderBy}" ${direction} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    sql += ` ORDER BY ${buildOrderClause(orderBy, direction, PROMOTION_SORTABLE_COLUMNS, 'priority')} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
     params.push(limit, offset);
 
     return (await query<DbPromotion[]>(sql, params)) || [];

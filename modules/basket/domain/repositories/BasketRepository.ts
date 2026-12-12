@@ -23,7 +23,7 @@ export interface BasketRepository {
   /**
    * Find basket by ID
    */
-  findById(basketId: string): Promise<Basket | null>;
+  findById(basketId: string, organizationId?: string): Promise<Basket | null>;
 
   /**
    * Find basket by customer ID
@@ -43,7 +43,7 @@ export interface BasketRepository {
   /**
    * List basket summaries (admin)
    */
-  findSummaries(limit?: number, offset?: number): Promise<BasketSummaryRecord[]>;
+  findSummaries(limit?: number, offset?: number, organizationId?: string): Promise<BasketSummaryRecord[]>;
 
   /**
    * Save basket (create or update)

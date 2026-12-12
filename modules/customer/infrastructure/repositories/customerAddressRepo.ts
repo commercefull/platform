@@ -5,6 +5,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import type { CustomerAddress as DbCustomerAddress } from '../../../../libs/db/types';
 import { FailedToCreateCustomerError } from '../../domain/errors/CustomerErrors';
 
+import { CUSTOMER_ADDRESS_COLUMNS } from 'libs/db/columns';
 // Re-export DB type
 type CustomerAddress = DbCustomerAddress;
 
@@ -18,34 +19,37 @@ export type CustomerAddressUpdateParams = Partial<Omit<CustomerAddress, 'custome
 
 class CustomerAddressRepo {
   async findById(id: string): Promise<CustomerAddress | null> {
-    return await queryOne<DbCustomerAddress>(`SELECT * FROM "customerAddress" WHERE "customerAddressId" = $1`, [id]);
+    return await queryOne<DbCustomerAddress>(`SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerAddressId" = $1`, [
+      id,
+    ]);
   }
 
   async findByCustomerId(customerId: string): Promise<CustomerAddress[]> {
     return (
       (await query<DbCustomerAddress[]>(
-        `SELECT * FROM "customerAddress" WHERE "customerId" = $1 ORDER BY "isDefault" DESC, "createdAt" DESC`,
+        `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerId" = $1 ORDER BY "isDefault" DESC, "createdAt" DESC`,
         [customerId],
       )) || []
     );
   }
 
   async findDefaultByCustomerId(customerId: string): Promise<CustomerAddress | null> {
-    return await queryOne<DbCustomerAddress>(`SELECT * FROM "customerAddress" WHERE "customerId" = $1 AND "isDefault" = true LIMIT 1`, [
-      customerId,
-    ]);
+    return await queryOne<DbCustomerAddress>(
+      `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerId" = $1 AND "isDefault" = true LIMIT 1`,
+      [customerId],
+    );
   }
 
   async findDefaultBillingByCustomerId(customerId: string): Promise<CustomerAddress | null> {
     return await queryOne<DbCustomerAddress>(
-      `SELECT * FROM "customerAddress" WHERE "customerId" = $1 AND "isDefaultBilling" = true LIMIT 1`,
+      `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerId" = $1 AND "isDefaultBilling" = true LIMIT 1`,
       [customerId],
     );
   }
 
   async findDefaultShippingByCustomerId(customerId: string): Promise<CustomerAddress | null> {
     return await queryOne<DbCustomerAddress>(
-      `SELECT * FROM "customerAddress" WHERE "customerId" = $1 AND "isDefaultShipping" = true LIMIT 1`,
+      `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerId" = $1 AND "isDefaultShipping" = true LIMIT 1`,
       [customerId],
     );
   }
@@ -243,17 +247,17 @@ class CustomerAddressRepo {
   async findActiveByCustomerId(customerId: string): Promise<CustomerAddress[]> {
     return (
       (await query<DbCustomerAddress[]>(
-        `SELECT * FROM "customerAddress" WHERE "customerId" = $1 ORDER BY "isDefault" DESC, "createdAt" DESC`,
+        `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerId" = $1 ORDER BY "isDefault" DESC, "createdAt" DESC`,
         [customerId],
       )) || []
     );
   }
 
   async findActiveById(id: string, customerId: string): Promise<CustomerAddress | null> {
-    return await queryOne<DbCustomerAddress>(`SELECT * FROM "customerAddress" WHERE "customerAddressId" = $1 AND "customerId" = $2`, [
-      id,
-      customerId,
-    ]);
+    return await queryOne<DbCustomerAddress>(
+      `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerAddressId" = $1 AND "customerId" = $2`,
+      [id, customerId],
+    );
   }
 
   async softDelete(id: string, customerId: string): Promise<boolean> {

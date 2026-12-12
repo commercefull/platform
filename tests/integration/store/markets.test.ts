@@ -10,7 +10,8 @@
 
 import { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
-import { createTestClient, expectStatus } from '../testUtils';
+import { expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 const TEST_MERCHANT = {
   email: 'merchant@example.com',

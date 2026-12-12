@@ -9,8 +9,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, expectStatus } from '../testUtils';
+import { expectStatus } from '../testUtils';
 import { TEST_PRODUCT_1_ID, CUSTOMER_CREDENTIALS } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
 const SHIPPING_ADDRESS_JSON = JSON.stringify({
   firstName: 'Test',

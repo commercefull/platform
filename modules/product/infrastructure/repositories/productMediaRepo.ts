@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductMedia as DbProductMedia } from '../../../../libs/db/types';
 
+import { PRODUCT_MEDIA_COLUMNS } from 'libs/db/columns';
 type MediaType = 'image' | 'video' | 'document' | '3d_model' | 'audio';
 
 type ProductMedia = DbProductMedia;
@@ -17,14 +18,16 @@ class ProductMediaRepo {
    * Find media by ID
    */
   async findById(productMediaId: string): Promise<ProductMedia | null> {
-    return await queryOne<DbProductMedia>(`SELECT * FROM "productMedia" WHERE "productMediaId" = $1`, [productMediaId]);
+    return await queryOne<DbProductMedia>(`SELECT ${PRODUCT_MEDIA_COLUMNS} FROM "productMedia" WHERE "productMediaId" = $1`, [
+      productMediaId,
+    ]);
   }
 
   /**
    * Find all media for a product
    */
   async findByProductId(productId: string, type?: MediaType): Promise<ProductMedia[]> {
-    let sql = `SELECT * FROM "productMedia" WHERE "productId" = $1`;
+    let sql = `SELECT ${PRODUCT_MEDIA_COLUMNS} FROM "productMedia" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
 
     if (type) {
@@ -42,7 +45,7 @@ class ProductMediaRepo {
    * Find all media for a product variant
    */
   async findByVariantId(productVariantId: string, type?: MediaType): Promise<ProductMedia[]> {
-    let sql = `SELECT * FROM "productMedia" WHERE "productVariantId" = $1`;
+    let sql = `SELECT ${PRODUCT_MEDIA_COLUMNS} FROM "productMedia" WHERE "productVariantId" = $1`;
     const params: unknown[] = [productVariantId];
 
     if (type) {
@@ -61,8 +64,7 @@ class ProductMediaRepo {
    */
   async findPrimaryByProductId(productId: string): Promise<ProductMedia | null> {
     return await queryOne<DbProductMedia>(
-      `SELECT * FROM "productMedia" 
-       WHERE "productId" = $1 AND "isPrimary" = true AND "productVariantId" IS NULL`,
+      `SELECT ${PRODUCT_MEDIA_COLUMNS} FROM "productMedia" WHERE "productId" = $1 AND "isPrimary" = true AND "productVariantId" IS NULL`,
       [productId],
     );
   }
@@ -72,8 +74,7 @@ class ProductMediaRepo {
    */
   async findPrimaryByVariantId(productVariantId: string): Promise<ProductMedia | null> {
     return await queryOne<DbProductMedia>(
-      `SELECT * FROM "productMedia" 
-       WHERE "productVariantId" = $1 AND "isPrimary" = true`,
+      `SELECT ${PRODUCT_MEDIA_COLUMNS} FROM "productMedia" WHERE "productVariantId" = $1 AND "isPrimary" = true`,
       [productVariantId],
     );
   }
@@ -83,8 +84,7 @@ class ProductMediaRepo {
    */
   async findByType(type: MediaType, limit: number = 50, offset: number = 0): Promise<ProductMedia[]> {
     const results = await query<DbProductMedia[]>(
-      `SELECT * FROM "productMedia" 
-       WHERE "type" = $1 
+      `SELECT ${PRODUCT_MEDIA_COLUMNS} FROM "productMedia" WHERE "type" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [type, limit, offset],

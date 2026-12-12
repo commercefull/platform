@@ -4,6 +4,7 @@
 
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
+import { idempotencyMiddleware } from '../../../../libs/idempotency';
 import {
   createGateway,
   createMethodConfig,
@@ -47,11 +48,13 @@ import {
   updateSettings,
 } from '../controllers/paymentBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
 // Apply authentication middleware
-router.use(isOrganizationLoggedIn);
+router.use(['/gateways', '/method-configs', '/transactions', '/fraud', '/payment'], isOrganizationLoggedIn);
+router.use(['/gateways', '/method-configs', '/transactions', '/fraud', '/payment'], requireResourceAccess('payment'), requireStoreAccess());
 
 // ============================================================================
 // Gateway Routes
@@ -76,10 +79,15 @@ router.delete('/method-configs/:methodConfigId', asyncHandler(deleteMethodConfig
 // ============================================================================
 router.get('/transactions', asyncHandler(listTransactions));
 router.get('/transactions/:transactionId', asyncHandler(getTransaction));
-router.post('/transactions', asyncHandler(initiatePayment));
+router.post('/transactions', idempotencyMiddleware('payment.transaction'), asyncHandler(initiatePayment));
 router.delete('/transactions/:transactionId', asyncHandler(deleteTransaction));
-router.get('/transactions/:transactionId/refunds', asyncHandler(getRefunds));
-router.post('/transactions/:transactionId/refund', asyncHandler(processRefund));
+router.get('/transactions/:transactionId/refunds', requirePermission('payment', 'refund'), asyncHandler(getRefunds));
+router.post(
+  '/transactions/:transactionId/refund',
+  requirePermission('payment', 'refund'),
+  idempotencyMiddleware('payment.refund'),
+  asyncHandler(processRefund),
+);
 
 // Fraud Prevention routes
 router.get('/fraud/rules', asyncHandler(getFraudRules));
@@ -100,30 +108,30 @@ router.delete('/fraud/blacklist/:id', asyncHandler(removeFromBlacklist));
 // ============================================================================
 // Dispute Routes
 // ============================================================================
-router.get('/payment/disputes', asyncHandler(listDisputes));
-router.post('/payment/disputes', asyncHandler(listDisputes));
-router.get('/payment/disputes/:disputeId', asyncHandler(getDispute));
-router.patch('/payment/disputes/:disputeId', asyncHandler(updateDisputeStatus));
+router.get('/payment/disputes', requirePermission('payment', 'update'), asyncHandler(listDisputes));
+router.post('/payment/disputes', requirePermission('payment', 'update'), asyncHandler(listDisputes));
+router.get('/payment/disputes/:disputeId', requirePermission('payment', 'update'), asyncHandler(getDispute));
+router.patch('/payment/disputes/:disputeId', requirePermission('payment', 'update'), asyncHandler(updateDisputeStatus));
 
 // ============================================================================
 // Fee Routes
 // ============================================================================
-router.get('/payment/fees', asyncHandler(listFees));
+router.get('/payment/fees', requirePermission('payment', 'update'), asyncHandler(listFees));
 
 // ============================================================================
 // Settings Routes
 // ============================================================================
-router.get('/payment/settings', asyncHandler(getSettings));
-router.post('/payment/settings', asyncHandler(updateSettings));
+router.get('/payment/settings', requirePermission('payment', 'update'), asyncHandler(getSettings));
+router.post('/payment/settings', requirePermission('payment', 'update'), asyncHandler(updateSettings));
 
 // ============================================================================
 // Balance Routes
 // ============================================================================
-router.get('/payment/balance', asyncHandler(getBalance));
+router.get('/payment/balance', requirePermission('payment', 'update'), asyncHandler(getBalance));
 
 // ============================================================================
 // Report Routes
 // ============================================================================
-router.get('/payment/reports', asyncHandler(listReports));
+router.get('/payment/reports', requirePermission('payment', 'update'), asyncHandler(listReports));
 
 export const paymentBusinessRouter = router;

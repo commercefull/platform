@@ -11,9 +11,11 @@ import { WebhookDeliveryProps } from '../../domain/entities/WebhookDelivery';
 import { FailedToCreateWebhookEndpointError, FailedToCreateWebhookDeliveryError } from '../../domain/errors/WebhookErrors';
 import { WebhookRepositoryInterface, WebhookEndpointFilters, WebhookDeliveryFilters } from '../../domain/repositories/WebhookRepository';
 import { PaginationOptions } from 'libs/types/pagination';
+import { keysetPredicate, nextCursorFor } from '../../../../libs/db/pagination';
 import type { WebhookEndpoint as DbWebhookEndpoint } from '../../../../libs/db/types';
 import type { WebhookDelivery as DbWebhookDelivery } from '../../../../libs/db/types';
 
+import { WEBHOOK_DELIVERY_COLUMNS, WEBHOOK_ENDPOINT_COLUMNS } from 'libs/db/columns';
 // Field → predicate pairs; parameter position is derived from the value count.
 const DELIVERY_FILTER_FIELDS: { field: keyof WebhookDeliveryFilters; clause: string }[] = [
   { field: 'webhookEndpointId', clause: '"webhookEndpointId" = $%d' },
@@ -65,7 +67,7 @@ class WebhookRepository implements WebhookRepositoryInterface {
   }
 
   async findEndpointById(id: string): Promise<WebhookEndpointProps | null> {
-    const sql = `SELECT * FROM "${Table.WebhookEndpoint}" WHERE "webhookEndpointId" = $1`;
+    const sql = `SELECT ${WEBHOOK_ENDPOINT_COLUMNS} FROM "${Table.WebhookEndpoint}" WHERE "webhookEndpointId" = $1`;
     const result = await queryOne<DbWebhookEndpoint>(sql, [id]);
     return result ? this.parseEndpoint(result) : null;
   }
@@ -75,7 +77,7 @@ class WebhookRepository implements WebhookRepositoryInterface {
     const wildcardCategory = `${category}.*`;
 
     const sql = `
-      SELECT * FROM "${Table.WebhookEndpoint}"
+      SELECT ${WEBHOOK_ENDPOINT_COLUMNS} FROM "${Table.WebhookEndpoint}"
       WHERE "isActive" = true
         AND (
           "events"::jsonb ? $1
@@ -91,33 +93,32 @@ class WebhookRepository implements WebhookRepositoryInterface {
   async findEndpoints(
     filters?: WebhookEndpointFilters,
     pagination?: PaginationOptions,
-  ): Promise<{ data: WebhookEndpointProps[]; total: number }> {
-    const conditions: string[] = [];
-    const values: unknown[] = [];
-
-    if (filters?.organizationId) {
-      conditions.push(`"organizationId" = $${values.length + 1}`);
-      values.push(filters.organizationId);
-    }
-    if (filters?.isActive !== undefined) {
-      conditions.push(`"isActive" = $${values.length + 1}`);
-      values.push(filters.isActive);
-    }
-    if (filters?.eventType) {
-      conditions.push(`"events"::jsonb ? $${values.length + 1}`);
-      values.push(filters.eventType);
-    }
-
-    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  ): Promise<{ data: WebhookEndpointProps[]; total: number; nextCursor?: string }> {
+    const { where, values } = this.endpointWhereClause(filters);
     const limit = pagination?.limit ?? 50;
     const offset = pagination?.offset ?? 0;
+
+    if (pagination?.cursor) {
+      const dataSql = `
+        SELECT ${WEBHOOK_ENDPOINT_COLUMNS} FROM "${Table.WebhookEndpoint}" ${where}${keysetPredicate('webhookEndpointId', values.length + 1)}
+        ORDER BY "webhookEndpointId" DESC
+        LIMIT $${values.length + 2}
+      `;
+      const results = await query<DbWebhookEndpoint[]>(dataSql, [...values, pagination.cursor, limit]);
+      const data = (results || []).map(r => this.parseEndpoint(r));
+      return {
+        data,
+        total: -1,
+        nextCursor: nextCursorFor(data, e => e.webhookEndpointId, limit),
+      };
+    }
 
     const countSql = `SELECT COUNT(*) as count FROM "${Table.WebhookEndpoint}" ${where}`;
     const countResult = await queryOne<{ count: string }>(countSql, values);
     const total = parseInt(countResult?.count || '0', 10);
 
     const dataSql = `
-      SELECT * FROM "${Table.WebhookEndpoint}" ${where}
+      SELECT ${WEBHOOK_ENDPOINT_COLUMNS} FROM "${Table.WebhookEndpoint}" ${where}
       ORDER BY "createdAt" DESC
       LIMIT ${limit} OFFSET ${offset}
     `;
@@ -204,7 +205,7 @@ class WebhookRepository implements WebhookRepositoryInterface {
   }
 
   async findDeliveryById(id: string): Promise<WebhookDeliveryProps | null> {
-    const sql = `SELECT * FROM "${Table.WebhookDelivery}" WHERE "webhookDeliveryId" = $1`;
+    const sql = `SELECT ${WEBHOOK_DELIVERY_COLUMNS} FROM "${Table.WebhookDelivery}" WHERE "webhookDeliveryId" = $1`;
     const row = await queryOne<DbWebhookDelivery>(sql, [id]);
     return row ? this.parseDelivery(row) : null;
   }
@@ -212,17 +213,32 @@ class WebhookRepository implements WebhookRepositoryInterface {
   async findDeliveries(
     filters?: WebhookDeliveryFilters,
     pagination?: PaginationOptions,
-  ): Promise<{ data: WebhookDeliveryProps[]; total: number }> {
+  ): Promise<{ data: WebhookDeliveryProps[]; total: number; nextCursor?: string }> {
     const { where, values } = deliveryWhereClause(filters);
     const limit = pagination?.limit ?? 50;
     const offset = pagination?.offset ?? 0;
+
+    if (pagination?.cursor) {
+      const dataSql = `
+        SELECT ${WEBHOOK_DELIVERY_COLUMNS} FROM "${Table.WebhookDelivery}" ${where}${keysetPredicate('webhookDeliveryId', values.length + 1)}
+        ORDER BY "webhookDeliveryId" DESC
+        LIMIT $${values.length + 2}
+      `;
+      const results = await query<DbWebhookDelivery[]>(dataSql, [...values, pagination.cursor, limit]);
+      const data = (results || []).map(r => this.parseDelivery(r));
+      return {
+        data,
+        total: -1,
+        nextCursor: nextCursorFor(data, d => d.webhookDeliveryId, limit),
+      };
+    }
 
     const countSql = `SELECT COUNT(*) as count FROM "${Table.WebhookDelivery}" ${where}`;
     const countResult = await queryOne<{ count: string }>(countSql, values);
     const total = parseInt(countResult?.count || '0', 10);
 
     const dataSql = `
-      SELECT * FROM "${Table.WebhookDelivery}" ${where}
+      SELECT ${WEBHOOK_DELIVERY_COLUMNS} FROM "${Table.WebhookDelivery}" ${where}
       ORDER BY "createdAt" DESC
       LIMIT ${limit} OFFSET ${offset}
     `;
@@ -267,7 +283,7 @@ class WebhookRepository implements WebhookRepositoryInterface {
 
   async findPendingRetries(): Promise<WebhookDeliveryProps[]> {
     const sql = `
-      SELECT * FROM "${Table.WebhookDelivery}"
+      SELECT ${WEBHOOK_DELIVERY_COLUMNS} FROM "${Table.WebhookDelivery}"
       WHERE "status" = 'retrying'
         AND "nextRetryAt" <= now()
       ORDER BY "nextRetryAt" ASC
@@ -316,6 +332,26 @@ class WebhookRepository implements WebhookRepositoryInterface {
   private parseDelivery(row: DbWebhookDelivery): WebhookDeliveryProps {
     const { lockedBy: _lockedBy, lockedAt: _lockedAt, ...rest } = row;
     return { ...rest, status: row.status as WebhookDeliveryProps['status'] };
+  }
+
+  private endpointWhereClause(filters?: WebhookEndpointFilters): { where: string; values: unknown[] } {
+    const conditions: string[] = [];
+    const values: unknown[] = [];
+
+    if (filters?.organizationId) {
+      conditions.push(`"organizationId" = $${values.length + 1}`);
+      values.push(filters.organizationId);
+    }
+    if (filters?.isActive !== undefined) {
+      conditions.push(`"isActive" = $${values.length + 1}`);
+      values.push(filters.isActive);
+    }
+    if (filters?.eventType) {
+      conditions.push(`"events"::jsonb ? $${values.length + 1}`);
+      values.push(filters.eventType);
+    }
+
+    return { where: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '', values };
   }
 
   private parseEndpoint(row: DbWebhookEndpoint): WebhookEndpointProps {

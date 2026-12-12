@@ -1,6 +1,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   addProductToSupplier,
   approveSupplier,
@@ -52,7 +53,31 @@ import {
 } from '../controllers/receivingController';
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use(
+  [
+    '/suppliers',
+    '/supplier-addresses',
+    '/supplier-products',
+    '/purchase-orders',
+    '/purchase-order-items',
+    '/receiving',
+    '/receiving-items',
+  ],
+  isOrganizationLoggedIn,
+);
+router.use(
+  [
+    '/suppliers',
+    '/supplier-addresses',
+    '/supplier-products',
+    '/purchase-orders',
+    '/purchase-order-items',
+    '/receiving',
+    '/receiving-items',
+  ],
+  requireResourceAccess('supplier'),
+  requireStoreAccess(),
+);
 
 // ========== SUPPLIER ROUTES ==========
 
@@ -68,8 +93,8 @@ router.delete('/suppliers/:id', asyncHandler(deleteSupplier));
 // Supplier status management
 router.patch('/suppliers/:id/status', asyncHandler(updateSupplierStatus));
 router.patch('/suppliers/:id/visibility', asyncHandler(updateSupplierVisibility));
-router.post('/suppliers/:id/approve', asyncHandler(approveSupplier));
-router.post('/suppliers/:id/suspend', asyncHandler(suspendSupplier));
+router.post('/suppliers/:id/approve', requirePermission('supplier', 'approve'), asyncHandler(approveSupplier));
+router.post('/suppliers/:id/suspend', requirePermission('supplier', 'update'), asyncHandler(suspendSupplier));
 
 // Supplier addresses
 router.get('/suppliers/:id/addresses', asyncHandler(getSupplierAddresses));
@@ -94,9 +119,9 @@ router.put('/purchase-orders/:id', asyncHandler(updatePurchaseOrder));
 router.delete('/purchase-orders/:id', asyncHandler(deletePurchaseOrder));
 
 // Purchase order workflow
-router.post('/purchase-orders/:id/approve', asyncHandler(approvePurchaseOrder));
-router.post('/purchase-orders/:id/cancel', asyncHandler(cancelPurchaseOrder));
-router.post('/purchase-orders/:id/send', asyncHandler(sendPurchaseOrder));
+router.post('/purchase-orders/:id/approve', requirePermission('supplier', 'approve'), asyncHandler(approvePurchaseOrder));
+router.post('/purchase-orders/:id/cancel', requirePermission('supplier', 'update'), asyncHandler(cancelPurchaseOrder));
+router.post('/purchase-orders/:id/send', requirePermission('supplier', 'update'), asyncHandler(sendPurchaseOrder));
 
 // Purchase order items
 router.get('/purchase-orders/:id/items', asyncHandler(getPurchaseOrderItems));
@@ -112,13 +137,13 @@ router.get('/receiving/:id', asyncHandler(getReceivingRecordById));
 router.get('/purchase-orders/:id/receiving', asyncHandler(getReceivingByPurchaseOrder));
 router.post('/receiving', asyncHandler(createReceivingRecord));
 router.put('/receiving/:id', asyncHandler(updateReceivingRecord));
-router.post('/receiving/:id/complete', asyncHandler(completeReceiving));
+router.post('/receiving/:id/complete', requirePermission('supplier', 'update'), asyncHandler(completeReceiving));
 
 // Receiving items
 router.get('/receiving/:id/items', asyncHandler(getReceivingItems));
 router.post('/receiving/:id/items', asyncHandler(createReceivingItem));
 router.put('/receiving-items/:id', asyncHandler(updateReceivingItem));
 router.post('/receiving-items/:id/accept', asyncHandler(acceptReceivingItem));
-router.post('/receiving-items/:id/reject', asyncHandler(rejectReceivingItem));
+router.post('/receiving-items/:id/reject', requirePermission('supplier', 'approve'), asyncHandler(rejectReceivingItem));
 
 export const supplierMerchantRouter = router;

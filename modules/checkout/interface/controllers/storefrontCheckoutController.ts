@@ -6,17 +6,11 @@ import { jsonResponse, redirectResponse } from 'libs/apiResponse';
 
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { storefrontRespond } from '../../../../libs/storefrontRespond';
-import { getOrCreateBasketUseCase } from '../../../basket/application/useCases/wired';
-import { createOrderUseCase, getOrderUseCase } from '../../../order/application/useCases/wired';
-import { getCustomerUseCase } from '../../../customer/application/useCases/wired';
-import { GetShippingMethodsQuery } from '../../../shipping/application/useCases/GetShippingMethods';
-import { getShippingMethodsUseCase, getShippingMethodDetailsUseCase } from '../../../shipping/application/wired';
-import { GetOrCreateBasketCommand } from '../../../basket/application/useCases/GetOrCreateBasket';
-import { CreateOrderCommand } from '../../../order/application/useCases/CreateOrder';
-import { GetCustomerCommand } from '../../../customer/application/useCases/GetCustomer';
-import { GetOrderCommand } from '../../../order/application/useCases/GetOrder';
-import { CalculateOrderTaxCommand } from '../../../tax/application/useCases/CalculateOrderTax';
-import { calculateOrderTaxUseCase } from '../../../tax/application/wired';
+import { getOrCreateBasketUseCase, GetOrCreateBasketCommand } from '../../../basket/application/useCases/wired';
+import { createOrderUseCase, getOrderUseCase, CreateOrderCommand, GetOrderCommand } from '../../../order/application/useCases/wired';
+import { getCustomerUseCase, GetCustomerCommand } from '../../../customer/application/useCases/wired';
+import { getShippingMethodsUseCase, getShippingMethodDetailsUseCase, GetShippingMethodsQuery } from '../../../shipping/application/wired';
+import { calculateOrderTaxUseCase, CalculateOrderTaxCommand } from '../../../tax/application/wired';
 // ============================================================================
 // Checkout Page
 // ============================================================================
@@ -239,7 +233,7 @@ export const orderConfirmation = async (req: HttpRequest, res: HttpResponse): Pr
     // Guests may only view orders this session placed (marker set by processCheckout)
     const session = req.session as unknown as Record<string, unknown> | undefined;
     const guestOrderIds = (session?.guestOrderIds as string[] | undefined) ?? [];
-    if (!guestOrderIds.includes(orderId)) {
+    if (!orderId || !guestOrderIds.includes(orderId)) {
       return redirectResponse(res, '/signin');
     }
   }

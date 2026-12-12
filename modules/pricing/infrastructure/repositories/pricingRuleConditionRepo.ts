@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreatePricingError } from '../../domain/errors/PricingErrors';
 import type { PricingRuleCondition as DbPricingRuleCondition } from '../../../../libs/db/types';
 
+import { PRICING_RULE_CONDITION_COLUMNS } from 'libs/db/columns';
 export type RuleCondition = DbPricingRuleCondition;
 
 export type RuleConditionCreateParams = Omit<RuleCondition, 'ruleConditionId' | 'createdAt' | 'updatedAt'>;
@@ -10,21 +11,27 @@ export type RuleConditionUpdateParams = Partial<Omit<RuleCondition, 'ruleConditi
 
 export class RuleConditionRepo {
   async findById(id: string): Promise<RuleCondition | null> {
-    return await queryOne<DbPricingRuleCondition>(`SELECT * FROM "pricingRuleCondition" WHERE "ruleConditionId" = $1`, [id]);
+    return await queryOne<DbPricingRuleCondition>(
+      `SELECT ${PRICING_RULE_CONDITION_COLUMNS} FROM "pricingRuleCondition" WHERE "ruleConditionId" = $1`,
+      [id],
+    );
   }
 
   async findByPricingRule(pricingRuleId: string): Promise<RuleCondition[]> {
     return (
-      (await query<DbPricingRuleCondition[]>(`SELECT * FROM "pricingRuleCondition" WHERE "pricingRuleId" = $1 ORDER BY "createdAt" ASC`, [
-        pricingRuleId,
-      ])) || []
+      (await query<DbPricingRuleCondition[]>(
+        `SELECT ${PRICING_RULE_CONDITION_COLUMNS} FROM "pricingRuleCondition" WHERE "pricingRuleId" = $1 ORDER BY "createdAt" ASC`,
+        [pricingRuleId],
+      )) || []
     );
   }
 
   async findByType(type: string): Promise<RuleCondition[]> {
     return (
-      (await query<DbPricingRuleCondition[]>(`SELECT * FROM "pricingRuleCondition" WHERE "type" = $1 ORDER BY "createdAt" DESC`, [type])) ||
-      []
+      (await query<DbPricingRuleCondition[]>(
+        `SELECT ${PRICING_RULE_CONDITION_COLUMNS} FROM "pricingRuleCondition" WHERE "type" = $1 ORDER BY "createdAt" DESC`,
+        [type],
+      )) || []
     );
   }
 

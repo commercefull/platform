@@ -17,6 +17,7 @@ export class UpdateFulfillmentStatusCommand {
   constructor(
     public readonly orderId: string,
     public readonly fulfillmentStatus: FulfillmentStatus,
+    public readonly organizationId?: string, // Tenant scope (SEC-02)
   ) {}
 }
 
@@ -44,17 +45,19 @@ export class UpdateFulfillmentStatusUseCase {
       throw new BadRequestError(`Invalid fulfillment status. Must be one of: ${validStatuses.join(', ')}`);
     }
 
-    const order = await this.orderRepository.findById(command.orderId);
-    if (!order) {
-      throw new OrderNotFoundError();
-    }
+    // Row lock spans read → mutate → save (INT-04).
+    const { order, previousStatus } = await withTransaction(async () => {
+      const order = await this.orderRepository.findByIdForUpdate(command.orderId, command.organizationId);
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
 
-    const previousStatus = order.fulfillmentStatus;
-    order.updateFulfillmentStatus(command.fulfillmentStatus);
+      const previousStatus = order.fulfillmentStatus;
+      order.updateFulfillmentStatus(command.fulfillmentStatus);
 
-    await withTransaction(async () => {
       await this.orderRepository.save(order);
       await this.orderRepository.recordFulfillmentStatusChange(command.orderId, command.fulfillmentStatus);
+      return { order, previousStatus };
     });
 
     return {

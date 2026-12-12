@@ -3,16 +3,19 @@ import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 
 import type { ProductTag, ProductTagCreateParams } from '../../domain/repositories/ProductCatalogPorts';
 import type { ProductTag as DbProductTag } from '../../../../libs/db/types';
+import { PRODUCT_TAG_COLUMNS } from 'libs/db/columns';
 export type { ProductTag, ProductTagCreateParams } from '../../domain/repositories/ProductCatalogPorts';
 
 class ProductTagRepo {
   async findAll(includeDeleted = false): Promise<ProductTag[]> {
-    const sql = includeDeleted ? `SELECT * FROM "productTag" ORDER BY "name" ASC` : `SELECT * FROM "productTag" ORDER BY "name" ASC`;
+    const sql = includeDeleted
+      ? `SELECT ${PRODUCT_TAG_COLUMNS} FROM "productTag" ORDER BY "name" ASC`
+      : `SELECT ${PRODUCT_TAG_COLUMNS} FROM "productTag" ORDER BY "name" ASC`;
     return (await query<DbProductTag[]>(sql)) || [];
   }
 
   async findById(productTagId: string): Promise<ProductTag | null> {
-    return queryOne<DbProductTag>(`SELECT * FROM "productTag" WHERE "productTagId" = $1`, [productTagId]);
+    return queryOne<DbProductTag>(`SELECT ${PRODUCT_TAG_COLUMNS} FROM "productTag" WHERE "productTagId" = $1`, [productTagId]);
   }
 
   async create(params: ProductTagCreateParams): Promise<ProductTag> {

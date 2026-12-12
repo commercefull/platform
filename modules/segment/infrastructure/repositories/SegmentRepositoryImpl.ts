@@ -5,6 +5,7 @@ import type { SegmentCondition, MatchMode } from '../../domain/entities/SegmentD
 import { SegmentValidationError } from '../../domain/errors/SegmentErrors';
 import type { SegmentDefinition as DbSegmentDefinition } from '../../../../libs/db/types';
 
+import { SEGMENT_DEFINITION_COLUMNS } from 'libs/db/columns';
 type SegmentDbRow = DbSegmentDefinition;
 
 function rowToEntity(row: SegmentDbRow): SegmentDefinition {
@@ -17,19 +18,23 @@ function rowToEntity(row: SegmentDbRow): SegmentDefinition {
 
 export class SegmentRepositoryImpl implements SegmentRepository {
   async findById(id: string): Promise<SegmentDefinition | null> {
-    const row = await queryOne<DbSegmentDefinition>(`SELECT * FROM "segmentDefinition" WHERE "segmentId" = $1 AND "deletedAt" IS NULL`, [
-      id,
-    ]);
+    const row = await queryOne<DbSegmentDefinition>(
+      `SELECT ${SEGMENT_DEFINITION_COLUMNS} FROM "segmentDefinition" WHERE "segmentId" = $1 AND "deletedAt" IS NULL`,
+      [id],
+    );
     return row ? rowToEntity(row) : null;
   }
 
   async findByCode(code: string): Promise<SegmentDefinition | null> {
-    const row = await queryOne<DbSegmentDefinition>(`SELECT * FROM "segmentDefinition" WHERE "code" = $1 AND "deletedAt" IS NULL`, [code]);
+    const row = await queryOne<DbSegmentDefinition>(
+      `SELECT ${SEGMENT_DEFINITION_COLUMNS} FROM "segmentDefinition" WHERE "code" = $1 AND "deletedAt" IS NULL`,
+      [code],
+    );
     return row ? rowToEntity(row) : null;
   }
 
   async findAll(activeOnly = false): Promise<SegmentDefinition[]> {
-    let sql = `SELECT * FROM "segmentDefinition" WHERE "deletedAt" IS NULL`;
+    let sql = `SELECT ${SEGMENT_DEFINITION_COLUMNS} FROM "segmentDefinition" WHERE "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "createdAt" DESC`;
     const rows = await query<SegmentDbRow[]>(sql);
@@ -37,7 +42,7 @@ export class SegmentRepositoryImpl implements SegmentRepository {
   }
 
   async findByOrganization(organizationId: string, activeOnly = false): Promise<SegmentDefinition[]> {
-    let sql = `SELECT * FROM "segmentDefinition" WHERE "organizationId" = $1 AND "deletedAt" IS NULL`;
+    let sql = `SELECT ${SEGMENT_DEFINITION_COLUMNS} FROM "segmentDefinition" WHERE "organizationId" = $1 AND "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "createdAt" DESC`;
     const rows = await query<SegmentDbRow[]>(sql, [organizationId]);

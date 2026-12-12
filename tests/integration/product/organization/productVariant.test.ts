@@ -9,7 +9,8 @@
 
 import { AxiosInstance } from 'axios';
 import { SEEDED_PRODUCT_2_ID, SEEDED_PRODUCT_1_ID, SEEDED_VARIANT_1_ID } from '../testUtils';
-import { createTestClient, loginTestAdmin } from '../../testUtils';
+import { loginTestAdmin } from '../../testUtils';
+import { createTestClient } from '../../testUtils';
 
 describe('Product Variants & Barcode', () => {
   let client: AxiosInstance;

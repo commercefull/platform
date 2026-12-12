@@ -206,7 +206,7 @@
 
 <%- include("../partials/footer") %>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function verifyCustomer(customerId) {
   if (confirm('<%= t('customer:confirmVerify') %>')) {
     fetch(`/admin/customers/${customerId}/verify`, { method: 'POST' })

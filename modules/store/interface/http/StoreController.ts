@@ -21,6 +21,13 @@ import {
   setLocalDeliveryZoneUseCase,
   updateStoreUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
+
+// SEC-02: stores are org-owned — the token's org is authoritative; never trust client-supplied ids.
+const callerOrg = (req: HttpRequest): string | undefined => resolveOrganizationId(req.user);
+const storeInScope = (store: { organizationId?: string | null } | null | undefined, orgId: string | undefined): boolean =>
+  !!store && !!orgId && store.organizationId === orgId;
 
 export class StoreController {
   private createStoreUseCase = createStoreUseCase;
@@ -42,7 +49,7 @@ export class StoreController {
       slug: body.slug as string | undefined,
       description: body.description as string | undefined,
       storeType: body.storeType as 'merchant_store' | 'organization_store',
-      organizationId: body.organizationId as string | undefined,
+      organizationId: callerOrg(req),
       isHeadquarters: body.isHeadquarters as boolean | undefined,
       parentStoreId: body.parentStoreId as string | undefined,
       storeUrl: body.storeUrl as string | undefined,
@@ -87,7 +94,7 @@ export class StoreController {
   getStore = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
     const store = await manageStoresAdminUseCase.findById(req.params.storeId);
 
-    if (!store) {
+    if (!store || !storeInScope(store, callerOrg(req))) {
       jsonResponse(res, 404, {
         success: false,
         message: 'Store not found',
@@ -108,7 +115,7 @@ export class StoreController {
   getStoreBySlug = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
     const store = await manageStoresAdminUseCase.findBySlug(req.params.slug);
 
-    if (!store) {
+    if (!store || !storeInScope(store, callerOrg(req))) {
       jsonResponse(res, 404, {
         success: false,
         message: 'Store not found',
@@ -127,7 +134,12 @@ export class StoreController {
    * GET /business/stores/business/:organizationId
    */
   getStoresByBusiness = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const stores = await manageStoresAdminUseCase.findByBusiness(req.params.organizationId);
+    const orgId = callerOrg(req);
+    if (!orgId || req.params.organizationId !== orgId) {
+      jsonResponse(res, 403, { success: false, message: 'Forbidden: organization scope mismatch' });
+      return;
+    }
+    const stores = await manageStoresAdminUseCase.findByBusiness(orgId);
 
     jsonResponse(res, 200, {
       success: true,
@@ -225,8 +237,13 @@ export class StoreController {
    */
   createStoreHierarchy = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
     const body = req.body as Record<string, unknown>;
+    const orgId = callerOrg(req);
+    if (!orgId) {
+      jsonResponse(res, 403, { success: false, message: 'Forbidden: organization scope required' });
+      return;
+    }
     const result = await this.createStoreHierarchyUseCase.execute({
-      organizationId: body.organizationId as string,
+      organizationId: orgId,
       name: body.name as string,
       defaultStoreId: body.defaultStoreId as string,
       storeIds: body.storeIds as string[],
@@ -249,7 +266,7 @@ export class StoreController {
     const query = new ListStoresQuery(
       {
         storeType: req.query.storeType as 'merchant_store' | 'organization_store' | undefined,
-        organizationId: req.query.organizationId as string | undefined,
+        organizationId: callerOrg(req),
         isHeadquarters: req.query.isHeadquarters === 'true',
         parentStoreId: req.query.parentStoreId as string | undefined,
         isActive: req.query.isActive === 'true' ? true : req.query.isActive === 'false' ? false : undefined,
@@ -259,7 +276,7 @@ export class StoreController {
       },
       {
         page: req.query.page ? parseInt(req.query.page as string, 10) : undefined,
-        limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined,
+        limit: req.query.limit ? parsePagination(req.query).limit : undefined,
       },
       req.query.sortField && req.query.sortDirection
         ? { field: req.query.sortField as string, direction: req.query.sortDirection as 'asc' | 'desc' }

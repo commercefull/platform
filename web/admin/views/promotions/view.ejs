@@ -209,7 +209,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function deletePromotion(promotionId, promotionName) {
   document.getElementById('deletePromotionName').textContent = promotionName;
   document.getElementById('confirmDeleteBtn').onclick = function() {

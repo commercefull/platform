@@ -42,10 +42,7 @@ export class ProductCatalogAdapter implements CatalogQueryPort {
           productIds: filters.productIds,
           excludeProductIds: filters.excludeProductIds,
         },
-        limit,
-        offset,
-        orderBy,
-        orderDirection,
+        { limit, offset, orderBy, orderDirection },
       ),
     );
 

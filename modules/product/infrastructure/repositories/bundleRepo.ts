@@ -6,9 +6,9 @@
 import { query, queryOne } from '../../../../libs/db';
 import { ProductBundle as DbProductBundle, ProductBundleItem as DbProductBundleItem } from '../../../../libs/db/types';
 import { ProductNotFoundError } from '../../domain/errors/ProductErrors';
-import productBasePriceRepo from '../../../pricing/infrastructure/repositories/productBasePriceRepo';
-import { ProductPricingAdapter } from '../acl/ProductPricingAdapter';
+import type { ProductPricingAdapter } from '../acl/ProductPricingAdapter';
 
+import { PRODUCT_BUNDLE_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Types
 // ============================================================================
@@ -24,7 +24,10 @@ export type BundleItem = DbProductBundleItem;
 // ============================================================================
 
 export async function getBundle(productBundleId: string): Promise<ProductBundle | null> {
-  const row = await queryOne<DbProductBundle>('SELECT * FROM "productBundle" WHERE "productBundleId" = $1', [productBundleId]);
+  const row = await queryOne<DbProductBundle>(
+    'SELECT "productBundleId", "productId", "name", "slug", "description", "bundleType", "pricingType", "fixedPriceCents", "discountPercent", "discountAmountCents", "minPriceCents", "maxPriceCents", "currencyCode", "minItems", "maxItems", "minQuantity", "maxQuantity", "requireAllItems", "allowDuplicates", "showSavings", "savingsAmountCents", "savingsPercent", "imageUrl", "sortOrder", "isActive", "startDate", "endDate", "metadata", "createdAt", "updatedAt" FROM "productBundle" WHERE "productBundleId" = $1',
+    [productBundleId],
+  );
   return row ? mapToBundle(row) : null;
 }
 
@@ -33,13 +36,16 @@ export async function getBundle(productBundleId: string): Promise<ProductBundle 
 // ============================================================================
 
 export async function getBundleItem(bundleItemId: string): Promise<BundleItem | null> {
-  const row = await queryOne<DbProductBundleItem>('SELECT * FROM "productBundleItem" WHERE "bundleItemId" = $1', [bundleItemId]);
+  const row = await queryOne<DbProductBundleItem>(
+    'SELECT "bundleItemId", "productBundleId", "productId", "productVariantId", "slotName", "quantity", "minQuantity", "maxQuantity", "isRequired", "isDefault", "priceAdjustmentCents", "discountPercent", "sortOrder", "metadata", "createdAt", "updatedAt" FROM "productBundleItem" WHERE "bundleItemId" = $1',
+    [bundleItemId],
+  );
   return row ? mapToBundleItem(row) : null;
 }
 
 export async function getBundleItems(productBundleId: string): Promise<BundleItem[]> {
   const rows = await query<DbProductBundleItem[]>(
-    'SELECT * FROM "productBundleItem" WHERE "productBundleId" = $1 ORDER BY "sortOrder" ASC',
+    'SELECT "bundleItemId", "productBundleId", "productId", "productVariantId", "slotName", "quantity", "minQuantity", "maxQuantity", "isRequired", "isDefault", "priceAdjustmentCents", "discountPercent", "sortOrder", "metadata", "createdAt", "updatedAt" FROM "productBundleItem" WHERE "productBundleId" = $1 ORDER BY "sortOrder" ASC',
     [productBundleId],
   );
   return (rows || []).map(mapToBundleItem);
@@ -49,10 +55,16 @@ export async function getBundleItems(productBundleId: string): Promise<BundleIte
 // Bundle Pricing
 // ============================================================================
 
-const productPricingPort = new ProductPricingAdapter(productBasePriceRepo);
+let productPricingPort: ProductPricingAdapter | null = null;
+
+/** Wired at the composition root — the ACL adapter itself is constructed in wired.ts. */
+export function setProductPricingPort(port: ProductPricingAdapter): void {
+  productPricingPort = port;
+}
 
 /** Effective catalog price in integer cents, resolved from the pricing-owned store. */
 async function getProductPriceCents(productId: string, productVariantId?: string): Promise<number> {
+  if (!productPricingPort) throw new Error('ProductPricingPort not initialized');
   const price = await productPricingPort.getBasePrice(productId, productVariantId);
   if (!price) return 0;
   return price.salePriceCents ?? price.priceCents;
@@ -76,7 +88,10 @@ function mapToBundleItem(row: DbProductBundleItem): BundleItem {
 }
 
 export async function getBundleByProductId(productId: string): Promise<ProductBundle | null> {
-  const row = await queryOne<DbProductBundle>('SELECT * FROM "productBundle" WHERE "productId" = $1', [productId]);
+  const row = await queryOne<DbProductBundle>(
+    'SELECT "productBundleId", "productId", "name", "slug", "description", "bundleType", "pricingType", "fixedPriceCents", "discountPercent", "discountAmountCents", "minPriceCents", "maxPriceCents", "currencyCode", "minItems", "maxItems", "minQuantity", "maxQuantity", "requireAllItems", "allowDuplicates", "showSavings", "savingsAmountCents", "savingsPercent", "imageUrl", "sortOrder", "isActive", "startDate", "endDate", "metadata", "createdAt", "updatedAt" FROM "productBundle" WHERE "productId" = $1',
+    [productId],
+  );
   return row ? mapToBundle(row) : null;
 }
 
@@ -103,7 +118,7 @@ export async function getBundles(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbProductBundle[]>(
-    `SELECT * FROM "productBundle" WHERE ${whereClause} 
+    `SELECT ${PRODUCT_BUNDLE_COLUMNS} FROM "productBundle" WHERE ${whereClause} 
      ORDER BY "sortOrder" ASC, "createdAt" DESC
      LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
@@ -118,8 +133,7 @@ export async function getBundles(
 export async function getActiveBundles(): Promise<ProductBundle[]> {
   const now = new Date().toISOString();
   const rows = await query<DbProductBundle[]>(
-    `SELECT * FROM "productBundle" 
-     WHERE "isActive" = true 
+    `SELECT ${PRODUCT_BUNDLE_COLUMNS} FROM "productBundle" WHERE "isActive" = true 
      AND ("startDate" IS NULL OR "startDate" <= $1)
      AND ("endDate" IS NULL OR "endDate" >= $1)
      ORDER BY "sortOrder" ASC`,

@@ -43,11 +43,13 @@ import {
   deletePriceRule,
 } from '../controllers/pricingBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
 // Apply authentication and permission middleware for all routes
 router.use('/pricing', isOrganizationLoggedIn);
+router.use('/pricing', requireResourceAccess('pricing'), requireStoreAccess());
 
 /**
  * Pricing Rules Routes

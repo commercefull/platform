@@ -358,9 +358,7 @@ export class SamlAssertionParser {
   }
 
   private extractValue(xml: string, tag: string): string | undefined {
-    const patterns = [
-      new RegExp(`<(?:saml:|samlp:|ds:)?${tag}\\b[^>]*>([^<]+)<\\/(?:saml:|samlp:|ds:)?${tag}>`, 'i'),
-    ];
+    const patterns = [new RegExp(`<(?:saml:|samlp:|ds:)?${tag}\\b[^>]*>([^<]+)<\\/(?:saml:|samlp:|ds:)?${tag}>`, 'i')];
     for (const pattern of patterns) {
       const match = xml.match(pattern);
       if (match?.[1]) return match[1].trim();

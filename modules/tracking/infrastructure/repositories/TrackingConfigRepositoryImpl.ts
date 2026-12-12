@@ -5,19 +5,26 @@ import type { TrackingConfig as DbTrackingConfig } from '../../../../libs/db/typ
 
 export class TrackingConfigRepositoryImpl implements TrackingConfigRepository {
   async findById(configId: string): Promise<TrackingConfig | null> {
-    const row = await queryOne<DbTrackingConfig>('SELECT * FROM "trackingConfig" WHERE "configId" = $1', [configId]);
+    const row = await queryOne<DbTrackingConfig>(
+      'SELECT "configId", "storeId", "organizationId", "status", "gtm", "metaCapi", "eventMappings", "defaultConsentCategory", "hashPii", "serverSideEnabled", "createdAt", "updatedAt" FROM "trackingConfig" WHERE "configId" = $1',
+      [configId],
+    );
     return row ? this.mapToEntity(row) : null;
   }
 
   async findByStoreId(storeId: string): Promise<TrackingConfig | null> {
-    const row = await queryOne<DbTrackingConfig>('SELECT * FROM "trackingConfig" WHERE "storeId" = $1', [storeId]);
+    const row = await queryOne<DbTrackingConfig>(
+      'SELECT "configId", "storeId", "organizationId", "status", "gtm", "metaCapi", "eventMappings", "defaultConsentCategory", "hashPii", "serverSideEnabled", "createdAt", "updatedAt" FROM "trackingConfig" WHERE "storeId" = $1',
+      [storeId],
+    );
     return row ? this.mapToEntity(row) : null;
   }
 
   async findByOrganizationId(organizationId: string): Promise<TrackingConfig[]> {
-    const rows = await query<DbTrackingConfig[]>('SELECT * FROM "trackingConfig" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC', [
-      organizationId,
-    ]);
+    const rows = await query<DbTrackingConfig[]>(
+      'SELECT "configId", "storeId", "organizationId", "status", "gtm", "metaCapi", "eventMappings", "defaultConsentCategory", "hashPii", "serverSideEnabled", "createdAt", "updatedAt" FROM "trackingConfig" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
+      [organizationId],
+    );
     return (rows || []).map(row => this.mapToEntity(row));
   }
 

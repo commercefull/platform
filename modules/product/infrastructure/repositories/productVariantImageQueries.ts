@@ -9,19 +9,26 @@ import type { ProductVariant } from '../../domain/entities/ProductVariant';
 import { mapToVariant } from './productRowMappers';
 
 export async function findVariantsByProductId(productId: string): Promise<ProductVariant[]> {
-  const rows = await query<DbProductVariant[]>('SELECT * FROM "productVariant" WHERE "productId" = $1 ORDER BY "position" ASC', [
-    productId,
-  ]);
+  const rows = await query<DbProductVariant[]>(
+    'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE "productId" = $1 ORDER BY "position" ASC',
+    [productId],
+  );
   return (rows || []).map(row => mapToVariant(row));
 }
 
 export async function findVariantById(variantId: string): Promise<ProductVariant | null> {
-  const row = await queryOne<DbProductVariant>('SELECT * FROM "productVariant" WHERE "productVariantId" = $1', [variantId]);
+  const row = await queryOne<DbProductVariant>(
+    'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE "productVariantId" = $1',
+    [variantId],
+  );
   return row ? mapToVariant(row) : null;
 }
 
 export async function findVariantBySku(sku: string): Promise<ProductVariant | null> {
-  const row = await queryOne<DbProductVariant>('SELECT * FROM "productVariant" WHERE sku = $1', [sku]);
+  const row = await queryOne<DbProductVariant>(
+    'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE sku = $1',
+    [sku],
+  );
   return row ? mapToVariant(row) : null;
 }
 
@@ -87,13 +94,19 @@ export async function deleteVariant(variantId: string): Promise<void> {
 }
 
 export async function getDefaultVariant(productId: string): Promise<ProductVariant | null> {
-  const row = await queryOne<DbProductVariant>('SELECT * FROM "productVariant" WHERE "productId" = $1 AND "isDefault" = true', [productId]);
+  const row = await queryOne<DbProductVariant>(
+    'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE "productId" = $1 AND "isDefault" = true',
+    [productId],
+  );
   return row ? mapToVariant(row) : null;
 }
 
 // Image methods
 export async function getProductImages(productId: string): Promise<ProductImage[]> {
-  const rows = await query<DbProductImage[]>('SELECT * FROM "productImage" WHERE "productId" = $1 ORDER BY position ASC', [productId]);
+  const rows = await query<DbProductImage[]>(
+    'SELECT "productImageId", "createdAt", "updatedAt", "productId", "productVariantId", "url", "alt", "title", "position", "width", "height", "size", "type", "isPrimary", "isVisible" FROM "productImage" WHERE "productId" = $1 ORDER BY position ASC',
+    [productId],
+  );
   return (rows || []).map(row => ({
     imageId: row.productImageId,
     url: row.url,

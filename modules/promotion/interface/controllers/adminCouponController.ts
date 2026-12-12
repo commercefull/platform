@@ -9,6 +9,7 @@ import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { toMinorUnits } from '../../../../libs/money';
 import { manageCouponsUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Coupon Management
@@ -17,8 +18,8 @@ import { manageCouponsUseCase } from '../../application/wired';
 export const listCoupons = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const status = req.query.status as string;
   const isActive = req.query.isActive ? req.query.isActive === 'true' : undefined;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const coupons = await manageCouponsUseCase.findAll('default-organization', {
     isActive,

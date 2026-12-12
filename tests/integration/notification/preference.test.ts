@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { testPreferenceData, SEEDED_PREFERENCE_ID } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 /**
  * Interface for NotificationPreference objects to ensure type safety in tests

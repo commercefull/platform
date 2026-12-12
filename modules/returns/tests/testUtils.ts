@@ -9,6 +9,13 @@ jest.mock('../../../libs/events/eventBus', () => ({
   eventBus: { emit: jest.fn(), registerHandler: jest.fn() },
 }));
 
+jest.mock('../../../libs/db', () => ({
+  query: jest.fn(),
+  queryOne: jest.fn(),
+  // In-memory doubles don't lock — run the closure directly (INT-04).
+  withTransaction: async (fn: (client?: unknown) => Promise<unknown>) => fn(),
+}));
+
 jest.mock('../../../libs/logger', () => ({
   logger: { warn: jest.fn(), warning: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));

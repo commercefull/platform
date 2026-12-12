@@ -1,6 +1,7 @@
 import { GetOrderCommand } from '../../application/useCases/GetOrder';
 import { GetCustomerOrdersCommand } from '../../application/useCases/GetCustomerOrders';
 import { ListOrdersCommand } from '../../application/useCases/ListOrders';
+import { parsePagination } from '../../../../libs/validation';
 import { requireCustomerAuth, requireBusinessAuth, type GraphQLAuthContext } from '../../../../libs/graphqlAuth';
 import { getOrderUseCase, getCustomerOrdersUseCase, listOrdersUseCase } from '../../application/useCases/wired';
 
@@ -33,13 +34,8 @@ export const orderResolvers = {
     ) => {
       const { customerId } = requireCustomerAuth(context);
       const useCase = getCustomerOrdersUseCase;
-      const command = new GetCustomerOrdersCommand(
-        customerId,
-        args.limit ?? 20,
-        args.offset ?? 0,
-        args.orderBy ?? 'createdAt',
-        args.orderDirection ?? 'desc',
-      );
+      const { limit, offset } = parsePagination({ limit: args.limit, offset: args.offset });
+      const command = new GetCustomerOrdersCommand(customerId, limit, offset, args.orderBy ?? 'createdAt', args.orderDirection ?? 'desc');
       return useCase.execute(command);
     },
 
@@ -56,13 +52,13 @@ export const orderResolvers = {
     ) => {
       requireBusinessAuth(context);
       const useCase = listOrdersUseCase;
-      const command = new ListOrdersCommand(
-        args.filters as Record<string, unknown> | undefined,
-        args.limit ?? 50,
-        args.offset ?? 0,
-        args.orderBy ?? 'createdAt',
-        args.orderDirection ?? 'desc',
-      );
+      const { limit, offset } = parsePagination({ limit: args.limit, offset: args.offset });
+      const command = new ListOrdersCommand(args.filters as Record<string, unknown> | undefined, {
+        limit,
+        offset,
+        orderBy: args.orderBy ?? 'createdAt',
+        orderDirection: args.orderDirection ?? 'desc',
+      });
       return useCase.execute(command);
     },
   },

@@ -13,8 +13,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { randomUUID } from 'node:crypto';
+import { createTestClient } from '../testUtils';
 
 describe('Coupon Business API', () => {
   let client: AxiosInstance;
@@ -31,8 +32,6 @@ describe('Coupon Business API', () => {
 
   describe('POST /business/coupons', () => {
     it('should create a percentage coupon successfully', async () => {
-      if (!adminToken) return;
-
       const couponData = {
         code: `TEST-${Date.now()}`,
         name: 'Test Percentage Coupon',
@@ -58,8 +57,6 @@ describe('Coupon Business API', () => {
     });
 
     it('should create a fixed amount coupon successfully', async () => {
-      if (!adminToken) return;
-
       const couponData = {
         code: `FIXED-${Date.now()}`,
         name: 'Test Fixed Coupon',
@@ -79,8 +76,6 @@ describe('Coupon Business API', () => {
     });
 
     it('should reject coupon creation with missing code', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons',
         {
@@ -96,8 +91,6 @@ describe('Coupon Business API', () => {
     });
 
     it('should reject coupon creation with missing name', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons',
         {
@@ -115,8 +108,6 @@ describe('Coupon Business API', () => {
 
   describe('GET /business/coupons', () => {
     it('should list coupons with default pagination', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/coupons', {
         headers: authHeaders(),
       });
@@ -126,8 +117,6 @@ describe('Coupon Business API', () => {
     });
 
     it('should filter coupons by active status', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/coupons', {
         headers: authHeaders(),
         params: { isActive: 'true' },
@@ -138,8 +127,6 @@ describe('Coupon Business API', () => {
     });
 
     it('should support pagination with limit', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/coupons', {
         headers: authHeaders(),
         params: { limit: 5, offset: 0 },
@@ -152,8 +139,6 @@ describe('Coupon Business API', () => {
 
   describe('GET /business/coupons/:couponId', () => {
     it('should return 404 for non-existent coupon', async () => {
-      if (!adminToken) return;
-
       const response = await client.get(`/business/coupons/${randomUUID()}`, {
         headers: authHeaders(),
       });
@@ -162,8 +147,6 @@ describe('Coupon Business API', () => {
     });
 
     it('should reject invalid UUID format', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/coupons/not-a-uuid', {
         headers: authHeaders(),
       });
@@ -186,16 +169,12 @@ describe('Coupon Business API', () => {
 
   describe('POST /business/coupons/validate', () => {
     it('should reject validation with missing order value', async () => {
-      if (!adminToken) return;
-
       const response = await client.post('/business/coupons/validate', { code: 'INVALID-CODE' }, { headers: authHeaders() });
 
       expectStatus(response, 400);
     });
 
     it('should reject validation with non-existent coupon code', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons/validate',
         { code: 'NON-EXISTENT-CODE-12345', orderValue: 100 },
@@ -208,8 +187,6 @@ describe('Coupon Business API', () => {
 
   describe('GET /business/coupons/validate/:code', () => {
     it('should reject validation with non-existent code', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/coupons/validate/NON-EXISTENT-CODE-12345', { headers: authHeaders() });
 
       expectStatus(response, 400);
@@ -218,8 +195,6 @@ describe('Coupon Business API', () => {
 
   describe('DELETE /business/coupons/:couponId', () => {
     it('should return error for non-existent coupon', async () => {
-      if (!adminToken) return;
-
       const response = await client.delete(`/business/coupons/${randomUUID()}`, {
         headers: authHeaders(),
       });

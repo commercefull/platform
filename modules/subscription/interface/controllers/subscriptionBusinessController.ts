@@ -12,6 +12,7 @@ import {
   manageAdminSubscriptionsUseCase,
   processBillingCycleUseCase,
 } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 const adminSubscriptions = manageAdminSubscriptionsUseCase;
 
@@ -114,7 +115,7 @@ export const getCustomerSubscriptions: AsyncHandler = async (req, res, _next) =>
   const { customerId, status, limit, offset } = req.query;
   const result = await adminSubscriptions.getCustomerSubscriptions(
     { customerId: customerId as string, status: status as SubscriptionStatus | undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };

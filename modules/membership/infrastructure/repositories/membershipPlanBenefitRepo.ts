@@ -4,6 +4,7 @@ import { MembershipPlanBenefitAlreadyExistsError, FailedToCreateMembershipError 
 import type { MembershipPlanBenefit } from '../../domain/repositories/MembershipRepository';
 import type { MembershipPlanBenefit as DbMembershipPlanBenefit } from '../../../../libs/db/types';
 
+import { MEMBERSHIP_PLAN_BENEFIT_COLUMNS } from 'libs/db/columns';
 export type { MembershipPlanBenefit };
 type MembershipPlanBenefitCreateParams = Omit<MembershipPlanBenefit, 'membershipPlanBenefitId' | 'createdAt' | 'updatedAt'>;
 type MembershipPlanBenefitUpdateParams = Partial<
@@ -27,12 +28,15 @@ function rowToBenefit(row: DbMembershipPlanBenefit): MembershipPlanBenefit {
 
 class MembershipPlanBenefitRepo {
   async findById(id: string): Promise<MembershipPlanBenefit | null> {
-    const row = await queryOne<DbMembershipPlanBenefit>(`SELECT * FROM "membershipPlanBenefit" WHERE "membershipPlanBenefitId" = $1`, [id]);
+    const row = await queryOne<DbMembershipPlanBenefit>(
+      `SELECT ${MEMBERSHIP_PLAN_BENEFIT_COLUMNS} FROM "membershipPlanBenefit" WHERE "membershipPlanBenefitId" = $1`,
+      [id],
+    );
     return row ? rowToBenefit(row) : null;
   }
 
   async findByPlanId(planId: string, activeOnly = false): Promise<MembershipPlanBenefit[]> {
-    let sql = `SELECT * FROM "membershipPlanBenefit" WHERE "planId" = $1`;
+    let sql = `SELECT ${MEMBERSHIP_PLAN_BENEFIT_COLUMNS} FROM "membershipPlanBenefit" WHERE "planId" = $1`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "priority" DESC`;
     const rows = await query<DbMembershipPlanBenefit[]>(sql, [planId]);
@@ -41,17 +45,17 @@ class MembershipPlanBenefitRepo {
 
   async findByBenefitId(benefitId: string): Promise<MembershipPlanBenefit[]> {
     const rows = await query<DbMembershipPlanBenefit[]>(
-      `SELECT * FROM "membershipPlanBenefit" WHERE "benefitId" = $1 ORDER BY "priority" DESC`,
+      `SELECT ${MEMBERSHIP_PLAN_BENEFIT_COLUMNS} FROM "membershipPlanBenefit" WHERE "benefitId" = $1 ORDER BY "priority" DESC`,
       [benefitId],
     );
     return (rows || []).map(rowToBenefit);
   }
 
   async findByPlanAndBenefit(planId: string, benefitId: string): Promise<MembershipPlanBenefit | null> {
-    const row = await queryOne<DbMembershipPlanBenefit>(`SELECT * FROM "membershipPlanBenefit" WHERE "planId" = $1 AND "benefitId" = $2`, [
-      planId,
-      benefitId,
-    ]);
+    const row = await queryOne<DbMembershipPlanBenefit>(
+      `SELECT ${MEMBERSHIP_PLAN_BENEFIT_COLUMNS} FROM "membershipPlanBenefit" WHERE "planId" = $1 AND "benefitId" = $2`,
+      [planId, benefitId],
+    );
     return row ? rowToBenefit(row) : null;
   }
 

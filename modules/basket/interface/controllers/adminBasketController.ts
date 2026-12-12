@@ -8,6 +8,7 @@ import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { manageAdminBasketUseCase as manageBasketUseCase } from '../../application/useCases/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Abandoned Cart Management
@@ -15,8 +16,8 @@ import { adminRespond } from '../../../../libs/adminRespond';
 
 export const listAbandonedCarts = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const olderThanDays = parseInt(req.query.days as string) || 7;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const { abandonedBaskets, expiredBaskets, stats } = await manageBasketUseCase.getAbandonedCartStats(olderThanDays);
 

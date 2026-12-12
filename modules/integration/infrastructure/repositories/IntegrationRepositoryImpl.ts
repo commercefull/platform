@@ -4,6 +4,7 @@ import type { Integration as DbIntegration } from '../../../../libs/db/types';
 import { Integration, type IntegrationProps, type IntegrationStatus } from '../../domain/entities/Integration';
 import type { IntegrationRepository, IntegrationFilters } from '../../domain/repositories/IntegrationRepository';
 
+import { INTEGRATION_COLUMNS } from 'libs/db/columns';
 type IntegrationDbRow = DbIntegration;
 
 export class IntegrationRepositoryImpl implements IntegrationRepository {
@@ -34,13 +35,15 @@ export class IntegrationRepositoryImpl implements IntegrationRepository {
   }
 
   async findById(integrationId: string): Promise<Integration | null> {
-    const row = await queryOne<IntegrationDbRow>(`SELECT * FROM "${Table.Integration}" WHERE "integrationId" = $1`, [integrationId]);
+    const row = await queryOne<IntegrationDbRow>(`SELECT ${INTEGRATION_COLUMNS} FROM "${Table.Integration}" WHERE "integrationId" = $1`, [
+      integrationId,
+    ]);
     if (!row) return null;
     return Integration.reconstitute(this.mapRowToProps(row));
   }
 
   async findByOrganization(organizationId: string, filters?: IntegrationFilters): Promise<Integration[]> {
-    let sql = `SELECT * FROM "${Table.Integration}" WHERE "organizationId" = $1`;
+    let sql = `SELECT ${INTEGRATION_COLUMNS} FROM "${Table.Integration}" WHERE "organizationId" = $1`;
     const params: unknown[] = [organizationId];
     if (filters?.provider) {
       params.push(filters.provider);
@@ -56,7 +59,7 @@ export class IntegrationRepositoryImpl implements IntegrationRepository {
   }
 
   async findByProvider(provider: string, filters?: { status?: IntegrationStatus }): Promise<Integration[]> {
-    let sql = `SELECT * FROM "${Table.Integration}" WHERE "provider" = $1`;
+    let sql = `SELECT ${INTEGRATION_COLUMNS} FROM "${Table.Integration}" WHERE "provider" = $1`;
     const params: unknown[] = [provider];
     if (filters?.status) {
       params.push(filters.status);

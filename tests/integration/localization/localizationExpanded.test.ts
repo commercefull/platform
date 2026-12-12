@@ -13,7 +13,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Localization Expanded Tests', () => {
   let client: AxiosInstance;

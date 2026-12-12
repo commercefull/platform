@@ -14,6 +14,7 @@
  */
 
 import { query } from '../db';
+import { sanitizeSortDirection } from '../db/searchHelpers';
 import { Table } from '../db/types';
 import { logger } from '../logger';
 import { computeFtsFacets } from './postgresFtsFacets';
@@ -279,7 +280,7 @@ export class PostgresFtsAdapter implements SearchAdapter {
     const whereClause = `WHERE ${b.conditions.join(' AND ')}`;
     const joinClause = b.joins.join(' ');
 
-    const orderBy = this.buildOrderBy(b, searchQuery);
+    const orderClause = this.buildOrderBy(b, searchQuery);
     const scoreExpr = this.buildScoreExpr(b, searchQuery);
 
     const sql = `
@@ -302,7 +303,7 @@ export class PostgresFtsAdapter implements SearchAdapter {
       FROM "${PRODUCT_TABLE}" p
       ${joinClause}
       ${whereClause}
-      ORDER BY ${orderBy}
+      ORDER BY ${orderClause}
       LIMIT $${b.paramIndex} OFFSET $${b.paramIndex + 1}
     `;
 
@@ -411,19 +412,20 @@ export class PostgresFtsAdapter implements SearchAdapter {
 
   // ORDER BY — relevance pushes an extra tsquery param onto the builder
   private buildOrderBy(b: FtsQueryBuilder, searchQuery: SearchQuery): string {
-    const sortOrder = (searchQuery.sortOrder || 'desc').toUpperCase();
+    // ORDER BY direction cannot be parameterized — validate before interpolation (SEC-01).
+    const safeDir = sanitizeSortDirection(searchQuery.sortOrder, 'DESC');
 
     switch (searchQuery.sortBy) {
       case 'name':
-        return `p."name" ${sortOrder}`;
+        return `p."name" ${safeDir}`;
       case 'price':
-        return `bp."priceCents" ${sortOrder}`;
+        return `bp."priceCents" ${safeDir}`;
       case 'createdAt':
-        return `p."createdAt" ${sortOrder}`;
+        return `p."createdAt" ${safeDir}`;
       case 'popularity':
-        return `p."reviewCount" ${sortOrder}, p."averageRating" ${sortOrder}`;
+        return `p."reviewCount" ${safeDir}, p."averageRating" ${safeDir}`;
       case 'rating':
-        return `p."averageRating" ${sortOrder} NULLS LAST`;
+        return `p."averageRating" ${safeDir} NULLS LAST`;
       case 'relevance':
         if (searchQuery.query) {
           // Use ts_rank_cd for relevance scoring

@@ -6,6 +6,7 @@ import type { StoreCreditEntryType, CustomerStoreCreditBalance } from '../../dom
 import { ReturnValidationError } from '../../domain/errors/ReturnErrors';
 import type { StoreCreditLedger as DbStoreCreditLedger } from '../../../../libs/db/types';
 
+import { STORE_CREDIT_LEDGER_COLUMNS } from 'libs/db/columns';
 export class StoreCreditRepositoryImpl implements StoreCreditRepository {
   async getBalance(customerId: string): Promise<CustomerStoreCreditBalance> {
     const row = await queryOne<{
@@ -59,7 +60,16 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
         "customerId", "entryType", "referenceType", "referenceId",
         "amountCents", "balanceAfterCents", "currencyCode", "reason", "notes",
         "createdBy", "expiresAt", "createdAt", "updatedAt"
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      )
+      SELECT $1, $2, $3, $4, $5,
+             /* INT-04: balance computed atomically with the row insert —
+                a correlated read would race a concurrent entry. */
+             COALESCE((SELECT SUM(CASE WHEN "entryType" = 'credit' THEN "amountCents"
+                                       WHEN "entryType" IN ('debit', 'expiry') THEN -"amountCents"
+                                       ELSE 0 END)
+                       FROM "storeCreditLedger" WHERE "customerId" = $1), 0)
+               + CASE WHEN $2 IN ('debit', 'expiry') THEN -$5 ELSE $5 END,
+             $7, $8, $9, $10, $11, $12, $13
        RETURNING *`,
       [
         props.customerId,
@@ -96,7 +106,7 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
 
   async getLedger(customerId: string, limit = 50): Promise<StoreCreditLedgerEntry[]> {
     const rows = await query<DbStoreCreditLedger[]>(
-      `SELECT * FROM "storeCreditLedger" WHERE "customerId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
+      `SELECT ${STORE_CREDIT_LEDGER_COLUMNS} FROM "storeCreditLedger" WHERE "customerId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
       [customerId, limit],
     );
     return (rows || []).map((row: Record<string, unknown>) =>
@@ -120,10 +130,10 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
   }
 
   async findByReference(referenceType: string, referenceId: string): Promise<StoreCreditLedgerEntry | null> {
-    const row = await queryOne<DbStoreCreditLedger>(`SELECT * FROM "storeCreditLedger" WHERE "referenceType" = $1 AND "referenceId" = $2`, [
-      referenceType,
-      referenceId,
-    ]);
+    const row = await queryOne<DbStoreCreditLedger>(
+      `SELECT ${STORE_CREDIT_LEDGER_COLUMNS} FROM "storeCreditLedger" WHERE "referenceType" = $1 AND "referenceId" = $2`,
+      [referenceType, referenceId],
+    );
     if (!row) return null;
     return StoreCreditLedgerEntry.reconstitute({
       storeCreditLedgerId: row.storeCreditLedgerId as string,

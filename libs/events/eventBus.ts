@@ -1,7 +1,10 @@
 import EventEmitter from 'events';
+import { randomUUID } from 'crypto';
 import { logger } from '../logger';
-import { getCorrelationId } from '../correlationId';
-import { getEventPublisher, setEventDispatch } from './transportRegistry';
+import { getCorrelationId, runWithCorrelationId } from '../correlationId';
+import { getEventPublisher, setEventDispatch, getEventTransportProvider } from './transportRegistry';
+import { query } from '../db';
+import { isDatabaseConfigured } from '../db/poolConfig';
 
 export type { EventType, EventPayload } from './eventTypes';
 import type { EventType, EventPayload, EventHandler } from './eventTypes';
@@ -24,17 +27,32 @@ class EventBus {
    * in-process; other providers persist/publish for their subscriber to
    * deliver to dispatch().
    */
-  async emit(type: EventType, data: unknown, correlationId?: string, source?: string): Promise<void> {
+  emit(type: EventType, data: unknown, correlationId?: string, source?: string): Promise<void> {
     const payload: EventPayload = {
       type,
       data,
       timestamp: new Date(),
       correlationId: correlationId ?? getCorrelationId(),
       source,
+      eventId: randomUUID(),
     };
 
     logger.debug('Event emitted', { type, correlationId: payload.correlationId, source });
-    await getEventPublisher().publish(payload);
+
+    // Attach the logging .catch() directly to the returned promise so
+    // fire-and-forget callers cannot trigger unhandledRejection → shutdown,
+    // while awaiting callers still observe the rejection.
+    const published = Promise.resolve().then(() => getEventPublisher().publish(payload));
+    published.catch((err: unknown) => {
+      logger.error('Event publish failed', {
+        type,
+        correlationId: payload.correlationId,
+        source,
+        error: (err as Error).message,
+        stack: (err as Error).stack,
+      });
+    });
+    return published;
   }
 
   /**
@@ -46,36 +64,84 @@ class EventBus {
    * handler throws, the error is re-thrown so the provider can retry/nack.
    */
   async dispatch(payload: EventPayload): Promise<void> {
-    const { type } = payload;
+    // Restore the originating request's correlation context so handler logs
+    // and any re-emitted events stay on the same trace.
+    await runWithCorrelationId(payload.correlationId, async () => {
+      const { type } = payload;
 
-    logger.debug('Dispatching event', { type, correlationId: payload.correlationId });
+      logger.debug('Dispatching event', { type, correlationId: payload.correlationId });
 
-    // Emit to EventEmitter listeners (wildcard + specific)
-    this.emitter.emit(type, payload);
-    this.emitter.emit('*', payload);
+      const errors: Error[] = [];
+      // Per-handler idempotency (INT-02): a redelivered event re-runs only the
+      // handlers that failed last time — processedEvent rows record success
+      // per (eventId, handlerName). Fail-open: a missing/migrated table or DB
+      // blip degrades to at-least-once rather than dropping deliveries.
+      const provider = getEventTransportProvider();
+      const dedupeEnabled = Boolean(payload.eventId) && isDatabaseConfigured() && provider !== undefined && provider !== 'memory';
+      const alreadyProcessed = async (handlerName: string): Promise<boolean> => {
+        if (!dedupeEnabled) return false;
+        try {
+          const rows = await query<{ processedEventId: string }[]>(
+            `SELECT "processedEventId" FROM "processedEvent" WHERE "eventId" = $1 AND "handlerName" = $2`,
+            [payload.eventId, handlerName],
+          );
+          return Boolean(rows?.length);
+        } catch {
+          return false;
+        }
+      };
+      const markProcessed = async (handlerName: string): Promise<void> => {
+        if (!dedupeEnabled) return;
+        await query(`INSERT INTO "processedEvent" ("eventId", "handlerName") VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
+          payload.eventId,
+          handlerName,
+        ]).catch(err => logger.error('Failed to record processed event', { type, handlerName, error: (err as Error).message }));
+      };
 
-    // Call registered handlers. Collect errors instead of swallowing.
-    const handlers = this.handlers.get(type) || [];
-    const errors: Error[] = [];
+      let handlerIndex = 0;
+      const runHandler = async (handler: EventHandler) => {
+        const handlerName = handler.name || `handler:${type}:${handlerIndex++}`;
+        try {
+          if (await alreadyProcessed(handlerName)) {
+            logger.debug('Skipping already-processed handler', { type, handlerName, correlationId: payload.correlationId });
+            return;
+          }
+          await handler(payload);
+          await markProcessed(handlerName);
+        } catch (err: unknown) {
+          logger.error('Event handler error (boundary caught)', {
+            type,
+            handlerName,
+            correlationId: payload.correlationId,
+            error: (err as Error).message,
+            stack: (err as Error).stack,
+          });
+          errors.push(err as Error);
+        }
+      };
 
-    for (const handler of handlers) {
-      try {
-        await handler(payload);
-      } catch (err: unknown) {
-        logger.error('Event handler error (boundary caught)', {
-          type,
-          correlationId: payload.correlationId,
-          error: (err as Error).message,
-          stack: (err as Error).stack,
-        });
-        errors.push(err as Error);
+      // EventEmitter listeners (on()/wildcard) — awaited with the same error
+      // boundary so async listeners can't float a rejection into
+      // unhandledRejection → shutdown.
+      for (const listener of this.emitter.listeners(type)) {
+        await runHandler(listener as EventHandler);
       }
-    }
+      for (const listener of this.emitter.listeners('*')) {
+        await runHandler(listener as EventHandler);
+      }
 
-    // If any handler failed, re-throw so the subscriber can retry/nack
-    if (errors.length > 0) {
-      throw new Error(`Event dispatch failed for ${type}: ${errors.length} handler(s) failed. First error: ${errors[0].message}`);
-    }
+      // Registered handlers — collect errors instead of swallowing.
+      for (const handler of this.handlers.get(type) || []) {
+        await runHandler(handler);
+      }
+
+      // If any handler failed, re-throw so the subscriber can retry/nack
+      if (errors.length > 0) {
+        throw new Error(
+          `Event dispatch failed for ${type}: ${errors.length} handler(s) failed. First error: ${errors[0]?.message ?? 'unknown error'}`,
+        );
+      }
+    });
   }
 
   /** @deprecated Use dispatch() — provider-neutral name. */

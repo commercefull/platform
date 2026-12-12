@@ -18,6 +18,7 @@ import {
   setLowStockThresholdUseCase,
 } from '../../application/wired';
 import { respond, respondError } from './inventoryRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Stock Transfer
@@ -204,7 +205,7 @@ export const listInventoryItems = async (req: HttpRequest, res: HttpResponse): P
     outOfStockOnly: req.query.outOfStockOnly === 'true',
     search: req.query.search as string | undefined,
     page: req.query.page ? parseInt(req.query.page as string, 10) : undefined,
-    limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined,
+    limit: req.query.limit ? parsePagination(req.query).limit : undefined,
     sortBy: req.query.sortBy as 'sku' | 'quantity' | 'updatedAt' | undefined,
     sortOrder: req.query.sortOrder as 'asc' | 'desc' | undefined,
   });

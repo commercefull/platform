@@ -58,12 +58,16 @@ async function create(input: CreatePickPackInput): Promise<WarehousePickPack> {
 }
 
 async function findById(id: string): Promise<WarehousePickPack | null> {
-  const row = await queryOne<DbWarehousePickPack>('SELECT * FROM "warehousePickPack" WHERE "warehousePickPackId" = $1', [id]);
+  const row = await queryOne<DbWarehousePickPack>(
+    'SELECT "warehousePickPackId", "distributionWarehouseId", "pickPackNumber", "orderId", "fulfillmentId", "status", "items", "assignedTo", "pickingStartedAt", "pickingCompletedAt", "packingStartedAt", "packingCompletedAt", "notes", "createdAt", "updatedAt" FROM "warehousePickPack" WHERE "warehousePickPackId" = $1',
+    [id],
+  );
   return row ? mapToPickPack(row) : null;
 }
 
 async function findByWarehouse(warehouseId: string, status?: string): Promise<WarehousePickPack[]> {
-  let sql = 'SELECT * FROM "warehousePickPack" WHERE "distributionWarehouseId" = $1';
+  let sql =
+    'SELECT "warehousePickPackId", "distributionWarehouseId", "pickPackNumber", "orderId", "fulfillmentId", "status", "items", "assignedTo", "pickingStartedAt", "pickingCompletedAt", "packingStartedAt", "packingCompletedAt", "notes", "createdAt", "updatedAt" FROM "warehousePickPack" WHERE "distributionWarehouseId" = $1';
   const params: unknown[] = [warehouseId];
   if (status) {
     sql += ' AND "status" = $2';

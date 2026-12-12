@@ -65,12 +65,16 @@ async function create(input: CreateReceivingInput): Promise<WarehouseReceiving> 
 }
 
 async function findById(id: string): Promise<WarehouseReceiving | null> {
-  const row = await queryOne<DbWarehouseReceiving>('SELECT * FROM "warehouseReceiving" WHERE "warehouseReceivingId" = $1', [id]);
+  const row = await queryOne<DbWarehouseReceiving>(
+    'SELECT "warehouseReceivingId", "distributionWarehouseId", "receiptNumber", "sourceType", "sourceId", "status", "expectedDate", "receivedDate", "carrierName", "trackingNumber", "packageCount", "notes", "hasDiscrepancies", "items", "completedAt", "receivedBy", "createdAt", "updatedAt" FROM "warehouseReceiving" WHERE "warehouseReceivingId" = $1',
+    [id],
+  );
   return row ? mapToReceiving(row) : null;
 }
 
 async function findByWarehouse(warehouseId: string, status?: string): Promise<WarehouseReceiving[]> {
-  let sql = 'SELECT * FROM "warehouseReceiving" WHERE "distributionWarehouseId" = $1';
+  let sql =
+    'SELECT "warehouseReceivingId", "distributionWarehouseId", "receiptNumber", "sourceType", "sourceId", "status", "expectedDate", "receivedDate", "carrierName", "trackingNumber", "packageCount", "notes", "hasDiscrepancies", "items", "completedAt", "receivedBy", "createdAt", "updatedAt" FROM "warehouseReceiving" WHERE "distributionWarehouseId" = $1';
   const params: unknown[] = [warehouseId];
   if (status) {
     sql += ' AND "status" = $2';

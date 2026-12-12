@@ -4,6 +4,7 @@ import type { ImportError as DbImportError } from '../../../../libs/db/types';
 import { ImportError, type ImportErrorProps, type ImportErrorSeverity } from '../../domain/entities/ImportError';
 import type { ImportErrorRepository } from '../../domain/repositories/MigrationRepository';
 
+import { IMPORT_ERROR_COLUMNS } from 'libs/db/columns';
 type ImportErrorDbRow = DbImportError;
 
 export class ImportErrorRepositoryImpl implements ImportErrorRepository {
@@ -31,13 +32,15 @@ export class ImportErrorRepositoryImpl implements ImportErrorRepository {
   }
 
   async findById(importErrorId: string): Promise<ImportError | null> {
-    const row = await queryOne<ImportErrorDbRow>(`SELECT * FROM "${Table.ImportError}" WHERE "importErrorId" = $1`, [importErrorId]);
+    const row = await queryOne<ImportErrorDbRow>(`SELECT ${IMPORT_ERROR_COLUMNS} FROM "${Table.ImportError}" WHERE "importErrorId" = $1`, [
+      importErrorId,
+    ]);
     if (!row) return null;
     return ImportError.reconstitute(this.mapRowToProps(row));
   }
 
   async findByJob(importJobId: string, filters?: { severity?: string; resolved?: boolean }): Promise<ImportError[]> {
-    let sql = `SELECT * FROM "${Table.ImportError}" WHERE "importJobId" = $1`;
+    let sql = `SELECT ${IMPORT_ERROR_COLUMNS} FROM "${Table.ImportError}" WHERE "importJobId" = $1`;
     const params: unknown[] = [importJobId];
     if (filters?.severity) {
       params.push(filters.severity);

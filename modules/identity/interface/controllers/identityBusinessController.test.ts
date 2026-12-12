@@ -8,10 +8,20 @@ jest.mock('../../../../libs/jobs/cronScheduler', () => ({
   JobScheduler: { scheduleEmail: jest.fn().mockResolvedValue(undefined) },
 }));
 
+jest.mock('../../domain/events/emitIdentityEvent', () => ({
+  emitOrganizationLogin: jest.fn(),
+  emitOrganizationRegistered: jest.fn(),
+}));
+
+jest.mock('../../../../libs/auth', () => ({
+  isAccessTokenBlacklisted: jest.fn().mockResolvedValue(false),
+}));
+
 jest.mock('../../application/wired', () => ({
   orgCredentialPort: {
     findByEmail: jest.fn(),
     findById: jest.fn(),
+    updateLoginTimestamp: jest.fn(),
     createPasswordResetToken: jest.fn(),
     verifyPasswordResetToken: jest.fn(),
     changePassword: jest.fn(),
@@ -33,6 +43,11 @@ jest.mock('../../application/wired', () => ({
 }));
 
 import {
+  loginOrganization,
+  registerOrganization,
+  issueTokenPair,
+  renewAccessToken,
+  checkTokenValidity,
   requestPasswordReset,
   resetPassword,
   getUserAuthDetails,
@@ -40,7 +55,15 @@ import {
   forceResetPassword,
   cleanupExpiredTokens,
 } from './identityBusinessController';
-import { orgCredentialPort, customerCredentialPort, logoutSessionUseCase } from '../../application/wired';
+import {
+  orgCredentialPort,
+  customerCredentialPort,
+  logoutSessionUseCase,
+  issueOrganizationTokenPairUseCase,
+  renewOrganizationAccessTokenUseCase,
+} from '../../application/wired';
+import { generateAccessToken } from '../../utils/jwtHelpers';
+import { emitOrganizationLogin, emitOrganizationRegistered } from '../../domain/events/emitIdentityEvent';
 
 function createMockRes() {
   const res = {
@@ -227,6 +250,133 @@ describe('identityBusinessController security controls', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(orgCredentialPort.changePassword).toHaveBeenCalledWith('org-B', 'NewPassword123!');
       expect(logoutSessionUseCase.revokeAllForUser).toHaveBeenCalledWith('org-B', 'organization');
+    });
+  });
+});
+
+describe('identityBusinessController remaining endpoints', () => {
+  const req = (overrides: Record<string, unknown> = {}) =>
+    ({ body: {}, query: {}, params: {}, headers: {}, ip: '1.2.3.4', ...overrides }) as never;
+
+  describe('loginOrganization', () => {
+    it('should 400 when email or password is missing', async () => {
+      const res = createMockRes();
+      await loginOrganization(req({ body: { email: 'a@b.com' } }), res);
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should 401 on bad credentials', async () => {
+      (orgCredentialPort.authenticate as jest.Mock).mockResolvedValue(null);
+      const res = createMockRes();
+      await loginOrganization(req({ body: { email: 'a@b.com', password: 'x' } }), res);
+      expect(res.status).toHaveBeenCalledWith(401);
+    });
+
+    it('should 403 for non-active accounts', async () => {
+      (orgCredentialPort.authenticate as jest.Mock).mockResolvedValue({ id: 'o-1', email: 'a@b.com', status: 'pending' });
+      const res = createMockRes();
+      await loginOrganization(req({ body: { email: 'a@b.com', password: 'x' } }), res);
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(res.json.mock.calls[0][0].message).toContain('pending');
+    });
+
+    it('should return a JWT and emit the login event for active orgs', async () => {
+      (orgCredentialPort.authenticate as jest.Mock).mockResolvedValue({ id: 'o-1', email: 'a@b.com', name: 'Org', status: 'active' });
+      const res = createMockRes();
+      await loginOrganization(req({ body: { email: 'a@b.com', password: 'x' }, headers: { 'user-agent': 'ua' } }), res);
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json.mock.calls[0][0].accessToken).toBeTruthy();
+      expect(emitOrganizationLogin).toHaveBeenCalledWith(expect.objectContaining({ organizationId: 'o-1', userAgent: 'ua' }));
+    });
+  });
+
+  describe('registerOrganization', () => {
+    const validBody = { email: 'n@e.com', password: 'password123', name: 'Biz' };
+
+    it('should 400 when required fields are missing', async () => {
+      const res = createMockRes();
+      await registerOrganization(req({ body: { email: 'a@b.com' } }), res);
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    it('should 409 when the email is already registered', async () => {
+      (orgCredentialPort.findByEmail as jest.Mock).mockResolvedValue({ id: 'existing' });
+      const res = createMockRes();
+      await registerOrganization(req({ body: validBody }), res);
+      expect(res.status).toHaveBeenCalledWith(409);
+    });
+
+    it('should create a pending org and emit the registration event', async () => {
+      (orgCredentialPort.findByEmail as jest.Mock).mockResolvedValue(null);
+      (orgCredentialPort.createWithPassword as jest.Mock).mockResolvedValue({
+        id: 'o-2',
+        email: 'n@e.com',
+        name: 'Biz',
+        status: 'pending',
+      });
+      const res = createMockRes();
+      await registerOrganization(req({ body: { ...validBody, phone: '5' } }), res);
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.json.mock.calls[0][0].organization.status).toBe('pending');
+      expect(res.json.mock.calls[0][0].accessToken).toBeUndefined();
+      expect(emitOrganizationRegistered).toHaveBeenCalledWith(expect.objectContaining({ organizationId: 'o-2' }));
+      expect(orgCredentialPort.createWithPassword).toHaveBeenCalledWith(expect.objectContaining({ status: 'pending' }));
+    });
+  });
+
+  describe('issueTokenPair + renewAccessToken + checkTokenValidity', () => {
+    it('should issue an org token pair', async () => {
+      (issueOrganizationTokenPairUseCase.execute as jest.Mock).mockResolvedValue({
+        accessToken: 'at',
+        refreshToken: 'rt',
+        expiresIn: 3600,
+        subject: { id: 'o-1', email: 'a@b.com', name: 'O' },
+      });
+      const res = createMockRes();
+      await issueTokenPair(req({ body: { email: 'a@b.com', password: 'x' } }), res);
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json.mock.calls[0][0].refreshToken).toBe('rt');
+    });
+
+    it('should renew an org access token', async () => {
+      (renewOrganizationAccessTokenUseCase.execute as jest.Mock).mockResolvedValue({ accessToken: 'new-at', expiresIn: 3600 });
+      const res = createMockRes();
+      await renewAccessToken(req({ body: { refreshToken: 'rt' } }), res);
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json.mock.calls[0][0].accessToken).toBe('new-at');
+    });
+
+    it('should validate org tokens and reject wrong roles', async () => {
+      const res = createMockRes();
+      await checkTokenValidity(req({ body: {} }), res);
+      expect(res.status).toHaveBeenCalledWith(400);
+
+      const res2 = createMockRes();
+      await checkTokenValidity(req({ body: { token: 'garbage' } }), res2);
+      expect(res2.status).toHaveBeenCalledWith(401);
+
+      const customerToken = generateAccessToken({
+        userId: 'c-1',
+        userEmail: 'c@b.com',
+        userRole: 'customer',
+        jwtSecret: 'test-secret-key-at-least-32-characters-long',
+        expiresIn: '1h',
+      });
+      const res3 = createMockRes();
+      await checkTokenValidity(req({ body: { token: customerToken } }), res3);
+      expect(res3.status).toHaveBeenCalledWith(401);
+
+      const orgToken = generateAccessToken({
+        userId: 'o-1',
+        userEmail: 'o@b.com',
+        userRole: 'organization',
+        jwtSecret: 'test-secret-key-at-least-32-characters-long',
+        expiresIn: '1h',
+      });
+      const res4 = createMockRes();
+      await checkTokenValidity(req({ body: { token: orgToken } }), res4);
+      expect(res4.status).toHaveBeenCalledWith(200);
+      expect(res4.json.mock.calls[0][0].organization.id).toBe('o-1');
     });
   });
 });

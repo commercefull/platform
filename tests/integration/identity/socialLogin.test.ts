@@ -4,14 +4,13 @@
  * Tests for OAuth/social login authentication endpoints.
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // ============================================================================
 // Test Configuration
 // ============================================================================
-
-const API_URL = process.env.API_URL || 'http://localhost:3000';
 
 let client: AxiosInstance;
 
@@ -39,14 +38,7 @@ const mockFacebookProfile = {
 // ============================================================================
 
 beforeAll(() => {
-  client = axios.create({
-    baseURL: API_URL,
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+  client = createTestClient();
 });
 
 // ============================================================================

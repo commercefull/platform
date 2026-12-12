@@ -14,10 +14,12 @@ import {
   deleteCoupon,
 } from '../controllers/CouponController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/coupons', isOrganizationLoggedIn);
+router.use('/coupons', requireResourceAccess('coupon'), requireStoreAccess());
 
 router.get('/coupons', asyncHandler(listCoupons));
 router.post('/coupons', asyncHandler(createCoupon));

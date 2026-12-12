@@ -21,6 +21,7 @@ import type {
   AnalyticsSearchQuery as DbAnalyticsSearchQuery,
 } from '../../../../libs/db/types';
 
+import { ANALYTICS_CUSTOMER_COHORT_COLUMNS, ANALYTICS_SEARCH_QUERY_COLUMNS } from 'libs/db/columns';
 export type { CustomerCohort };
 
 // ============================================================================
@@ -280,7 +281,7 @@ export async function getSearchQueries(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbAnalyticsSearchQuery[]>(
-    `SELECT * FROM "analyticsSearchQuery" WHERE ${whereClause} 
+    `SELECT ${ANALYTICS_SEARCH_QUERY_COLUMNS} FROM "analyticsSearchQuery" WHERE ${whereClause} 
      ORDER BY "searchCount" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
   );
@@ -351,7 +352,7 @@ export async function getCustomerCohorts(startMonth?: Date, endMonth?: Date): Pr
   }
 
   const rows = await query<DbAnalyticsCustomerCohort[]>(
-    `SELECT * FROM "analyticsCustomerCohort" WHERE ${whereClause} 
+    `SELECT ${ANALYTICS_CUSTOMER_COHORT_COLUMNS} FROM "analyticsCustomerCohort" WHERE ${whereClause} 
      ORDER BY "cohortMonth" DESC, "monthNumber" ASC`,
     params,
   );

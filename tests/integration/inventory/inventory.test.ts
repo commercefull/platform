@@ -4,13 +4,12 @@
  * Tests for inventory management endpoints.
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
+import { createTestClient } from '../testUtils';
 
 // ============================================================================
 // Test Configuration
 // ============================================================================
-
-const API_URL = process.env.API_URL || 'http://localhost:3000';
 
 // Test credentials (from seeded data)
 const TEST_MERCHANT = {
@@ -26,14 +25,7 @@ let organizationToken: string;
 // ============================================================================
 
 beforeAll(async () => {
-  client = axios.create({
-    baseURL: API_URL,
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+  client = createTestClient();
 
   // Login as organization
   const loginResponse = await client.post('/business/auth/login', TEST_MERCHANT, { headers: { 'X-Test-Request': 'true' } });

@@ -19,6 +19,7 @@ import {
   getReportTemplatesUseCase,
 } from '../../application/wired';
 import { UpdateReportScheduleParams } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 interface GenerateReportBody {
   reportType: ReportType;
@@ -105,7 +106,7 @@ export const deleteSchedule = async (req: HttpRequest, res: HttpResponse): Promi
 
 export const listExecutions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const useCase = listReportExecutionsUseCase;
-  const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+  const limit = parsePagination(req.query, 20).limit;
   const result = await useCase.execute(req.params.scheduleId, limit);
   jsonResponse(res, 200, { success: true, data: result });
 };

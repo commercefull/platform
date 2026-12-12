@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %> — Theme Preview</title>
   <% if (typeof headTags !== 'undefined' && headTags) { %>
-    <% headTags.forEach(tag => { %>
+    <% headTags.filter(tag => isSafeHeadTag(tag)).forEach(tag => { %>
       <%- tag %>
     <% }); %>
   <% } %>
@@ -32,7 +32,7 @@
       <% } %>
     }
     <% if (typeof customCss !== 'undefined' && customCss) { %>
-      <%- customCss %>
+      <%- sanitizeInlineCss(customCss) %>
     <% } %>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: var(--font-body, -apple-system, sans-serif); font-size: var(--font-size-base, 16px); background: var(--color-bg, #fff); color: var(--color-text, #333); line-height: 1.6; }
@@ -64,7 +64,7 @@
     .preview-footer-bottom { text-align: center; padding: 12px; font-size: 11px; color: #adb5bd; border-top: 1px solid #e9ecef; }
   </style>
 </head>
-<body<% if (typeof bodyAttributes !== 'undefined' && bodyAttributes) { %><% Object.entries(bodyAttributes).forEach(([key, val]) => { %> <%= key %>="<%= val %>"<% }); %><% } %>>
+<body<% if (typeof bodyAttributes !== 'undefined' && bodyAttributes) { %><% Object.entries(bodyAttributes).forEach(([key, val]) => { %><% if (isSafeBodyAttributeName(key)) { %> <%= key %>="<%= val %>"<% } %><% }); %><% } %>>
   <div class="preview-banner">Theme Preview — <%= title %></div>
 
   <!-- Header -->
@@ -151,11 +151,13 @@
     &copy; 2026 Store Name. Powered by Commercefull.
   </div>
 
-  <script>
+  <script nonce="<%= cspNonce %>">
     // Adjust product grid columns based on theme settings
     const grid = document.getElementById('product-grid');
     <% if (typeof settings !== 'undefined' && settings && settings.productsPerRow) { %>
-      grid.style.gridTemplateColumns = `repeat(${<%= settings.productsPerRow %>}, 1fr)`;
+      // Number() coercion server-side keeps admin-controlled settings from
+      // injecting JS expressions into this template literal (SEC-03).
+      grid.style.gridTemplateColumns = `repeat(${<%= Number(settings.productsPerRow) || 4 %>}, 1fr)`;
     <% } %>
   </script>
 </body>

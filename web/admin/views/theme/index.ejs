@@ -137,7 +137,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function deleteTheme(themeId, name) {
   document.getElementById('deleteThemeName').textContent = name;
   document.getElementById('confirmDeleteBtn').onclick = function() {

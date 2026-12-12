@@ -15,5 +15,5 @@
   const allSchemas = schemas || (schema ? [schema] : []);
   allSchemas.forEach(function(s) {
 %>
-<script type="application/ld+json"><%- jsonForHtml(s) %></script>
+<script type="application/ld+json" nonce="<%= cspNonce %>"><%- jsonForHtml(s) %></script>
 <% }) %>

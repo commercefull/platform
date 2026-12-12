@@ -7,6 +7,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpNext, HttpRequest, HttpResponse } from 'libs/http';
 import { manageFraudRecordsUseCase } from '../../application/useCases/wired';
 import { FraudRule, RuleType, CheckStatus, BlacklistType, RiskLevel } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 type AsyncHandler = (req: HttpRequest, res: HttpResponse, _next: HttpNext) => Promise<void>;
 
@@ -50,7 +51,7 @@ export const getFraudChecks: AsyncHandler = async (req, res, _next) => {
   const { status, riskLevel, customerId, limit, offset } = req.query;
   const result = await manageFraudRecordsUseCase.listChecks(
     { status: status as CheckStatus | undefined, riskLevel: riskLevel as RiskLevel | undefined, customerId: customerId as string },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };
@@ -80,7 +81,7 @@ export const getBlacklist: AsyncHandler = async (req, res, _next) => {
   const { type, isActive, limit, offset } = req.query;
   const result = await manageFraudRecordsUseCase.listBlacklist(
     { type: type as BlacklistType | undefined, isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };

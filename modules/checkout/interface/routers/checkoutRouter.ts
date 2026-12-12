@@ -5,6 +5,7 @@
 
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
+import { idempotencyMiddleware } from '../../../../libs/idempotency';
 import {
   abandonCheckout,
   applyCoupon,
@@ -70,7 +71,7 @@ router.get('/checkout/:checkoutId/pickup-slots', asyncHandler(getPickupSlots));
  * Initiate checkout session
  * POST /checkout
  */
-router.post('/checkout', asyncHandler(initiateCheckout));
+router.post('/checkout', idempotencyMiddleware('checkout.initiate'), asyncHandler(initiateCheckout));
 
 /**
  * Get checkout session
@@ -166,13 +167,13 @@ router.delete('/checkout/:checkoutId/loyalty-reward', asyncHandler(removeLoyalty
  * Create payment intent and draft order
  * POST /checkout/:checkoutId/payment-intent
  */
-router.post('/checkout/:checkoutId/payment-intent', asyncHandler(createPaymentIntent));
+router.post('/checkout/:checkoutId/payment-intent', idempotencyMiddleware('checkout.paymentIntent'), asyncHandler(createPaymentIntent));
 
 /**
  * Complete checkout and create order
  * POST /checkout/:checkoutId/complete
  */
-router.post('/checkout/:checkoutId/complete', asyncHandler(completeCheckout));
+router.post('/checkout/:checkoutId/complete', idempotencyMiddleware('checkout.complete'), asyncHandler(completeCheckout));
 
 /**
  * Abandon checkout

@@ -7,11 +7,13 @@ import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { SystemConfigurationController } from './SystemConfigurationController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 const systemConfigurationController = new SystemConfigurationController();
 
-router.use(isOrganizationLoggedIn);
+router.use('/configuration', isOrganizationLoggedIn);
+router.use('/configuration', requireResourceAccess('config'));
 
 // Create system configuration
 router.post('/configuration', asyncHandler(systemConfigurationController.createSystemConfiguration));

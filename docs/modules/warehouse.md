@@ -68,61 +68,61 @@ The Warehouse feature manages warehouse operations including receiving, put-away
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                          | Controller                              | Description                            |
-| ------ | ----------------------------------------------------------------- | --------------------------------------- | -------------------------------------- |
-| GET    | `/admin/warehouses`                                               | `asyncHandler(listWarehouses)`          | —                                      |
-| POST   | `/admin/warehouses`                                               | `asyncHandler(createWarehouse)`         | —                                      |
-| GET    | `/admin/warehouses/:warehouseId`                                  | `asyncHandler(viewWarehouse)`           | —                                      |
-| POST   | `/admin/warehouses/:warehouseId`                                  | `asyncHandler(updateWarehouse)`         | —                                      |
-| DELETE | `/admin/warehouses/:warehouseId`                                  | `asyncHandler(deleteWarehouse)`         | —                                      |
-| POST   | `/admin/warehouses/:warehouseId/activate`                         | `asyncHandler(activateWarehouse)`       | —                                      |
-| POST   | `/admin/warehouses/:warehouseId/deactivate`                       | `asyncHandler(deactivateWarehouse)`     | —                                      |
-| GET    | `/admin/warehouses/:warehouseId/edit`                             | `asyncHandler(editWarehouseForm)`       | —                                      |
-| GET    | `/admin/warehouses/create`                                        | `asyncHandler(createWarehouseForm)`     | —                                      |
-| GET    | `/business/organizations/:organizationId/warehouses`              | `asyncHandler(getWarehousesByMerchant)` | Organization warehouses                |
-| GET    | `/business/warehouses`                                            | `asyncHandler(getWarehouses)`           | Warehouse listing with various filters |
-| POST   | `/business/warehouses`                                            | `asyncHandler(createWarehouse)`         | Warehouse CRUD operations              |
-| GET    | `/business/warehouses/:id`                                        | `asyncHandler(getWarehouseById)`        | —                                      |
-| PUT    | `/business/warehouses/:id`                                        | `asyncHandler(updateWarehouse)`         | —                                      |
-| DELETE | `/business/warehouses/:id`                                        | `asyncHandler(deleteWarehouse)`         | —                                      |
-| POST   | `/business/warehouses/:id/activate`                               | `asyncHandler(activateWarehouse)`       | —                                      |
-| POST   | `/business/warehouses/:id/bins`                                   | `asyncHandler(createBin)`               | —                                      |
-| GET    | `/business/warehouses/:id/bins`                                   | `asyncHandler(getBins)`                 | —                                      |
-| GET    | `/business/warehouses/:id/bins/:binId`                            | `asyncHandler(getBinById)`              | —                                      |
-| PUT    | `/business/warehouses/:id/bins/:binId`                            | `asyncHandler(updateBin)`               | —                                      |
-| DELETE | `/business/warehouses/:id/bins/:binId`                            | `asyncHandler(deleteBin)`               | —                                      |
-| POST   | `/business/warehouses/:id/deactivate`                             | `asyncHandler(deactivateWarehouse)`     | —                                      |
-| POST   | `/business/warehouses/:id/default`                                | `asyncHandler(setDefaultWarehouse)`     | Warehouse status management            |
-| POST   | `/business/warehouses/:id/pick-pack`                              | `asyncHandler(createPickPack)`          | —                                      |
-| GET    | `/business/warehouses/:id/pick-pack`                              | `asyncHandler(getPickPacks)`            | —                                      |
-| GET    | `/business/warehouses/:id/pick-pack/:pickPackId`                  | `asyncHandler(getPickPackById)`         | —                                      |
-| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/assign`           | `asyncHandler(assignPickPack)`          | —                                      |
-| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/complete-packing` | `asyncHandler(completePacking)`         | —                                      |
-| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/complete-picking` | `asyncHandler(completePicking)`         | —                                      |
-| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/start-packing`    | `asyncHandler(startPacking)`            | —                                      |
-| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/start-picking`    | `asyncHandler(startPicking)`            | —                                      |
-| POST   | `/business/warehouses/:id/receiving`                              | `asyncHandler(createReceiving)`         | —                                      |
-| GET    | `/business/warehouses/:id/receiving`                              | `asyncHandler(getReceiving)`            | —                                      |
-| GET    | `/business/warehouses/:id/receiving/:receivingId`                 | `asyncHandler(getReceivingById)`        | —                                      |
-| POST   | `/business/warehouses/:id/receiving/:receivingId/complete`        | `asyncHandler(completeReceiving)`       | —                                      |
-| POST   | `/business/warehouses/:id/shipping-methods`                       | `asyncHandler(addShippingMethod)`       | Shipping method management             |
-| DELETE | `/business/warehouses/:id/shipping-methods/:method`               | `asyncHandler(removeShippingMethod)`    | —                                      |
-| POST   | `/business/warehouses/:id/zones`                                  | `asyncHandler(createZone)`              | —                                      |
-| GET    | `/business/warehouses/:id/zones`                                  | `asyncHandler(getZones)`                | —                                      |
-| GET    | `/business/warehouses/:id/zones/:zoneId`                          | `asyncHandler(getZoneById)`             | —                                      |
-| PUT    | `/business/warehouses/:id/zones/:zoneId`                          | `asyncHandler(updateZone)`              | —                                      |
-| DELETE | `/business/warehouses/:id/zones/:zoneId`                          | `asyncHandler(deleteZone)`              | —                                      |
-| GET    | `/business/warehouses/code/:code`                                 | `asyncHandler(getWarehouseByCode)`      | —                                      |
-| GET    | `/business/warehouses/country/:country`                           | `asyncHandler(getWarehousesByCountry)`  | —                                      |
-| GET    | `/business/warehouses/default`                                    | `asyncHandler(getDefaultWarehouse)`     | —                                      |
-| GET    | `/business/warehouses/fulfillment-centers`                        | `asyncHandler(getFulfillmentCenters)`   | —                                      |
-| GET    | `/business/warehouses/nearest`                                    | `asyncHandler(findNearestWarehouses)`   | —                                      |
-| GET    | `/business/warehouses/return-centers`                             | `asyncHandler(getReturnCenters)`        | —                                      |
-| GET    | `/business/warehouses/statistics`                                 | `asyncHandler(getWarehouseStatistics)`  | —                                      |
-| GET    | `/customer/warehouse/:id`                                         | `asyncHandler(getStoreById)`            | —                                      |
-| GET    | `/customer/warehouse/:id/availability/:productId`                 | `asyncHandler(checkStoreAvailability)`  | —                                      |
-| GET    | `/customer/warehouse/city/:city`                                  | `asyncHandler(getStoresByCity)`         | —                                      |
-| GET    | `/customer/warehouse/country/:country`                            | `asyncHandler(getStoresByCountry)`      | —                                      |
-| GET    | `/customer/warehouse/nearest`                                     | `asyncHandler(findNearestStores)`       | Store Locator Routes (Public)          |
+| Method | Endpoint                                                          | Controller                                 | Description                            |
+| ------ | ----------------------------------------------------------------- | ------------------------------------------ | -------------------------------------- |
+| GET    | `/admin/warehouses`                                               | `asyncHandler(listWarehouses)`             | —                                      |
+| POST   | `/admin/warehouses`                                               | `asyncHandler(createWarehouse)`            | —                                      |
+| GET    | `/admin/warehouses/:warehouseId`                                  | `asyncHandler(viewWarehouse)`              | —                                      |
+| POST   | `/admin/warehouses/:warehouseId`                                  | `asyncHandler(updateWarehouse)`            | —                                      |
+| DELETE | `/admin/warehouses/:warehouseId`                                  | `asyncHandler(deleteWarehouse)`            | —                                      |
+| POST   | `/admin/warehouses/:warehouseId/activate`                         | `asyncHandler(activateWarehouse)`          | —                                      |
+| POST   | `/admin/warehouses/:warehouseId/deactivate`                       | `asyncHandler(deactivateWarehouse)`        | —                                      |
+| GET    | `/admin/warehouses/:warehouseId/edit`                             | `asyncHandler(editWarehouseForm)`          | —                                      |
+| GET    | `/admin/warehouses/create`                                        | `asyncHandler(createWarehouseForm)`        | —                                      |
+| GET    | `/business/organizations/:organizationId/warehouses`              | `asyncHandler(getWarehousesByMerchant)`    | Organization warehouses                |
+| GET    | `/business/warehouses`                                            | `asyncHandler(getWarehouses)`              | Warehouse listing with various filters |
+| POST   | `/business/warehouses`                                            | `asyncHandler(createWarehouse)`            | Warehouse CRUD operations              |
+| GET    | `/business/warehouses/:id`                                        | `asyncHandler(getWarehouseById)`           | —                                      |
+| PUT    | `/business/warehouses/:id`                                        | `asyncHandler(updateWarehouse)`            | —                                      |
+| DELETE | `/business/warehouses/:id`                                        | `asyncHandler(deleteWarehouse)`            | —                                      |
+| POST   | `/business/warehouses/:id/activate`                               | `requirePermission('warehouse', 'update')` | —                                      |
+| POST   | `/business/warehouses/:id/bins`                                   | `asyncHandler(createBin)`                  | —                                      |
+| GET    | `/business/warehouses/:id/bins`                                   | `asyncHandler(getBins)`                    | —                                      |
+| GET    | `/business/warehouses/:id/bins/:binId`                            | `asyncHandler(getBinById)`                 | —                                      |
+| PUT    | `/business/warehouses/:id/bins/:binId`                            | `asyncHandler(updateBin)`                  | —                                      |
+| DELETE | `/business/warehouses/:id/bins/:binId`                            | `asyncHandler(deleteBin)`                  | —                                      |
+| POST   | `/business/warehouses/:id/deactivate`                             | `requirePermission('warehouse', 'update')` | —                                      |
+| POST   | `/business/warehouses/:id/default`                                | `asyncHandler(setDefaultWarehouse)`        | Warehouse status management            |
+| POST   | `/business/warehouses/:id/pick-pack`                              | `asyncHandler(createPickPack)`             | —                                      |
+| GET    | `/business/warehouses/:id/pick-pack`                              | `asyncHandler(getPickPacks)`               | —                                      |
+| GET    | `/business/warehouses/:id/pick-pack/:pickPackId`                  | `asyncHandler(getPickPackById)`            | —                                      |
+| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/assign`           | `requirePermission('warehouse', 'update')` | —                                      |
+| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/complete-packing` | `requirePermission('warehouse', 'update')` | —                                      |
+| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/complete-picking` | `requirePermission('warehouse', 'update')` | —                                      |
+| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/start-packing`    | `asyncHandler(startPacking)`               | —                                      |
+| POST   | `/business/warehouses/:id/pick-pack/:pickPackId/start-picking`    | `asyncHandler(startPicking)`               | —                                      |
+| POST   | `/business/warehouses/:id/receiving`                              | `asyncHandler(createReceiving)`            | —                                      |
+| GET    | `/business/warehouses/:id/receiving`                              | `asyncHandler(getReceiving)`               | —                                      |
+| GET    | `/business/warehouses/:id/receiving/:receivingId`                 | `asyncHandler(getReceivingById)`           | —                                      |
+| POST   | `/business/warehouses/:id/receiving/:receivingId/complete`        | `requirePermission('warehouse', 'update')` | —                                      |
+| POST   | `/business/warehouses/:id/shipping-methods`                       | `asyncHandler(addShippingMethod)`          | Shipping method management             |
+| DELETE | `/business/warehouses/:id/shipping-methods/:method`               | `asyncHandler(removeShippingMethod)`       | —                                      |
+| POST   | `/business/warehouses/:id/zones`                                  | `asyncHandler(createZone)`                 | —                                      |
+| GET    | `/business/warehouses/:id/zones`                                  | `asyncHandler(getZones)`                   | —                                      |
+| GET    | `/business/warehouses/:id/zones/:zoneId`                          | `asyncHandler(getZoneById)`                | —                                      |
+| PUT    | `/business/warehouses/:id/zones/:zoneId`                          | `asyncHandler(updateZone)`                 | —                                      |
+| DELETE | `/business/warehouses/:id/zones/:zoneId`                          | `asyncHandler(deleteZone)`                 | —                                      |
+| GET    | `/business/warehouses/code/:code`                                 | `asyncHandler(getWarehouseByCode)`         | —                                      |
+| GET    | `/business/warehouses/country/:country`                           | `asyncHandler(getWarehousesByCountry)`     | —                                      |
+| GET    | `/business/warehouses/default`                                    | `asyncHandler(getDefaultWarehouse)`        | —                                      |
+| GET    | `/business/warehouses/fulfillment-centers`                        | `asyncHandler(getFulfillmentCenters)`      | —                                      |
+| GET    | `/business/warehouses/nearest`                                    | `asyncHandler(findNearestWarehouses)`      | —                                      |
+| GET    | `/business/warehouses/return-centers`                             | `asyncHandler(getReturnCenters)`           | —                                      |
+| GET    | `/business/warehouses/statistics`                                 | `asyncHandler(getWarehouseStatistics)`     | —                                      |
+| GET    | `/customer/warehouse/:id`                                         | `asyncHandler(getStoreById)`               | —                                      |
+| GET    | `/customer/warehouse/:id/availability/:productId`                 | `asyncHandler(checkStoreAvailability)`     | —                                      |
+| GET    | `/customer/warehouse/city/:city`                                  | `asyncHandler(getStoresByCity)`            | —                                      |
+| GET    | `/customer/warehouse/country/:country`                            | `asyncHandler(getStoresByCountry)`         | —                                      |
+| GET    | `/customer/warehouse/nearest`                                     | `asyncHandler(findNearestStores)`          | Store Locator Routes (Public)          |
 
 <!-- GENERATED:ENDPOINTS:END -->

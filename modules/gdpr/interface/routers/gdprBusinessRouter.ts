@@ -17,11 +17,13 @@ import {
   getCookieConsentStatistics,
 } from '../controllers/GdprController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
 // Apply merchant authentication to all routes
-router.use(isOrganizationLoggedIn);
+router.use('/gdpr', isOrganizationLoggedIn);
+router.use('/gdpr', requireResourceAccess('gdpr'), requireStoreAccess());
 
 // ============================================================================
 // GDPR Data Request Management (Admin)
@@ -40,16 +42,16 @@ router.get('/gdpr/requests/overdue', asyncHandler(getOverdueRequests));
 router.get('/gdpr/requests/:gdprDataRequestId', asyncHandler(getDataRequest));
 
 // Verify customer identity
-router.post('/gdpr/requests/:gdprDataRequestId/verify', asyncHandler(verifyIdentity));
+router.post('/gdpr/requests/:gdprDataRequestId/verify', requirePermission('gdpr', 'update'), asyncHandler(verifyIdentity));
 
 // Process export request
-router.post('/gdpr/requests/:gdprDataRequestId/export', asyncHandler(processExportRequest));
+router.post('/gdpr/requests/:gdprDataRequestId/export', requirePermission('gdpr', 'export'), asyncHandler(processExportRequest));
 
 // Process deletion request
 router.post('/gdpr/requests/:gdprDataRequestId/delete', asyncHandler(processDeletionRequest));
 
 // Reject a request
-router.post('/gdpr/requests/:gdprDataRequestId/reject', asyncHandler(rejectRequest));
+router.post('/gdpr/requests/:gdprDataRequestId/reject', requirePermission('gdpr', 'approve'), asyncHandler(rejectRequest));
 
 // ============================================================================
 // Cookie Consent Statistics (Admin)

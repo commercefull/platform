@@ -34,6 +34,7 @@ import type {
   AssignCategoryBody,
   SetPrimaryCategoryBody,
 } from './types';
+import { parsePagination } from 'libs/validation';
 
 /** Category, navigation, and page-categorization handlers. */
 export class CategoryNavHandlers {
@@ -42,8 +43,8 @@ export class CategoryNavHandlers {
   // Category Handlers
 
   getCategories = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const limit = parseInt(req.query.limit as string) || 100;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 100).limit;
+    const offset = parsePagination(req.query, 20).offset;
     const parentId = req.query.parentId as string | undefined;
     const isActive = req.query.isActive === 'true' ? true : req.query.isActive === 'false' ? false : undefined;
 
@@ -304,8 +305,8 @@ export class CategoryNavHandlers {
 
   getPagesByCategory = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
     const { categoryId } = req.params;
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = parsePagination(req.query, 20).offset;
 
     const categorizations = await this.contentUC.findCategorizationsByCategoryId(categoryId, limit, offset);
 

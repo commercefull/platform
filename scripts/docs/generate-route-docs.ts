@@ -74,7 +74,6 @@ function parseRouteMounts(): Map<string, string> {
     }
   }
 
-
   // Router arrays built as [{ module, router: xRouter }] and mounted through
   // filtered "enabled*Routers" variables do not match the direct patterns above.
   // Resolve them by tracing the variable chain.
@@ -479,7 +478,9 @@ function injectModuleTables(routes: RouteInfo[]): void {
     tableLines.push('|---|---|---|---|');
 
     for (const r of sorted) {
-      tableLines.push(`| ${r.method} | \`${r.fullPath}\` | \`${r.controllerFn}\` | ${r.description.replace(/\n/g, ' ').replace(/\|/g, '\\|') || '—'} |`);
+      tableLines.push(
+        `| ${r.method} | \`${r.fullPath}\` | \`${r.controllerFn}\` | ${r.description.replace(/\n/g, ' ').replace(/\|/g, '\\|') || '—'} |`,
+      );
     }
 
     const tableContent = tableLines.join('\n');

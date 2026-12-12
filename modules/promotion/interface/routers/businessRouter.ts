@@ -59,9 +59,15 @@ import {
   updateCategoryPromotion,
 } from '../controllers/categoryPromotionController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
-router.use(isOrganizationLoggedIn);
+router.use(['/promotions', '/cart-promotions', '/category-promotions', '/gift-cards', '/discounts', '/coupons'], isOrganizationLoggedIn);
+router.use(
+  ['/promotions', '/cart-promotions', '/category-promotions', '/gift-cards', '/discounts', '/coupons'],
+  requireResourceAccess('promotion'),
+  requireStoreAccess(),
+);
 
 // Promotion routes
 router.get('/promotions', asyncHandler(getPromotions));
@@ -70,7 +76,7 @@ router.post('/promotions', asyncHandler(createPromotion));
 router.get('/promotions/:id', asyncHandler(getPromotionById));
 router.put('/promotions/:id', asyncHandler(updatePromotion));
 router.delete('/promotions/:id', asyncHandler(deletePromotion));
-router.post('/promotions/:id/activate', asyncHandler(activatePromotion));
+router.post('/promotions/:id/activate', requirePermission('promotion', 'update'), asyncHandler(activatePromotion));
 router.post('/promotions/:id/pause', asyncHandler(pausePromotion));
 
 // Cart Promotion routes
@@ -92,10 +98,10 @@ router.delete('/category-promotions/:id', asyncHandler(deleteCategoryPromotion))
 router.get('/gift-cards', asyncHandler(getGiftCards));
 router.get('/gift-cards/:id', asyncHandler(getGiftCard));
 router.post('/gift-cards', asyncHandler(createGiftCard));
-router.post('/gift-cards/:id/activate', asyncHandler(activateGiftCard));
-router.post('/gift-cards/:id/assign', asyncHandler(assignGiftCard));
-router.post('/gift-cards/:id/refund', asyncHandler(refundToGiftCard));
-router.post('/gift-cards/:id/cancel', asyncHandler(cancelGiftCard));
+router.post('/gift-cards/:id/activate', requirePermission('promotion', 'update'), asyncHandler(activateGiftCard));
+router.post('/gift-cards/:id/assign', requirePermission('promotion', 'update'), asyncHandler(assignGiftCard));
+router.post('/gift-cards/:id/refund', requirePermission('promotion', 'refund'), asyncHandler(refundToGiftCard));
+router.post('/gift-cards/:id/cancel', requirePermission('promotion', 'update'), asyncHandler(cancelGiftCard));
 
 // Discount routes
 router.get('/discounts', asyncHandler(getActiveDiscounts));

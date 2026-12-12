@@ -192,7 +192,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function toggleFeature(featureKey, enabled) {
     try {
       const response = await fetch(`/admin/platform/features/${featureKey}/toggle`, {

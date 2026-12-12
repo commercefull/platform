@@ -9,6 +9,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { generateUUID } from '../../../../libs/uuid';
 import type { StorePickupLocation as DbStorePickupLocation } from '../../../../libs/db/types';
 
+import { STORE_PICKUP_LOCATION_COLUMNS } from 'libs/db/columns';
 export interface PickupLocation {
   pickupLocationId: string;
   storeId: string | null;
@@ -108,10 +109,14 @@ export async function saveLocation(params: CreatePickupLocationParams): Promise<
 /**
  * Get a pickup location by ID
  */
-export async function getLocation(pickupLocationId: string): Promise<PickupLocation | null> {
-  const result = await queryOne<DbStorePickupLocation>('SELECT * FROM "storePickupLocation" WHERE "pickupLocationId" = $1', [
-    pickupLocationId,
-  ]);
+export async function getLocation(pickupLocationId: string, organizationId?: string): Promise<PickupLocation | null> {
+  const scope = organizationId
+    ? ` AND EXISTS (SELECT 1 FROM "store" s WHERE s."storeId" = "storePickupLocation"."storeId" AND s."organizationId" = $2)`
+    : '';
+  const result = await queryOne<DbStorePickupLocation>(
+    `SELECT ${STORE_PICKUP_LOCATION_COLUMNS} FROM "storePickupLocation" WHERE "pickupLocationId" = $1${scope}`,
+    organizationId ? [pickupLocationId, organizationId] : [pickupLocationId],
+  );
 
   return result ? mapToPickupLocation(result) : null;
 }
@@ -119,14 +124,25 @@ export async function getLocation(pickupLocationId: string): Promise<PickupLocat
 /**
  * Get all pickup locations, optionally filtered by store
  */
-export async function getLocations(storeId?: string): Promise<PickupLocation[]> {
-  let sql = 'SELECT * FROM "storePickupLocation"';
+export async function getLocations(storeId?: string, organizationId?: string): Promise<PickupLocation[]> {
+  let sql =
+    'SELECT "pickupLocationId", "storeId", "name", "addressLine1", "addressLine2", "city", "state", "postalCode", "country", "latitude", "longitude", "operatingHours", "contactPhone", "contactEmail", "instructions", "maxOrdersPerSlot", "prepareTimeMinutes", "isActive", "createdAt", "updatedAt" FROM "storePickupLocation"';
   const params: unknown[] = [];
+  const conditions: string[] = [];
 
   if (storeId) {
-    sql += ' WHERE "storeId" = $1';
+    conditions.push('"storeId" = $' + (params.length + 1));
     params.push(storeId);
   }
+  if (organizationId) {
+    conditions.push(
+      'EXISTS (SELECT 1 FROM "store" s WHERE s."storeId" = "storePickupLocation"."storeId" AND s."organizationId" = $' +
+        (params.length + 1) +
+        ')',
+    );
+    params.push(organizationId);
+  }
+  if (conditions.length > 0) sql += ` WHERE ${conditions.join(' AND ')}`;
   sql += ' ORDER BY "name" ASC';
 
   const result = await query<DbStorePickupLocation[]>(sql, params);
@@ -196,7 +212,7 @@ export async function deleteLocation(pickupLocationId: string): Promise<boolean>
  */
 async function getActiveLocations(storeId: string): Promise<PickupLocation[]> {
   const result = await query<DbStorePickupLocation[]>(
-    'SELECT * FROM "storePickupLocation" WHERE "storeId" = $1 AND "isActive" = true ORDER BY "name" ASC',
+    'SELECT "pickupLocationId", "storeId", "name", "addressLine1", "addressLine2", "city", "state", "postalCode", "country", "latitude", "longitude", "operatingHours", "contactPhone", "contactEmail", "instructions", "maxOrdersPerSlot", "prepareTimeMinutes", "isActive", "createdAt", "updatedAt" FROM "storePickupLocation" WHERE "storeId" = $1 AND "isActive" = true ORDER BY "name" ASC',
     [storeId],
   );
 
@@ -214,8 +230,7 @@ export async function findNearestLocations(
 ): Promise<Array<PickupLocation & { distance: number }>> {
   // Using Haversine formula approximation in SQL
   const sql = `
-    SELECT * FROM "storePickupLocation"
-    WHERE "latitude" IS NOT NULL AND "longitude" IS NOT NULL AND "isActive" = true
+    SELECT ${STORE_PICKUP_LOCATION_COLUMNS} FROM "storePickupLocation" WHERE "latitude" IS NOT NULL AND "longitude" IS NOT NULL AND "isActive" = true
     ORDER BY (
       6371 * acos(
         cos(radians($1)) * cos(radians("latitude")) * 

@@ -6,8 +6,13 @@ import { eventBus } from '../../../../libs/events/eventBus';
 export class CompleteReturnInspectionUseCase {
   constructor(private returnRepo: ReturnRequestRepository) {}
 
-  async execute(returnId: string, passedItems?: Record<string, unknown>, failedItems?: Record<string, unknown>): Promise<ReturnRequest> {
-    const returnRequest = await this.returnRepo.findById(returnId);
+  async execute(
+    returnId: string,
+    passedItems?: Record<string, unknown>,
+    failedItems?: Record<string, unknown>,
+    organizationId?: string,
+  ): Promise<ReturnRequest> {
+    const returnRequest = await this.returnRepo.findById(returnId, organizationId);
     if (!returnRequest) throw new ReturnNotFoundError(returnId);
 
     returnRequest.completeInspection(passedItems, failedItems);

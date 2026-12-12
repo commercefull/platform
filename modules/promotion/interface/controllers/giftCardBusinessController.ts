@@ -6,6 +6,7 @@ import { jsonResponse } from 'libs/apiResponse';
 
 import type { HttpNext, HttpRequest, HttpResponse } from 'libs/http';
 import { manageGiftCardsUseCase, type GiftCardStatus, type GiftCardType, type DeliveryMethod } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 interface CreateGiftCardBody {
   type?: GiftCardType;
@@ -35,7 +36,7 @@ export const getGiftCards: AsyncHandler = async (req, res, _next) => {
   const { status, purchasedBy, assignedTo, limit, offset } = req.query;
   const result = await manageGiftCardsUseCase.getGiftCards(
     { status: status as GiftCardStatus | undefined, purchasedBy: purchasedBy as string, assignedTo: assignedTo as string },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };

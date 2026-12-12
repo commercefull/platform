@@ -8,6 +8,7 @@ import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { manageGiftCardsUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Gift Card Management
@@ -15,8 +16,8 @@ import { manageGiftCardsUseCase } from '../../application/wired';
 
 export const listGiftCards = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const status = req.query.status as string;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const result = await manageGiftCardsUseCase.getGiftCards(
     { status: status as 'pending' | 'active' | 'depleted' | 'expired' | 'cancelled' | 'suspended' | undefined },

@@ -237,7 +237,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function approveSupplier(supplierId) {
   fetch(`/admin/suppliers/${supplierId}/approve`, {
     method: 'POST',

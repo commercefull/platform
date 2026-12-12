@@ -145,7 +145,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function deleteMethod(methodId, methodName) {
     document.getElementById('deleteMethodName').textContent = methodName;
     document.getElementById('confirmDeleteBtn').onclick = function() {

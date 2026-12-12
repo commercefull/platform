@@ -9,6 +9,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { manageAuditLogsUseCase } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 export class AuditAdminController {
   listLogs = asyncHandler(async (req: HttpRequest, res: HttpResponse) => {
@@ -24,8 +25,9 @@ export class AuditAdminController {
     };
 
     const pagination = {
-      limit: parseInt(String(req.query.limit ?? '50'), 10),
-      offset: parseInt(String(req.query.offset ?? '0'), 10),
+      limit: parsePagination(req.query, 50).limit,
+      offset: parsePagination(req.query).offset,
+      cursor: req.query.cursor as string | undefined,
     };
 
     const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));

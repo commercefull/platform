@@ -22,6 +22,7 @@ import {
   updateSchedule,
 } from '../controllers/notificationCustomerController';
 import { manageNotificationRecordsUseCase, markAsReadUseCase } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 const router = createHttpRouter();
 
@@ -38,7 +39,7 @@ router.get('/notifications', async (req, res) => {
     return jsonResponse(res, 401, { success: false, error: 'Not authenticated' });
   }
 
-  const limit = parseInt(req.query.limit as string) || 20;
+  const limit = parsePagination(req.query, 20).limit;
   const unreadOnly = req.query.unreadOnly === 'true';
 
   const notifications = unreadOnly

@@ -104,7 +104,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 const DRAFT_ID = '<%= draft.draftId %>';
 const BLOCK_TYPES = <%- jsonForHtml(blockTypesJson) %>;
 const DRAFT = <%- jsonForHtml(draftJson) %>;

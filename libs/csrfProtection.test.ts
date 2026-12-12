@@ -50,11 +50,7 @@ describe('createCsrfProtection (A-13)', () => {
 
   it('should allow unsafe requests authenticated with a Bearer token', () => {
     const res = mockRes();
-    middleware(
-      mockReq({ headers: { host: 'shop.example.com', cookie: 'cf_session=x', authorization: 'Bearer tok' } }),
-      res,
-      next,
-    );
+    middleware(mockReq({ headers: { host: 'shop.example.com', cookie: 'cf_session=x', authorization: 'Bearer tok' } }), res, next);
     expect(next).toHaveBeenCalled();
   });
 
@@ -73,11 +69,7 @@ describe('createCsrfProtection (A-13)', () => {
 
   it('should reject a cross-site mutation carrying a session cookie', () => {
     const res = mockRes();
-    middleware(
-      mockReq({ headers: { host: 'shop.example.com', cookie: 'cf_session=x', origin: 'https://evil.example' } }),
-      res,
-      next,
-    );
+    middleware(mockReq({ headers: { host: 'shop.example.com', cookie: 'cf_session=x', origin: 'https://evil.example' } }), res, next);
     expect(next).not.toHaveBeenCalled();
     expect(res.statusCode).toBe(403);
   });
@@ -142,11 +134,7 @@ describe('createCsrfTokenProtection (per-form tokens)', () => {
     const token = tokenFor(issueRes);
 
     const res = mockResWithLocals();
-    middleware(
-      mockReq({ headers: { cookie: 'cf_session=sess-9' }, body: { _csrf: token } }),
-      res,
-      next,
-    );
+    middleware(mockReq({ headers: { cookie: 'cf_session=sess-9' }, body: { _csrf: token } }), res, next);
     expect(next).toHaveBeenCalled();
   });
 
@@ -156,11 +144,7 @@ describe('createCsrfTokenProtection (per-form tokens)', () => {
     const token = tokenFor(issueRes);
 
     const res = mockResWithLocals();
-    middleware(
-      mockReq({ headers: { cookie: 'cf_session=sess-9', 'x-csrf-token': token } }),
-      res,
-      next,
-    );
+    middleware(mockReq({ headers: { cookie: 'cf_session=sess-9', 'x-csrf-token': token } }), res, next);
     expect(next).toHaveBeenCalled();
   });
 
@@ -170,11 +154,7 @@ describe('createCsrfTokenProtection (per-form tokens)', () => {
     const stolenToken = tokenFor(issueRes);
 
     const res = mockResWithLocals();
-    middleware(
-      mockReq({ headers: { cookie: 'cf_session=victim-sess' }, body: { _csrf: stolenToken } }),
-      res,
-      mutationNext,
-    );
+    middleware(mockReq({ headers: { cookie: 'cf_session=victim-sess' }, body: { _csrf: stolenToken } }), res, mutationNext);
     expect(mutationNext).not.toHaveBeenCalled();
     expect(res.statusCode).toBe(403);
   });
@@ -188,21 +168,13 @@ describe('createCsrfTokenProtection (per-form tokens)', () => {
 
   it('should allow a tokenless same-origin form post flagged by Sec-Fetch-Site', () => {
     const res = mockResWithLocals();
-    middleware(
-      mockReq({ headers: { cookie: 'cf_session=sess-1', 'sec-fetch-site': 'same-origin' } }),
-      res,
-      next,
-    );
+    middleware(mockReq({ headers: { cookie: 'cf_session=sess-1', 'sec-fetch-site': 'same-origin' } }), res, next);
     expect(next).toHaveBeenCalled();
   });
 
   it('should skip token validation for Bearer-authenticated requests', () => {
     const res = mockResWithLocals();
-    middleware(
-      mockReq({ headers: { cookie: 'cf_session=sess-1', authorization: 'Bearer tok' } }),
-      res,
-      next,
-    );
+    middleware(mockReq({ headers: { cookie: 'cf_session=sess-1', authorization: 'Bearer tok' } }), res, next);
     expect(next).toHaveBeenCalled();
   });
 

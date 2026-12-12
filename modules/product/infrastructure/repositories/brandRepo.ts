@@ -8,6 +8,10 @@ import { ProductBrand as DbBrand } from '../../../../libs/db/types';
 import { BrandRepository as IBrandRepository, BrandFilters } from '../../domain/repositories/BrandRepository';
 import { Brand, BrandStatus } from '../../domain/entities/Brand';
 import { PaginatedResult, PaginationOptions } from 'libs/types/pagination';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const BRAND_SORTABLE_COLUMNS = ['name', 'slug', 'status', 'countryOfOrigin', 'createdAt', 'updatedAt'] as const;
 
 class BrandRepo implements IBrandRepository {
   async findById(brandId: string): Promise<Brand | null> {
@@ -25,8 +29,7 @@ class BrandRepo implements IBrandRepository {
   async findByOrganization(organizationId: string, pagination?: PaginationOptions): Promise<PaginatedResult<Brand>> {
     const limit = pagination?.limit || 20;
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, BRAND_SORTABLE_COLUMNS, 'createdAt');
 
     const countResult = await queryOne<{ count: string }>(
       'SELECT COUNT(*) as count FROM brand WHERE "organizationId" = $1 AND "deletedAt" IS NULL',
@@ -36,7 +39,7 @@ class BrandRepo implements IBrandRepository {
 
     const rows = await query<DbBrand[]>(
       `SELECT * FROM brand WHERE "organizationId" = $1 AND "deletedAt" IS NULL
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+       ORDER BY ${orderClause}
        LIMIT $2 OFFSET $3`,
       [organizationId, limit, offset],
     );
@@ -48,8 +51,7 @@ class BrandRepo implements IBrandRepository {
   async findAll(filters?: BrandFilters, pagination?: PaginationOptions): Promise<PaginatedResult<Brand>> {
     const limit = pagination?.limit || 20;
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, BRAND_SORTABLE_COLUMNS, 'createdAt');
 
     const { whereClause, params } = this.buildWhereClause(filters);
 
@@ -58,7 +60,7 @@ class BrandRepo implements IBrandRepository {
 
     const rows = await query<DbBrand[]>(
       `SELECT * FROM brand ${whereClause}
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+       ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );

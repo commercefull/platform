@@ -10,7 +10,7 @@ import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { manageStoreAssortmentUseCase } from '../../application/useCases/wired';
-import { GetStoreQuery } from '../../../store/application/useCases/GetStore';
+import { GetStoreQuery } from '../../../store/application/useCases/wired';
 import { getStoreUseCase, manageSalesChannelsUseCase } from '../../../store/application/useCases/wired';
 import type { AssortmentEffect, AssortmentTargetType } from '../../domain/entities/StoreAssortmentEntry';
 

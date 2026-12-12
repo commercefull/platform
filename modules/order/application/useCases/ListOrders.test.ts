@@ -29,7 +29,12 @@ describe('ListOrdersUseCase', () => {
   });
 
   it('should pass filters and pagination to repository', async () => {
-    await useCase.execute(new ListOrdersCommand({ customerId: 'c1', status: OrderStatus.PENDING }, 10, 5, 'orderNumber', 'asc'));
+    await useCase.execute(
+      new ListOrdersCommand(
+        { customerId: 'c1', status: OrderStatus.PENDING },
+        { limit: 10, offset: 5, orderBy: 'orderNumber', orderDirection: 'asc' },
+      ),
+    );
 
     expect(mockRepo.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ customerId: 'c1' }),

@@ -3,14 +3,16 @@ import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 
 import type { ProductReviewMedia, ProductReviewMediaCreateParams } from '../../domain/repositories/ProductCatalogPorts';
 import type { ProductReviewMedia as DbProductReviewMedia } from '../../../../libs/db/types';
+import { PRODUCT_REVIEW_MEDIA_COLUMNS } from 'libs/db/columns';
 export type { ProductReviewMedia } from '../../domain/repositories/ProductCatalogPorts';
 
 class ProductReviewMediaRepo {
   async findByReview(productReviewId: string): Promise<ProductReviewMedia[]> {
     return (
-      (await query<DbProductReviewMedia[]>(`SELECT * FROM "productReviewMedia" WHERE "reviewId" = $1 ORDER BY "createdAt" ASC`, [
-        productReviewId,
-      ])) || []
+      (await query<DbProductReviewMedia[]>(
+        `SELECT ${PRODUCT_REVIEW_MEDIA_COLUMNS} FROM "productReviewMedia" WHERE "reviewId" = $1 ORDER BY "createdAt" ASC`,
+        [productReviewId],
+      )) || []
     );
   }
 

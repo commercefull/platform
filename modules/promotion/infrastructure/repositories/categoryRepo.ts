@@ -3,6 +3,7 @@ import { Table, PromotionCategory } from '../../../../libs/db/types';
 import { FailedToCreatePromotionError, PromotionNotFoundError } from '../../domain/errors/PromotionErrors';
 import type { PromotionCategory as DbPromotionCategory } from '../../../../libs/db/types';
 
+import { PROMOTION_CATEGORY_COLUMNS } from 'libs/db/columns';
 // Use PromotionCategory type directly from libs/db/types.ts
 export type { PromotionCategory };
 
@@ -73,17 +74,28 @@ export class PromotionCategoryRepo {
   }
 
   async getById(id: string): Promise<PromotionCategory | null> {
-    return queryOne<DbPromotionCategory>(`SELECT * FROM "${Table.PromotionCategory}" WHERE "categoryPromotionId" = $1`, [id]);
+    return queryOne<DbPromotionCategory>(
+      `SELECT ${PROMOTION_CATEGORY_COLUMNS} FROM "${Table.PromotionCategory}" WHERE "categoryPromotionId" = $1`,
+      [id],
+    );
   }
 
   async getByCategoryId(categoryId: string): Promise<PromotionCategory[]> {
     return (
-      (await query<DbPromotionCategory[]>(`SELECT * FROM "${Table.PromotionCategory}" WHERE "productCategoryId" = $1`, [categoryId])) || []
+      (await query<DbPromotionCategory[]>(
+        `SELECT ${PROMOTION_CATEGORY_COLUMNS} FROM "${Table.PromotionCategory}" WHERE "productCategoryId" = $1`,
+        [categoryId],
+      )) || []
     );
   }
 
   async getByPromotionId(promotionId: string): Promise<PromotionCategory[]> {
-    return (await query<DbPromotionCategory[]>(`SELECT * FROM "${Table.PromotionCategory}" WHERE "promotionId" = $1`, [promotionId])) || [];
+    return (
+      (await query<DbPromotionCategory[]>(
+        `SELECT ${PROMOTION_CATEGORY_COLUMNS} FROM "${Table.PromotionCategory}" WHERE "promotionId" = $1`,
+        [promotionId],
+      )) || []
+    );
   }
 
   async getActivePromotions(): Promise<PromotionCategory[]> {

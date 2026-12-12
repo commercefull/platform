@@ -20,6 +20,7 @@ import {
   shipOrderUseCase,
   updateTrackingUseCase,
 } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Request Body Interfaces
@@ -192,10 +193,9 @@ export const listFulfillments = async (req: HttpRequest, res: HttpResponse): Pro
       storeId: req.query.storeId as string | undefined,
     },
     {
-      limit: req.query.limit ? parseInt(req.query.limit as string, 10) : 20,
-      offset: req.query.page
-        ? (parseInt(req.query.page as string, 10) - 1) * (req.query.limit ? parseInt(req.query.limit as string, 10) : 20)
-        : 0,
+      limit: parsePagination(req.query, 20).limit,
+      offset: req.query.page ? (parseInt(req.query.page as string, 10) - 1) * parsePagination(req.query, 20).limit : 0,
+      cursor: req.query.cursor as string | undefined,
     },
   );
   jsonResponse(res, 200, { success: true, data: result });
@@ -205,7 +205,7 @@ export const processPacking = async (req: HttpRequest, res: HttpResponse): Promi
   const body = req.body as ProcessPackingBody;
   const useCase = processPackingUseCase;
   const result = await useCase.execute({
-    fulfillmentId: req.params.fulfillmentId,
+    fulfillmentId: req.params.fulfillmentId!,
     completePackingProcess: body.completePackingProcess ?? false,
     weight: body.weight,
     dimensions: body.dimensions,
@@ -217,7 +217,7 @@ export const cancelFulfillment = async (req: HttpRequest, res: HttpResponse): Pr
   const body = req.body as CancelFulfillmentBody;
   const useCase = cancelFulfillmentUseCase;
   const result = await useCase.execute({
-    fulfillmentId: req.params.fulfillmentId,
+    fulfillmentId: req.params.fulfillmentId!,
     reason: body.reason,
   });
   jsonResponse(res, 200, { success: true, data: result.fulfillment });
@@ -227,7 +227,7 @@ export const updateTracking = async (req: HttpRequest, res: HttpResponse): Promi
   const body = req.body as UpdateTrackingBody;
   const useCase = updateTrackingUseCase;
   const result = await useCase.execute({
-    fulfillmentId: req.params.fulfillmentId,
+    fulfillmentId: req.params.fulfillmentId!,
     trackingNumber: body.trackingNumber,
     trackingUrl: body.trackingUrl,
   });
@@ -238,14 +238,14 @@ export const initiateReturn = async (req: HttpRequest, res: HttpResponse): Promi
   const body = req.body as InitiateReturnBody;
   const useCase = initiateReturnUseCase;
   const result = await useCase.execute({
-    fulfillmentId: req.params.fulfillmentId,
+    fulfillmentId: req.params.fulfillmentId!,
     reason: body.reason,
   });
   jsonResponse(res, 200, { success: true, data: result });
 };
 
 export const getTrackingInfo = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const fulfillment = await manageFulfillmentsUseCase.findById(req.params.fulfillmentId);
+  const fulfillment = await manageFulfillmentsUseCase.findById(req.params.fulfillmentId!);
   if (!fulfillment) {
     jsonResponse(res, 404, { success: false, error: 'Fulfillment not found' });
     return;
@@ -265,7 +265,7 @@ export const getTrackingInfo = async (req: HttpRequest, res: HttpResponse): Prom
 };
 
 export const assignFulfillment = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { fulfillmentId } = req.params;
+  const fulfillmentId = req.params.fulfillmentId!;
   const { sourceType, sourceId } = req.body as {
     sourceType: SourceType;
     sourceId: string;

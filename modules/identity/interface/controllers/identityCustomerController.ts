@@ -243,7 +243,12 @@ export const checkTokenValidity = async (
   // Verify token signature, expiration, tokenUse, and revocation status
   const decodedPayload = verifyAccessToken(token, CUSTOMER_JWT_SECRET);
 
-  if (!decodedPayload || decodedPayload.tokenUse === 'refresh' || decodedPayload.role !== 'customer' || (await isAccessTokenBlacklisted(token))) {
+  if (
+    !decodedPayload ||
+    decodedPayload.tokenUse === 'refresh' ||
+    decodedPayload.role !== 'customer' ||
+    (await isAccessTokenBlacklisted(token, decodedPayload.jti, decodedPayload.iat, 'customer', decodedPayload.id))
+  ) {
     jsonResponse(res, 401, {
       success: false,
       valid: false,

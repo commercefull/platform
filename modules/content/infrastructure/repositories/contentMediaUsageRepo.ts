@@ -26,19 +26,23 @@ export type MediaUsageCreateParams = {
 
 export class ContentMediaUsageRepo {
   async findUsageById(id: string): Promise<ContentMediaUsage | null> {
-    return queryOne<DbContentMediaUsage>('SELECT * FROM "contentMediaUsage" WHERE "contentMediaUsageId" = $1', [id]);
+    return queryOne<DbContentMediaUsage>(
+      'SELECT "contentMediaUsageId", "mediaId", "entityType", "entityId", "field", "sortOrder", "createdAt" FROM "contentMediaUsage" WHERE "contentMediaUsageId" = $1',
+      [id],
+    );
   }
 
   async findUsageByMediaId(mediaId: string): Promise<ContentMediaUsage[]> {
-    const results = await query<DbContentMediaUsage[]>('SELECT * FROM "contentMediaUsage" WHERE "mediaId" = $1 ORDER BY "createdAt" DESC', [
-      mediaId,
-    ]);
+    const results = await query<DbContentMediaUsage[]>(
+      'SELECT "contentMediaUsageId", "mediaId", "entityType", "entityId", "field", "sortOrder", "createdAt" FROM "contentMediaUsage" WHERE "mediaId" = $1 ORDER BY "createdAt" DESC',
+      [mediaId],
+    );
     return results || [];
   }
 
   async findUsageByEntity(entityType: string, entityId: string): Promise<ContentMediaUsage[]> {
     const results = await query<DbContentMediaUsage[]>(
-      'SELECT * FROM "contentMediaUsage" WHERE "entityType" = $1 AND "entityId" = $2 ORDER BY "sortOrder" ASC, "createdAt" DESC',
+      'SELECT "contentMediaUsageId", "mediaId", "entityType", "entityId", "field", "sortOrder", "createdAt" FROM "contentMediaUsage" WHERE "entityType" = $1 AND "entityId" = $2 ORDER BY "sortOrder" ASC, "createdAt" DESC',
       [entityType, entityId],
     );
     return results || [];

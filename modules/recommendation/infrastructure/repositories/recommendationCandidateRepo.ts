@@ -12,6 +12,7 @@ import type {
   RecommendationRelationType,
 } from '../../domain/entities/RecommendationCandidate';
 
+import { RECOMMENDATION_CANDIDATE_COLUMNS } from 'libs/db/columns';
 function storeKey(scope: SignalScope): string | null {
   return scope.storeId ?? null;
 }
@@ -45,8 +46,7 @@ class RecommendationCandidateRepository implements CandidateRepository {
     opts?: { source?: CandidateSource; relationType?: RecommendationRelationType; limit?: number },
   ): Promise<RecommendationCandidateProps[]> {
     if (productIds.length === 0) return [];
-    let sql = `SELECT * FROM "recommendationCandidate"
-      WHERE "organizationId" = $1 AND "storeId" IS NOT DISTINCT FROM $2 AND "productId" = ANY($3)`;
+    let sql = `SELECT ${RECOMMENDATION_CANDIDATE_COLUMNS} FROM "recommendationCandidate" WHERE "organizationId" = $1 AND "storeId" IS NOT DISTINCT FROM $2 AND "productId" = ANY($3)`;
     const params: unknown[] = [scope.organizationId, storeKey(scope), productIds];
     let i = 4;
     if (opts?.source) {
@@ -65,8 +65,7 @@ class RecommendationCandidateRepository implements CandidateRepository {
 
   async listSuggestions(scope: SignalScope, productId: string, limit: number = 20): Promise<RecommendationCandidateProps[]> {
     const rows = await query<DbCandidateRow[]>(
-      `SELECT * FROM "recommendationCandidate"
-       WHERE "organizationId" = $1 AND "storeId" IS NOT DISTINCT FROM $2 AND "productId" = $3
+      `SELECT ${RECOMMENDATION_CANDIDATE_COLUMNS} FROM "recommendationCandidate" WHERE "organizationId" = $1 AND "storeId" IS NOT DISTINCT FROM $2 AND "productId" = $3
        ORDER BY score DESC LIMIT $4`,
       [scope.organizationId, storeKey(scope), productId, limit],
     );

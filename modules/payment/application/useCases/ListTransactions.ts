@@ -13,11 +13,21 @@ export class ListTransactionsCommand {
       startDate?: Date;
       endDate?: Date;
     },
-    public readonly limit: number = 50,
-    public readonly offset: number = 0,
-    public readonly orderBy: string = 'createdAt',
-    public readonly orderDirection: 'asc' | 'desc' = 'desc',
-  ) {}
+    pagination: PaginationOptions = {},
+  ) {
+    this.limit = pagination.limit ?? 50;
+    this.offset = pagination.offset ?? 0;
+    this.orderBy = pagination.orderBy ?? 'createdAt';
+    this.orderDirection = pagination.orderDirection ?? 'desc';
+    this.cursor = pagination.cursor;
+  }
+
+  public readonly limit: number;
+  public readonly offset: number;
+  public readonly orderBy: string;
+  public readonly orderDirection: 'asc' | 'desc';
+  /** Keyset cursor (last row's transactionId from the previous page) — O(1) deep paging, skips COUNT. */
+  public readonly cursor?: string;
 }
 
 // ============================================================================
@@ -30,6 +40,8 @@ export interface ListTransactionsResponse {
   limit: number;
   offset: number;
   hasMore: boolean;
+  /** Present in keyset mode when another page exists — pass back as `cursor`. */
+  nextCursor?: string;
 }
 
 // ============================================================================
@@ -46,6 +58,7 @@ export class ListTransactionsUseCase {
       offset: command.offset,
       orderBy: command.orderBy,
       orderDirection: command.orderDirection,
+      cursor: command.cursor,
     };
 
     const result = await this.paymentRepository.findAllTransactions(filters, pagination);
@@ -74,6 +87,7 @@ export class ListTransactionsUseCase {
       limit: result.limit,
       offset: result.offset,
       hasMore: result.hasMore,
+      nextCursor: result.nextCursor,
     };
   }
 }

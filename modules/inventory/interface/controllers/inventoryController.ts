@@ -15,6 +15,8 @@ import {
   manageInventoryLocationsUseCase,
 } from '../../application/wired';
 import { respond, respondError, respondWithPagination } from './inventoryRespond';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
+import { parsePagination } from 'libs/validation';
 
 // Ports
 const pickupLocationPort: PickupLocationPort = pickupLocationAdapter;
@@ -90,8 +92,8 @@ interface ReleaseReservationBody {
  */
 export const getInventoryLocation = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const inventoryLocationId = (req.params.inventoryLocationId || req.params.inventoryId) as string;
-  // Try store location first
-  const storeLoc = await pickupLocationPort.findById(inventoryLocationId);
+  // Try store location first — scoped to the caller's org (SEC-02)
+  const storeLoc = await pickupLocationPort.findById(inventoryLocationId, resolveOrganizationId(req.user));
   if (storeLoc) {
     respond(res, { ...storeLoc, id: storeLoc.id });
     return;
@@ -111,18 +113,28 @@ export const getInventoryLocation = async (req: HttpRequest, res: HttpResponse):
  * List inventory locations with filtering and pagination
  */
 export const listInventoryLocations = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const organizationId = resolveOrganizationId(req.user);
+  if (!organizationId) {
+    respondError(res, 'Forbidden: organization scope required', 403);
+    return;
+  }
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
   const includeInactive = req.query.includeInactive === 'true' || req.query.includeInactive === undefined;
 
-  // Get store pickup locations
-  const storeLocations = await pickupLocationPort.findAll();
+  // Get store pickup locations — scoped to the caller's org stores (SEC-02)
+  const storeLocations = await pickupLocationPort.findAll(undefined, organizationId);
   const storeData = storeLocations
     .filter(loc => includeInactive || loc.isActive !== false)
     .map(loc => ({ ...loc, id: loc.id, isActive: loc.isActive ?? true }));
 
-  // Get inventory locations from the inventoryLocation table
-  const inventoryLocations = await manageInventoryLocationsUseCase.findLocations(undefined, limit, offset);
+  // Get inventory locations from the inventoryLocation table — scoped to the
+  // caller's org stores/warehouses (SEC-02).
+  const inventoryLocations = await manageInventoryLocationsUseCase.findLocations(
+    { organizationId: resolveOrganizationId(req.user) },
+    limit,
+    offset,
+  );
   const inventoryData = inventoryLocations
     .filter(loc => includeInactive || loc.status === 'available')
     .map(loc => ({ ...loc, isActive: loc.status === 'available' }));
@@ -364,7 +376,7 @@ export const getOutOfStock = async (req: HttpRequest, res: HttpResponse): Promis
  */
 export const getTransactionHistory = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { productId } = req.params;
-  const limit = parseInt(req.query.limit as string) || 50;
+  const limit = parsePagination(req.query, 50).limit;
 
   const transactions = await manageInventoryLocationsUseCase.findTransactionsByProductId(productId, limit);
   respond(res, transactions);

@@ -14,6 +14,7 @@ import type {
   SignalScope,
 } from '../../domain/repositories/CoPurchaseRepository';
 
+import { RECOMMENDATION_PROCESSED_ORDER_COLUMNS } from 'libs/db/columns';
 function storeKey(scope: SignalScope): string | null {
   return scope.storeId ?? null;
 }
@@ -161,7 +162,7 @@ class ProcessedOrderRepositoryImpl implements ProcessedOrderRepository {
       storeId: string;
       productIds: string[];
       status: ProcessedOrderRecord['status'];
-    }>(`SELECT * FROM "recommendationProcessedOrder" WHERE "orderId" = $1`, [orderId]);
+    }>(`SELECT ${RECOMMENDATION_PROCESSED_ORDER_COLUMNS} FROM "recommendationProcessedOrder" WHERE "orderId" = $1`, [orderId]);
     if (!row) return null;
     return {
       orderId: row.orderId,

@@ -8,8 +8,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../../testUtils';
+import { loginTestAdmin, expectStatus } from '../../testUtils';
 import { SEEDED_PRODUCT_1_ID, SEEDED_PRODUCT_2_ID } from '../testUtils';
+import { createTestClient } from '../../testUtils';
 
 describe('Download Management', () => {
   let client: AxiosInstance;

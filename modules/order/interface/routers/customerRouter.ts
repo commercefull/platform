@@ -5,6 +5,7 @@
 
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
+import { idempotencyMiddleware } from '../../../../libs/idempotency';
 import { cancelOrder, createOrder, getMyOrders, getOrder, getOrderByNumber } from '../controllers/OrderCustomerController';
 import { isCustomerLoggedIn } from '../../../../libs/auth';
 
@@ -39,7 +40,7 @@ router.get('/order/:orderId', asyncHandler(getOrder));
  * Create a new order
  * POST /orders
  */
-router.post('/order', asyncHandler(createOrder));
+router.post('/order', idempotencyMiddleware('order.create'), asyncHandler(createOrder));
 
 /**
  * Cancel an order

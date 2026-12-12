@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Tracking Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -18,7 +19,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('Config listing & status', () => {
     it('GET /business/tracking/config returns config list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/tracking/config', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -27,7 +27,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('GET /business/tracking/status returns tracking status', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/tracking/status', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -37,7 +36,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('Config CRUD', () => {
     it('POST /business/tracking/config creates config', async () => {
-      if (!orgToken) return;
       // Clean up any existing config first
       await client
         .delete(`/business/tracking/config/${testStoreId}`, {
@@ -60,7 +58,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('GTM', () => {
     it('PUT /business/tracking/config/:storeId/gtm updates GTM settings', async () => {
-      if (!orgToken) return;
       const resp = await client.put(
         `/business/tracking/config/${testStoreId}/gtm`,
         { containerId: 'GTM-UPDATED', serverContainerUrl: 'https://gtm.example.com' },
@@ -72,7 +69,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('Meta CAPI', () => {
     it('PUT /business/tracking/config/:storeId/meta-capi updates Meta CAPI', async () => {
-      if (!orgToken) return;
       const resp = await client.put(
         `/business/tracking/config/${testStoreId}/meta-capi`,
         { pixelId: '1234567890', accessToken: 'test-token' },
@@ -82,7 +78,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('DELETE /business/tracking/config/:storeId/gtm removes GTM (after Meta CAPI added)', async () => {
-      if (!orgToken) return;
       const resp = await client.delete(`/business/tracking/config/${testStoreId}/gtm`, {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -90,7 +85,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('PUT /business/tracking/config/:storeId/gtm re-adds GTM', async () => {
-      if (!orgToken) return;
       const resp = await client.put(
         `/business/tracking/config/${testStoreId}/gtm`,
         { containerId: 'GTM-READDED', serverContainerUrl: 'https://gtm.example.com' },
@@ -100,7 +94,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('DELETE /business/tracking/config/:storeId/meta-capi removes Meta CAPI', async () => {
-      if (!orgToken) return;
       const resp = await client.delete(`/business/tracking/config/${testStoreId}/meta-capi`, {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -110,7 +103,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('Event mappings', () => {
     it('POST /business/tracking/config/:storeId/mappings adds event mapping', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         `/business/tracking/config/${testStoreId}/mappings`,
         {
@@ -125,7 +117,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('DELETE /business/tracking/config/:storeId/mappings/:sourceEvent removes mapping', async () => {
-      if (!orgToken) return;
       const resp = await client.delete(`/business/tracking/config/${testStoreId}/mappings/custom.event.test`, {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -135,7 +126,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('Lifecycle', () => {
     it('POST /business/tracking/config/:storeId/activate activates tracking', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         `/business/tracking/config/${testStoreId}/activate`,
         {},
@@ -145,7 +135,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('POST /business/tracking/config/:storeId/disable disables tracking', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         `/business/tracking/config/${testStoreId}/disable`,
         {},
@@ -155,7 +144,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('POST /business/tracking/config/:storeId/hash-pii toggles PII hashing', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         `/business/tracking/config/${testStoreId}/hash-pii`,
         { enabled: true },
@@ -165,7 +153,6 @@ describe('Tracking Module Integration Tests', () => {
     });
 
     it('POST /business/tracking/config/:storeId/server-side toggles server-side', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         `/business/tracking/config/${testStoreId}/server-side`,
         { enabled: true },
@@ -177,7 +164,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('Process event', () => {
     it('POST /business/tracking/process-event processes a manual event', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/tracking/process-event',
         {
@@ -195,7 +181,6 @@ describe('Tracking Module Integration Tests', () => {
 
   describe('Config cleanup', () => {
     it('DELETE /business/tracking/config/:storeId deletes config', async () => {
-      if (!orgToken) return;
       const resp = await client.delete(`/business/tracking/config/${testStoreId}`, {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

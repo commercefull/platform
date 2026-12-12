@@ -2,3 +2,6 @@
 # (regenerating them would otherwise break format:check)
 libs/db/types.ts
 docs/generated/openapi.json
+public/stylesheets/storefront/compiled.css
+libs/db/columns.ts
+CHANGELOG.md

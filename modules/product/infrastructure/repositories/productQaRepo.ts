@@ -3,11 +3,12 @@ import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 
 import type { ProductQaStatus, ProductQa, ProductQaCreateParams } from '../../domain/repositories/ProductCatalogPorts';
 import type { ProductQa as DbProductQa } from '../../../../libs/db/types';
+import { PRODUCT_QA_COLUMNS } from 'libs/db/columns';
 export type { ProductQaStatus, ProductQa } from '../../domain/repositories/ProductCatalogPorts';
 
 class ProductQaRepo {
   async findByProduct(productId: string, status?: ProductQaStatus): Promise<ProductQa[]> {
-    let sql = `SELECT * FROM "productQa" WHERE "productId" = $1`;
+    let sql = `SELECT ${PRODUCT_QA_COLUMNS} FROM "productQa" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
 
     if (status) {
@@ -20,7 +21,7 @@ class ProductQaRepo {
   }
 
   async findById(productQaId: string): Promise<ProductQa | null> {
-    return queryOne<DbProductQa>(`SELECT * FROM "productQa" WHERE "productQaId" = $1`, [productQaId]);
+    return queryOne<DbProductQa>(`SELECT ${PRODUCT_QA_COLUMNS} FROM "productQa" WHERE "productQaId" = $1`, [productQaId]);
   }
 
   async create(params: ProductQaCreateParams): Promise<ProductQa> {

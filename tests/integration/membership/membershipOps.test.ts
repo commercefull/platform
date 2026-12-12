@@ -10,8 +10,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Membership Operations Tests', () => {
   let client: AxiosInstance;

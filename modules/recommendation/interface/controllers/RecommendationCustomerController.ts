@@ -9,6 +9,7 @@ import type { HttpRequest, HttpResponse } from 'libs/http';
 import { successResponse, errorResponse } from '../../../../libs/apiResponse';
 import { getRecommendationsUseCase } from '../../application/useCases/wired';
 import { GetRecommendationsCommand, type RecommendationContext } from '../../application/useCases/GetRecommendations';
+import { parsePagination } from 'libs/validation';
 
 function contextFrom(req: HttpRequest, res: HttpResponse): RecommendationContext {
   const locals = res.locals as { storeId?: string; organizationId?: string; currency?: string };
@@ -28,7 +29,7 @@ export const getProductRecommendations = async (req: HttpRequest, res: HttpRespo
       placement as string,
       [productId],
       contextFrom(req, res),
-      limit ? parseInt(limit as string, 10) : undefined,
+      limit ? parsePagination({ limit }).limit : undefined,
     ),
   );
   successResponse(res, result);
@@ -52,7 +53,7 @@ export const getPopular = async (req: HttpRequest, res: HttpResponse): Promise<v
   const { categoryId, limit } = req.query;
   const ctx = { ...contextFrom(req, res), categoryId: (categoryId as string) || undefined };
   const result = await getRecommendationsUseCase.execute(
-    new GetRecommendationsCommand('emptyState', [], ctx, limit ? parseInt(limit as string, 10) : undefined),
+    new GetRecommendationsCommand('emptyState', [], ctx, limit ? parsePagination({ limit }).limit : undefined),
   );
   successResponse(res, result);
 };

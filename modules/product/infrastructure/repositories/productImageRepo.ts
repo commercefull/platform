@@ -3,6 +3,7 @@ import { Table, ProductImage } from '../../../../libs/db/types';
 import { ProductImageNotFoundError, ProductValidationError, FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductImage as DbProductImage } from '../../../../libs/db/types';
 
+import { PRODUCT_IMAGE_COLUMNS } from 'libs/db/columns';
 // Use ProductImage type directly from libs/db/types.ts
 export type {};
 
@@ -19,27 +20,32 @@ const FIELD_MAP: Record<string, string> = {
 
 class ProductImageRepo {
   async findById(id: string): Promise<ProductImage | null> {
-    return queryOne<DbProductImage>(`SELECT * FROM "${Table.ProductImage}" WHERE "productImageId" = $1`, [id]);
+    return queryOne<DbProductImage>(`SELECT ${PRODUCT_IMAGE_COLUMNS} FROM "${Table.ProductImage}" WHERE "productImageId" = $1`, [id]);
   }
 
   async findByProductId(productId: string): Promise<ProductImage[]> {
     return (
-      (await query<DbProductImage[]>(`SELECT * FROM "${Table.ProductImage}" WHERE "productId" = $1 ORDER BY "position" ASC`, [
-        productId,
-      ])) || []
+      (await query<DbProductImage[]>(
+        `SELECT ${PRODUCT_IMAGE_COLUMNS} FROM "${Table.ProductImage}" WHERE "productId" = $1 ORDER BY "position" ASC`,
+        [productId],
+      )) || []
     );
   }
 
   async findByVariantId(variantId: string): Promise<ProductImage[]> {
     return (
-      (await query<DbProductImage[]>(`SELECT * FROM "${Table.ProductImage}" WHERE "productVariantId" = $1 ORDER BY "position" ASC`, [
-        variantId,
-      ])) || []
+      (await query<DbProductImage[]>(
+        `SELECT ${PRODUCT_IMAGE_COLUMNS} FROM "${Table.ProductImage}" WHERE "productVariantId" = $1 ORDER BY "position" ASC`,
+        [variantId],
+      )) || []
     );
   }
 
   async findPrimaryForProduct(productId: string): Promise<ProductImage | null> {
-    return queryOne<DbProductImage>(`SELECT * FROM "${Table.ProductImage}" WHERE "productId" = $1 AND "isPrimary" = true`, [productId]);
+    return queryOne<DbProductImage>(
+      `SELECT ${PRODUCT_IMAGE_COLUMNS} FROM "${Table.ProductImage}" WHERE "productId" = $1 AND "isPrimary" = true`,
+      [productId],
+    );
   }
 
   async create(props: CreateProps): Promise<ProductImage> {

@@ -2,6 +2,7 @@ import { query, queryOne } from '../../../../libs/db';
 import type { NotificationUnsubscribe as DbNotificationUnsubscribe } from '../../../../libs/db/types';
 import type { NotificationUnsubscribe } from '../../domain/repositories/NotificationUnsubscribeRepository';
 
+import { NOTIFICATION_UNSUBSCRIBE_COLUMNS } from 'libs/db/columns';
 function rowToUnsubscribe(row: DbNotificationUnsubscribe): NotificationUnsubscribe {
   return {
     notificationUnsubscribeId: row.notificationUnsubscribeId,
@@ -42,7 +43,7 @@ async function resubscribe(userId: string, channel: string, type?: string): Prom
 
 async function findByUser(userId: string): Promise<NotificationUnsubscribe[]> {
   const rows = await query<DbNotificationUnsubscribe[]>(
-    `SELECT * FROM "notificationUnsubscribe" WHERE "userId" = $1 ORDER BY "createdAt" DESC`,
+    `SELECT ${NOTIFICATION_UNSUBSCRIBE_COLUMNS} FROM "notificationUnsubscribe" WHERE "userId" = $1 ORDER BY "createdAt" DESC`,
     [userId],
   );
   return (rows || []).map(rowToUnsubscribe);

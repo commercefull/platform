@@ -10,7 +10,8 @@
 
 import { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Seeded in seeds/20240805000495_seedTestOrder.js
 const ORDER_ID = '00000000-0000-0000-0000-000000000200';

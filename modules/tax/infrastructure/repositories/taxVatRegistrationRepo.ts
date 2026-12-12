@@ -6,6 +6,7 @@
 import { query, queryOne } from '../../../../libs/db';
 import type { TaxVatRegistration as DbTaxVatRegistration, TaxVatValidationLog as DbTaxVatValidationLog } from '../../../../libs/db/types';
 
+import { TAX_VAT_REGISTRATION_COLUMNS, TAX_VAT_VALIDATION_LOG_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -25,15 +26,16 @@ export type VatValidationLog = DbTaxVatValidationLog;
 // ============================================================================
 
 export async function getVatRegistration(vatRegistrationId: string): Promise<VatRegistration | null> {
-  const row = await queryOne<DbTaxVatRegistration>('SELECT * FROM "taxVatRegistration" WHERE "vatRegistrationId" = $1', [
-    vatRegistrationId,
-  ]);
+  const row = await queryOne<DbTaxVatRegistration>(
+    'SELECT "vatRegistrationId", "createdAt", "updatedAt", "organizationId", "countryCode", "vatNumber", "tradingName", "legalName", "registrationType", "isVerified", "verifiedAt", "verificationSource", "verificationRequestId", "verificationResponse", "registrationDate", "deregistrationDate", "effectiveFrom", "effectiveUntil", "annualThresholdCents", "thresholdCurrency", "currentYearSalesCents", "thresholdExceeded", "isActive", "notes", "certificateUrl" FROM "taxVatRegistration" WHERE "vatRegistrationId" = $1',
+    [vatRegistrationId],
+  );
   return row ? mapToVatRegistration(row) : null;
 }
 
 export async function getVatRegistrationsByMerchant(organizationId: string): Promise<VatRegistration[]> {
   const rows = await query<DbTaxVatRegistration[]>(
-    'SELECT * FROM "taxVatRegistration" WHERE "organizationId" = $1 ORDER BY "countryCode" ASC',
+    'SELECT "vatRegistrationId", "createdAt", "updatedAt", "organizationId", "countryCode", "vatNumber", "tradingName", "legalName", "registrationType", "isVerified", "verifiedAt", "verificationSource", "verificationRequestId", "verificationResponse", "registrationDate", "deregistrationDate", "effectiveFrom", "effectiveUntil", "annualThresholdCents", "thresholdCurrency", "currentYearSalesCents", "thresholdExceeded", "isActive", "notes", "certificateUrl" FROM "taxVatRegistration" WHERE "organizationId" = $1 ORDER BY "countryCode" ASC',
     [organizationId],
   );
   return (rows || []).map(mapToVatRegistration);
@@ -41,7 +43,7 @@ export async function getVatRegistrationsByMerchant(organizationId: string): Pro
 
 export async function getVatRegistrationByCountry(organizationId: string, countryCode: string): Promise<VatRegistration | null> {
   const row = await queryOne<DbTaxVatRegistration>(
-    'SELECT * FROM "taxVatRegistration" WHERE "organizationId" = $1 AND "countryCode" = $2 AND "isActive" = true',
+    'SELECT "vatRegistrationId", "createdAt", "updatedAt", "organizationId", "countryCode", "vatNumber", "tradingName", "legalName", "registrationType", "isVerified", "verifiedAt", "verificationSource", "verificationRequestId", "verificationResponse", "registrationDate", "deregistrationDate", "effectiveFrom", "effectiveUntil", "annualThresholdCents", "thresholdCurrency", "currentYearSalesCents", "thresholdExceeded", "isActive", "notes", "certificateUrl" FROM "taxVatRegistration" WHERE "organizationId" = $1 AND "countryCode" = $2 AND "isActive" = true',
     [organizationId, countryCode],
   );
   return row ? mapToVatRegistration(row) : null;
@@ -49,8 +51,7 @@ export async function getVatRegistrationByCountry(organizationId: string, countr
 
 export async function getActiveOssRegistration(organizationId: string): Promise<VatRegistration | null> {
   const row = await queryOne<DbTaxVatRegistration>(
-    `SELECT * FROM "taxVatRegistration" 
-     WHERE "organizationId" = $1 AND "registrationType" = 'oss' AND "isActive" = true`,
+    `SELECT ${TAX_VAT_REGISTRATION_COLUMNS} FROM "taxVatRegistration" WHERE "organizationId" = $1 AND "registrationType" = 'oss' AND "isActive" = true`,
     [organizationId],
   );
   return row ? mapToVatRegistration(row) : null;
@@ -207,8 +208,7 @@ export async function getRecentValidation(
   maxAgeHours: number = 24,
 ): Promise<VatValidationLog | null> {
   const row = await queryOne<DbTaxVatValidationLog>(
-    `SELECT * FROM "taxVatValidationLog" 
-     WHERE "vatNumber" = $1 AND "countryCode" = $2 
+    `SELECT ${TAX_VAT_VALIDATION_LOG_COLUMNS} FROM "taxVatValidationLog" WHERE "vatNumber" = $1 AND "countryCode" = $2 
      AND "validatedAt" > NOW() - INTERVAL '${maxAgeHours} hours'
      AND "isValid" IS NOT NULL
      ORDER BY "validatedAt" DESC LIMIT 1`,
@@ -219,8 +219,7 @@ export async function getRecentValidation(
 
 export async function getValidationHistory(vatNumber: string, limit: number = 10): Promise<VatValidationLog[]> {
   const rows = await query<DbTaxVatValidationLog[]>(
-    `SELECT * FROM "taxVatValidationLog" 
-     WHERE "vatNumber" = $1
+    `SELECT ${TAX_VAT_VALIDATION_LOG_COLUMNS} FROM "taxVatValidationLog" WHERE "vatNumber" = $1
      ORDER BY "validatedAt" DESC LIMIT $2`,
     [vatNumber, limit],
   );

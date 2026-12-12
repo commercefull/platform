@@ -8,22 +8,24 @@ import type { IdentityScimProvisioningRecord as DbIdentityScimProvisioningRecord
 
 export class ScimProvisioningRepositoryImpl implements ScimProvisioningRepository {
   async findByScimUserId(scimUserId: string): Promise<ScimProvisioningRecord | null> {
-    const row = await queryOne<DbIdentityScimProvisioningRecord>('SELECT * FROM "identityScimProvisioningRecord" WHERE "scimUserId" = $1', [
-      scimUserId,
-    ]);
+    const row = await queryOne<DbIdentityScimProvisioningRecord>(
+      'SELECT "recordId", "organizationId", "userId", "userType", "scimUserId", "externalId", "source", "providerId", "isActive", "createdAt", "updatedAt" FROM "identityScimProvisioningRecord" WHERE "scimUserId" = $1',
+      [scimUserId],
+    );
     return row ? this.mapToRecord(row) : null;
   }
 
   async findByUserId(userId: string): Promise<ScimProvisioningRecord | null> {
-    const row = await queryOne<DbIdentityScimProvisioningRecord>('SELECT * FROM "identityScimProvisioningRecord" WHERE "userId" = $1', [
-      userId,
-    ]);
+    const row = await queryOne<DbIdentityScimProvisioningRecord>(
+      'SELECT "recordId", "organizationId", "userId", "userType", "scimUserId", "externalId", "source", "providerId", "isActive", "createdAt", "updatedAt" FROM "identityScimProvisioningRecord" WHERE "userId" = $1',
+      [userId],
+    );
     return row ? this.mapToRecord(row) : null;
   }
 
   async findByOrganizationId(organizationId: string): Promise<ScimProvisioningRecord[]> {
     const rows = await query<DbIdentityScimProvisioningRecord[]>(
-      'SELECT * FROM "identityScimProvisioningRecord" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
+      'SELECT "recordId", "organizationId", "userId", "userType", "scimUserId", "externalId", "source", "providerId", "isActive", "createdAt", "updatedAt" FROM "identityScimProvisioningRecord" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
       [organizationId],
     );
     return (rows || []).map(row => this.mapToRecord(row));

@@ -3,8 +3,20 @@
  * Credentials are read only on the server and are never exposed to browsers.
  */
 
-import type { DamAsset, DamAssetPreview, DamIntegrationService, DamImageTransform, DamPublicImage, DownloadedDamAsset } from '../../domain/services/DamIntegrationService';
-import { DamAssetNotFoundError, DamIntegrationError, DamIntegrationNotConfiguredError, InvalidDamAssetError } from '../../domain/errors/MediaErrors';
+import type {
+  DamAsset,
+  DamAssetPreview,
+  DamIntegrationService,
+  DamImageTransform,
+  DamPublicImage,
+  DownloadedDamAsset,
+} from '../../domain/services/DamIntegrationService';
+import {
+  DamAssetNotFoundError,
+  DamIntegrationError,
+  DamIntegrationNotConfiguredError,
+  InvalidDamAssetError,
+} from '../../domain/errors/MediaErrors';
 
 const MAX_DAM_DOWNLOAD_SIZE = 10 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -126,11 +138,14 @@ export class HttpDamIntegrationService implements DamIntegrationService {
 
     let response: Response;
     try {
-      response = await this.fetchImpl(`${this.baseUrl}/public/assets/${encodeURIComponent(assetId)}/image${this.transformQuery(transform)}`, {
-        headers: { accept: 'image/*', 'user-agent': 'Commercefull-DAMProxy/1.0' },
-        redirect: 'error',
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      response = await this.fetchImpl(
+        `${this.baseUrl}/public/assets/${encodeURIComponent(assetId)}/image${this.transformQuery(transform)}`,
+        {
+          headers: { accept: 'image/*', 'user-agent': 'Commercefull-DAMProxy/1.0' },
+          redirect: 'error',
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        },
+      );
     } catch (error) {
       throw new DamIntegrationError(error instanceof Error ? error.message : 'network request failed');
     }

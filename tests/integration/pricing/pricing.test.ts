@@ -1,5 +1,5 @@
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin, createTestClient } from '../testUtils';
 import {
   createTestPricingRule,
   createTestTierPrice,

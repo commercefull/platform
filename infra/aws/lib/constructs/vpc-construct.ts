@@ -84,9 +84,7 @@ export class VpcConstruct extends Construct {
     // W-04: when CloudFront fronts the ALB, restrict ingress to the
     // CloudFront origin-facing managed prefix list so the origin cannot be
     // reached directly. Otherwise keep open ingress (direct ALB usage).
-    const albIngressPeer = props.cloudFrontPrefixListId
-      ? ec2.Peer.prefixList(props.cloudFrontPrefixListId)
-      : ec2.Peer.anyIpv4();
+    const albIngressPeer = props.cloudFrontPrefixListId ? ec2.Peer.prefixList(props.cloudFrontPrefixListId) : ec2.Peer.anyIpv4();
     this.albSecurityGroup.addIngressRule(albIngressPeer, ec2.Port.tcp(80), 'Allow HTTP');
     this.albSecurityGroup.addIngressRule(albIngressPeer, ec2.Port.tcp(443), 'Allow HTTPS');
 

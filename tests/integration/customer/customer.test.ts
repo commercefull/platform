@@ -1,17 +1,8 @@
-import { AxiosInstance } from 'axios';
-import axios from 'axios';
+import type { AxiosInstance } from 'axios';
 import { SEEDED_CUSTOMER_ID, SEEDED_CUSTOMER_ADDRESS_ID, SEEDED_CUSTOMER_GROUP_ID } from './testUtils';
+import { createTestClient } from '../testUtils';
 
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Customer Feature Tests', () => {
   let client: AxiosInstance;

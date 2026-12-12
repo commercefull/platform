@@ -3,7 +3,7 @@
  * Tests all basket API endpoints for proper functionality
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import {
   TEST_PRODUCT_1_ID,
   TEST_PRODUCT_2_ID,
@@ -12,17 +12,10 @@ import {
   ADMIN_CREDENTIALS,
   CUSTOMER_CREDENTIALS,
 } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
 // Create axios client for tests
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Basket Feature Tests', () => {
   let client: AxiosInstance;
@@ -67,10 +60,6 @@ describe('Basket Feature Tests', () => {
 
   describe('Basket Creation API', () => {
     it('should get or create a basket with session', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       const response = await client.post(
         '/customer/basket',
         {
@@ -130,10 +119,6 @@ describe('Basket Feature Tests', () => {
 
   describe('Basket Retrieval API', () => {
     it('should get a basket by ID with camelCase properties', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       const response = await client.get(`/customer/basket/${guestBasketId}`, {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
@@ -156,10 +141,6 @@ describe('Basket Feature Tests', () => {
     });
 
     it('should get basket summary', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       const response = await client.get(`/customer/basket/${guestBasketId}/summary`, {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
@@ -173,10 +154,6 @@ describe('Basket Feature Tests', () => {
     });
 
     it('should get current user basket via /me endpoint', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       const response = await client.get('/customer/basket/me', {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
@@ -187,10 +164,6 @@ describe('Basket Feature Tests', () => {
     });
 
     it('should return 404 for non-existent basket', async () => {
-      if (!customerToken) {
-        return;
-      }
-
       const response = await client.get('/customer/basket/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
@@ -363,12 +336,9 @@ describe('Basket Feature Tests', () => {
       // Create fresh session basket for merging — unauthenticated so it
       // stays session-bound; an authed create now binds customerId and
       // get-or-create would return the same customer basket.
-      const sessionBasketResponse = await client.post(
-        '/customer/basket',
-        {
-          sessionId: 'merge-session-' + Date.now(),
-        },
-      );
+      const sessionBasketResponse = await client.post('/customer/basket', {
+        sessionId: 'merge-session-' + Date.now(),
+      });
 
       const sessionBasketId = sessionBasketResponse.data.data.basketId;
 
@@ -519,10 +489,6 @@ describe('Basket Feature Tests', () => {
       });
 
       it('should reject adding item without required fields', async () => {
-        if (!customerToken) {
-          return;
-        }
-
         const response = await client.post(
           `/customer/basket/${guestBasketId}/items`,
           {
@@ -538,10 +504,6 @@ describe('Basket Feature Tests', () => {
       });
 
       it('should handle non-existent basket gracefully', async () => {
-        if (!customerToken) {
-          return;
-        }
-
         const fakeBasketId = '00000000-0000-0000-0000-000000000000';
 
         const response = await client.get(`/customer/basket/${fakeBasketId}`, {
@@ -566,10 +528,6 @@ describe('Basket Feature Tests', () => {
 
     describe('Basket Delete API', () => {
       it('should delete a basket', async () => {
-        if (!customerToken) {
-          return;
-        }
-
         // Create a basket to delete
         const createResponse = await client.post(
           '/customer/basket',

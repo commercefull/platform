@@ -8,14 +8,20 @@ import type { OrderItem as DbOrderItem } from '../../../../libs/db/types';
 import { mapToOrderItem } from './orderRowMappers';
 
 export async function getOrderItems(orderId: string): Promise<OrderItem[]> {
-  const rows = await query<DbOrderItem[]>('SELECT * FROM "orderItem" WHERE "orderId" = $1 ORDER BY "createdAt" ASC', [orderId]);
+  const rows = await query<DbOrderItem[]>(
+    'SELECT "orderItemId", "createdAt", "updatedAt", "orderId", "productId", "productVariantId", "basketItemId", "sku", "name", "description", "quantity", "unitPriceCents", "unitCostCents", "discountedUnitPriceCents", "lineTotalCents", "discountTotalCents", "taxTotalCents", "taxRate", "taxExempt", "options", "attributes", "fulfillmentStatus", "giftWrapped", "giftMessage", "weight", "dimensions", "isDigital", "downloadLink", "downloadExpiryDate", "downloadLimit", "subscriptionInfo", "metadata", "sellerId" FROM "orderItem" WHERE "orderId" = $1 ORDER BY "createdAt" ASC',
+    [orderId],
+  );
   const order = await queryOne<{ currencyCode: string }>('SELECT "currencyCode" FROM "order" WHERE "orderId" = $1', [orderId]);
   const currency = order?.currencyCode || 'USD';
   return (rows || []).map(row => mapToOrderItem(row, currency));
 }
 
 export async function findOrderItemById(orderItemId: string): Promise<OrderItem | null> {
-  const row = await queryOne<DbOrderItem>('SELECT * FROM "orderItem" WHERE "orderItemId" = $1', [orderItemId]);
+  const row = await queryOne<DbOrderItem>(
+    'SELECT "orderItemId", "createdAt", "updatedAt", "orderId", "productId", "productVariantId", "basketItemId", "sku", "name", "description", "quantity", "unitPriceCents", "unitCostCents", "discountedUnitPriceCents", "lineTotalCents", "discountTotalCents", "taxTotalCents", "taxRate", "taxExempt", "options", "attributes", "fulfillmentStatus", "giftWrapped", "giftMessage", "weight", "dimensions", "isDigital", "downloadLink", "downloadExpiryDate", "downloadLimit", "subscriptionInfo", "metadata", "sellerId" FROM "orderItem" WHERE "orderItemId" = $1',
+    [orderItemId],
+  );
   if (!row) return null;
   const order = await queryOne<{ currencyCode: string }>('SELECT "currencyCode" FROM "order" WHERE "orderId" = $1', [row.orderId]);
   return mapToOrderItem(row, order?.currencyCode || 'USD');

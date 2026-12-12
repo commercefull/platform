@@ -14,6 +14,7 @@ import {
   getReportTemplatesUseCase,
 } from '../../application/wired';
 import type { ReportType } from '../../domain/entities/ReportEntities';
+import { parsePagination } from 'libs/validation';
 
 export const reportingDashboard = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const templates = await getReportTemplatesUseCase.execute();
@@ -37,7 +38,7 @@ export const generateReport = async (req: HttpRequest, res: HttpResponse): Promi
       categoryId: (body.categoryId as string) || undefined,
       status: (body.status as string) || undefined,
       lowStockOnly: body.lowStockOnly === 'true' || undefined,
-      limit: body.limit ? parseInt(body.limit as string, 10) : undefined,
+      limit: body.limit ? parsePagination({ limit: body.limit }).limit : undefined,
     },
   });
 

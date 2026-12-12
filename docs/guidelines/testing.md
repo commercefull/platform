@@ -112,7 +112,7 @@ it('should throw BasketNotFoundError when the basket does not exist', ...);
 
 ## Integration Test Pattern
 
-Integration tests use a **shared test harness** that connects to a globally running application instance (typically `localhost:3000`). Each test file gets an isolated database via `X-Test-Database` headers.
+Integration tests use a **shared test harness** that dispatches requests **in-process** against `createApp()` via supertest (`tests/integration/appClient.ts`) — no server needs to be running. Each test file gets an isolated database via `X-Test-Database` headers. Set `API_URL` to target a live server over HTTP instead.
 
 ### Shared harness setup
 
@@ -145,13 +145,13 @@ describe('Product API', () => {
 
 ### Test utilities (`tests/integration/testUtils.ts`)
 
-| Utility                        | Description                                                                   |
-| ------------------------------ | ----------------------------------------------------------------------------- |
-| `createTestClient()`           | Creates an Axios instance with `X-Test-Database` and `X-Test-Request` headers |
-| `loginTestAdmin(client)`       | Logs in as `merchant@example.com` / `password123`, returns access token       |
-| `loginTestUser(client)`        | Logs in as `testcustomer@example.com` / `password123`, returns access token   |
-| `expectStatus(response, code)` | Asserts HTTP status with detailed error logging                               |
-| `clearTokenCache()`            | Clears cached tokens (for testing auth flows)                                 |
+| Utility                        | Description                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `createTestClient()`           | In-process client (axios-compatible surface) with `X-Test-Database` and `X-Test-Request` headers |
+| `loginTestAdmin(client)`       | Logs in as `merchant@example.com` / `password123`, returns access token                          |
+| `loginTestUser(client)`        | Logs in as `testcustomer@example.com` / `password123`, returns access token                      |
+| `expectStatus(response, code)` | Asserts HTTP status with detailed error logging                                                  |
+| `clearTokenCache()`            | Clears cached tokens (for testing auth flows)                                                    |
 
 ### Auth requirements for integration tests
 
@@ -159,7 +159,7 @@ describe('Product API', () => {
 - **All `/customer` route tests** that hit protected endpoints must call `loginTestUser(client)` and pass the customer token.
 - Tests for public endpoints (e.g. customer basket, product listing) do not need auth headers.
 - Include an auth rejection test (`it('should reject requests without auth token')`) for each protected router.
-- Guard tests with `if (!orgToken) return;` to skip gracefully if login fails (e.g. no DB running).
+- Do **not** guard tests with `if (!token) return;` — login helpers throw on failure, and silent skips produce false-green suites with 0 assertions. If login fails, the suite must fail.
 
 ### Cleanup pattern
 

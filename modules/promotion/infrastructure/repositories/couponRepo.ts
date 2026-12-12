@@ -11,6 +11,10 @@ import {
   type UpdateCouponInput,
   type CouponValidationResult,
 } from '../../domain/repositories/CouponRepository';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const COUPON_SORTABLE_COLUMNS = ['code', 'name', 'type', 'usageCount', 'startDate', 'endDate', 'createdAt', 'updatedAt'] as const;
 
 // Re-export domain types for backward compatibility
 export {
@@ -234,7 +238,7 @@ class CouponRepo {
       paramIndex++;
     }
 
-    sql += ` ORDER BY "${orderBy}" ${direction} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    sql += ` ORDER BY ${buildOrderClause(orderBy, direction, COUPON_SORTABLE_COLUMNS, 'createdAt')} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
     params.push(limit, offset);
 
     return ((await query<PromotionCouponRow[]>(sql, params)) || []).map(mapCoupon);
@@ -271,7 +275,7 @@ class CouponRepo {
       paramIndex++;
     }
 
-    sql += ` ORDER BY "${orderBy}" ${direction} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    sql += ` ORDER BY ${buildOrderClause(orderBy, direction, COUPON_SORTABLE_COLUMNS, 'createdAt')} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
     params.push(limit, offset);
 
     return ((await query<PromotionCouponRow[]>(sql, params)) || []).map(mapCoupon);
@@ -302,6 +306,10 @@ class CouponRepo {
     const now = new Date();
 
     return withTransaction(async tx => {
+      // INT-04: lock the coupon row first — serializes concurrent redemptions
+      // against maxUsage/maxUsagePerCustomer checks.
+      await tx.query(`SELECT 1 FROM "${COUPON_TABLE}" WHERE "promotionCouponId" = $1 FOR UPDATE`, [couponId]);
+
       // Insert usage record
       const usage = await tx.queryOne<PromotionCouponUsageRow>(
         `INSERT INTO "${COUPON_USAGE_TABLE}" (
@@ -316,11 +324,16 @@ class CouponRepo {
         throw new FailedToCreatePromotionError('Failed to record coupon usage');
       }
 
-      // Increment usage count on coupon
-      await tx.query(`UPDATE "${COUPON_TABLE}" SET "usageCount" = "usageCount" + 1, "updatedAt" = $2 WHERE "promotionCouponId" = $1`, [
-        couponId,
-        now,
-      ]);
+      // Increment usage count — guarded atomically so usageCount never exceeds maxUsage
+      const incremented = await tx.queryOne<{ promotionCouponId: string }>(
+        `UPDATE "${COUPON_TABLE}" SET "usageCount" = "usageCount" + 1, "updatedAt" = $2
+         WHERE "promotionCouponId" = $1 AND ("maxUsage" IS NULL OR "usageCount" < "maxUsage")
+         RETURNING "promotionCouponId"`,
+        [couponId, now],
+      );
+      if (!incremented) {
+        throw new FailedToCreatePromotionError('Coupon usage limit has been reached');
+      }
 
       return mapUsage(usage);
     });

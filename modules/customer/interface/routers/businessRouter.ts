@@ -20,11 +20,13 @@ import {
   verifyCustomer,
 } from '../controllers/CustomerController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
 // Apply authentication middleware
-router.use(isOrganizationLoggedIn);
+router.use(['/customers', '/customer-groups'], isOrganizationLoggedIn);
+router.use(['/customers', '/customer-groups'], requireResourceAccess('customer'), requireStoreAccess());
 
 // ============================================================================
 // Business/Admin Customer Routes
@@ -64,19 +66,19 @@ router.delete('/customers/:customerId', asyncHandler(deleteCustomer));
  * Verify customer
  * POST /business/customers/:customerId/verify
  */
-router.post('/customers/:customerId/verify', asyncHandler(verifyCustomer));
+router.post('/customers/:customerId/verify', requirePermission('customer', 'update'), asyncHandler(verifyCustomer));
 
 /**
  * Deactivate customer
  * POST /business/customers/:customerId/deactivate
  */
-router.post('/customers/:customerId/deactivate', asyncHandler(deactivateCustomer));
+router.post('/customers/:customerId/deactivate', requirePermission('customer', 'update'), asyncHandler(deactivateCustomer));
 
 /**
  * Reactivate customer
  * POST /business/customers/:customerId/reactivate
  */
-router.post('/customers/:customerId/reactivate', asyncHandler(reactivateCustomer));
+router.post('/customers/:customerId/reactivate', requirePermission('customer', 'update'), asyncHandler(reactivateCustomer));
 
 // ============================================================================
 // Customer Address Routes (Business)

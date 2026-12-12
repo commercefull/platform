@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Marketplace Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -20,7 +21,6 @@ describe('Marketplace Module Integration Tests', () => {
 
   describe('Vendor CRUD', () => {
     it('POST /business/vendors creates a vendor', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/vendors',
         {
@@ -35,7 +35,6 @@ describe('Marketplace Module Integration Tests', () => {
     });
 
     it('GET /business/vendors returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/vendors', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -124,7 +123,6 @@ describe('Marketplace Module Integration Tests', () => {
 
   describe('Commission rules', () => {
     it('POST /business/commission-rules creates a rule', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/commission-rules',
         {
@@ -139,7 +137,6 @@ describe('Marketplace Module Integration Tests', () => {
     });
 
     it('GET /business/commission-rules returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/commission-rules', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -185,7 +182,6 @@ describe('Marketplace Module Integration Tests', () => {
     });
 
     it('POST /business/commission-rules/calculate calculates commission', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/commission-rules/calculate',
         { vendorId: vendorId || '00000000-0000-0000-0000-000000000001', amountCents: 10000 },
@@ -210,7 +206,6 @@ describe('Marketplace Module Integration Tests', () => {
     });
 
     it('GET /business/payouts returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/payouts', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { testTemplateData, SEEDED_TEMPLATE_ID } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 /**
  * Interface for NotificationTemplate objects to ensure type safety in tests

@@ -7,6 +7,10 @@ import {
   PromotionProductDiscountCustomerGroup,
 } from '../../../../libs/db/types';
 import { FailedToCreatePromotionError, DiscountNotFoundError } from '../../domain/errors/PromotionErrors';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const DISCOUNT_SORTABLE_COLUMNS = ['name', 'discountType', 'priority', 'startDate', 'endDate', 'createdAt', 'updatedAt'] as const;
 import type { PromotionProductDiscount as DbPromotionProductDiscount } from '../../../../libs/db/types';
 import type { PromotionProductDiscountItem as DbPromotionProductDiscountItem } from '../../../../libs/db/types';
 import type { PromotionProductDiscountCustomerGroup as DbPromotionProductDiscountCustomerGroup } from '../../../../libs/db/types';
@@ -269,7 +273,7 @@ class DiscountRepo {
       paramIndex++;
     }
 
-    sql += ` ORDER BY "${orderBy}" ${direction} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+    sql += ` ORDER BY ${buildOrderClause(orderBy, direction, DISCOUNT_SORTABLE_COLUMNS, 'priority')} LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
     params.push(limit, offset);
 
     return (await query<DbPromotionProductDiscount[]>(sql, params)) || [];

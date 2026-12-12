@@ -1,19 +1,29 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import { integrationController } from '../controllers/integrationController';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/integration', isOrganizationLoggedIn);
+router.use('/integration', requireResourceAccess('config'), requireStoreAccess());
 
 // Integration CRUD
 router.post('/integration', asyncHandler(integrationController.createIntegration));
 router.get('/integration', asyncHandler(integrationController.listIntegrations));
 router.get('/integration/:integrationId', asyncHandler(integrationController.getIntegration));
 router.put('/integration/:integrationId', asyncHandler(integrationController.updateIntegration));
-router.post('/integration/:integrationId/activate', asyncHandler(integrationController.activateIntegration));
-router.post('/integration/:integrationId/deactivate', asyncHandler(integrationController.deactivateIntegration));
+router.post(
+  '/integration/:integrationId/activate',
+  requirePermission('config', 'update'),
+  asyncHandler(integrationController.activateIntegration),
+);
+router.post(
+  '/integration/:integrationId/deactivate',
+  requirePermission('config', 'update'),
+  asyncHandler(integrationController.deactivateIntegration),
+);
 router.delete('/integration/:integrationId', asyncHandler(integrationController.deleteIntegration));
 
 // Credentials

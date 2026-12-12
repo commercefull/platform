@@ -25,8 +25,6 @@ describe('Coupon API Tests', () => {
 
   describe('Coupon CRUD', () => {
     it('should create a new coupon', async () => {
-      if (!adminToken) return;
-
       const response = await client.post('/business/coupons', testCoupon, {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -40,8 +38,6 @@ describe('Coupon API Tests', () => {
     });
 
     it('should list coupons', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/coupons', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -76,8 +72,6 @@ describe('Coupon API Tests', () => {
     });
 
     it('should return 404 for non-existent coupon', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/coupons/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -162,8 +156,6 @@ describe('Coupon API Tests', () => {
     });
 
     it('should reject validation with empty code', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons/validate',
         {
@@ -179,8 +171,6 @@ describe('Coupon API Tests', () => {
     });
 
     it('should reject validation with non-existent code', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons/validate',
         {
@@ -256,8 +246,6 @@ describe('Coupon API Tests', () => {
 
   describe('Seeded Coupons', () => {
     it('should validate seeded fixed coupon code', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons/validate',
         {
@@ -274,8 +262,6 @@ describe('Coupon API Tests', () => {
     });
 
     it('should validate seeded percentage coupon code', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons/validate',
         {
@@ -292,8 +278,6 @@ describe('Coupon API Tests', () => {
     });
 
     it('should reject expired seeded coupon', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/coupons/validate',
         {

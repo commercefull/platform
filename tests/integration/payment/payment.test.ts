@@ -3,7 +3,7 @@
  * Covers docs/specs/payment/customer.md §8 gaps
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import * as crypto from 'crypto';
 import { InitiatePaymentUseCase, InitiatePaymentCommand } from '../../../modules/payment/application/useCases/InitiatePayment';
 import { PaymentDataRepository } from '../../../modules/payment/infrastructure';
@@ -13,13 +13,9 @@ const paymentGatewayConfig = PaymentDataRepository.gatewayConfig;
 import { eventBus, EventPayload } from '../../../libs/events/eventBus';
 import { PaymentTransaction } from '../../../modules/payment/domain/entities/PaymentTransaction';
 import { generateUUID } from '../../../libs/uuid';
+import { createTestClient } from '../testUtils';
 
-const createClient = (): AxiosInstance =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-  });
+const createClient = (): AxiosInstance => createTestClient();
 
 const loginCustomer = async (client: AxiosInstance, email = 'testcustomer@example.com', password = 'password123'): Promise<string> => {
   const r = await client.post('/customer/identity/login', { email, password }, { headers: { 'X-Test-Request': 'true' } });
@@ -198,7 +194,6 @@ describe('Payment Integration Tests', () => {
 
   describe('Customer transaction history', () => {
     it('REQ 2.4.6 — GET /customer/payment/transactions returns only authenticated customer transactions', async () => {
-      if (!customerToken) return;
       const resp = await client.get('/customer/payment/transactions', { headers: { Authorization: `Bearer ${customerToken}` } });
       expect(resp.status).toBe(200);
       expect(resp.data.success).toBe(true);
@@ -217,8 +212,6 @@ describe('Payment Integration Tests', () => {
 
   describe('Stored payment methods', () => {
     it('REQ 2.5.9 — POST /customer/payment-methods with isDefault=true clears isDefault on others', async () => {
-      if (!customerToken) return;
-
       const r1 = await client.post(
         '/customer/payment-methods',
         {

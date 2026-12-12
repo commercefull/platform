@@ -20,6 +20,7 @@ import {
 import { managePromotionsUseCase, evaluatePromotionsUseCase } from '../../application/wired';
 import type { PromotionEvaluationContext } from '../../application/useCases/EvaluatePromotions';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // List Promotions
@@ -34,8 +35,8 @@ export const listPromotions = async (req: HttpRequest, res: HttpResponse): Promi
   if (search) filters.search = search as string;
 
   const command = new ListPromotionsCommand(filters, {
-    limit: parseInt(limit as string) || 50,
-    offset: parseInt(offset as string) || 0,
+    limit: parsePagination({ limit }, 50).limit,
+    offset: parsePagination({ offset }).offset,
     orderBy: (orderBy as string) || 'createdAt',
     direction: (orderDirection as 'ASC' | 'DESC') || 'DESC',
   });

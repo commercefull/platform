@@ -108,23 +108,23 @@ The webhook module does not emit domain events. It consumes events from the plat
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                           | Controller                                | Description                                                                                |
-| ------ | -------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| GET    | `/admin/webhooks`                                  | `asyncHandler(listWebhookEndpoints)`      | —                                                                                          |
-| POST   | `/admin/webhooks`                                  | `asyncHandler(createWebhookEndpoint)`     | —                                                                                          |
-| GET    | `/admin/webhooks/:webhookEndpointId`               | `asyncHandler(viewWebhookEndpoint)`       | —                                                                                          |
-| POST   | `/admin/webhooks/:webhookEndpointId`               | `asyncHandler(updateWebhook)`             | —                                                                                          |
-| POST   | `/admin/webhooks/:webhookEndpointId/delete`        | `asyncHandler(deleteWebhookEndpoint)`     | —                                                                                          |
-| GET    | `/admin/webhooks/:webhookEndpointId/deliveries`    | `asyncHandler(viewWebhookDeliveries)`     | —                                                                                          |
-| GET    | `/admin/webhooks/:webhookEndpointId/edit`          | `asyncHandler(editWebhookEndpointForm)`   | —                                                                                          |
-| GET    | `/admin/webhooks/create`                           | `asyncHandler(createWebhookEndpointForm)` | —                                                                                          |
-| GET    | `/business/webhooks`                               | `asyncHandler(listWebhooks)`              | List webhook endpoints GET /business/webhooks                                              |
-| POST   | `/business/webhooks`                               | `asyncHandler(registerWebhook)`           | Register a new webhook endpoint POST /business/webhooks                                    |
-| GET    | `/business/webhooks/:webhookEndpointId`            | `asyncHandler(getWebhook)`                | Get a single webhook endpoint GET /business/webhooks/:webhookEndpointId                    |
-| PUT    | `/business/webhooks/:webhookEndpointId`            | `asyncHandler(updateWebhook)`             | Update a webhook endpoint PUT /business/webhooks/:webhookEndpointId                        |
-| DELETE | `/business/webhooks/:webhookEndpointId`            | `asyncHandler(unregisterWebhook)`         | Delete a webhook endpoint DELETE /business/webhooks/:webhookEndpointId                     |
-| GET    | `/business/webhooks/:webhookEndpointId/deliveries` | `asyncHandler(getDeliveries)`             | Get deliveries for a webhook endpoint GET /business/webhooks/:webhookEndpointId/deliveries |
-| POST   | `/business/webhooks/:webhookEndpointId/test`       | `asyncHandler(testWebhook)`               | Test a webhook endpoint POST /business/webhooks/:webhookEndpointId/test                    |
-| GET    | `/business/webhooks/events`                        | `asyncHandler(getAvailableEvents)`        | Get available event types GET /business/webhooks/events                                    |
+| Method | Endpoint                                           | Controller                                  | Description                                                                                |
+| ------ | -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| GET    | `/admin/webhooks`                                  | `asyncHandler(listWebhookEndpoints)`        | —                                                                                          |
+| POST   | `/admin/webhooks`                                  | `asyncHandler(createWebhookEndpoint)`       | —                                                                                          |
+| GET    | `/admin/webhooks/:webhookEndpointId`               | `asyncHandler(viewWebhookEndpoint)`         | —                                                                                          |
+| POST   | `/admin/webhooks/:webhookEndpointId`               | `asyncHandler(updateWebhook)`               | —                                                                                          |
+| POST   | `/admin/webhooks/:webhookEndpointId/delete`        | `asyncHandler(deleteWebhookEndpoint)`       | —                                                                                          |
+| GET    | `/admin/webhooks/:webhookEndpointId/deliveries`    | `asyncHandler(viewWebhookDeliveries)`       | —                                                                                          |
+| GET    | `/admin/webhooks/:webhookEndpointId/edit`          | `asyncHandler(editWebhookEndpointForm)`     | —                                                                                          |
+| GET    | `/admin/webhooks/create`                           | `asyncHandler(createWebhookEndpointForm)`   | —                                                                                          |
+| GET    | `/business/webhooks`                               | `asyncHandler(listWebhooks)`                | List webhook endpoints GET /business/webhooks                                              |
+| POST   | `/business/webhooks`                               | `idempotencyMiddleware('webhook.register')` | Register a new webhook endpoint POST /business/webhooks                                    |
+| GET    | `/business/webhooks/:webhookEndpointId`            | `asyncHandler(getWebhook)`                  | Get a single webhook endpoint GET /business/webhooks/:webhookEndpointId                    |
+| PUT    | `/business/webhooks/:webhookEndpointId`            | `asyncHandler(updateWebhook)`               | Update a webhook endpoint PUT /business/webhooks/:webhookEndpointId                        |
+| DELETE | `/business/webhooks/:webhookEndpointId`            | `asyncHandler(unregisterWebhook)`           | Delete a webhook endpoint DELETE /business/webhooks/:webhookEndpointId                     |
+| GET    | `/business/webhooks/:webhookEndpointId/deliveries` | `asyncHandler(getDeliveries)`               | Get deliveries for a webhook endpoint GET /business/webhooks/:webhookEndpointId/deliveries |
+| POST   | `/business/webhooks/:webhookEndpointId/test`       | `asyncHandler(testWebhook)`                 | Test a webhook endpoint POST /business/webhooks/:webhookEndpointId/test                    |
+| GET    | `/business/webhooks/events`                        | `asyncHandler(getAvailableEvents)`          | Get available event types GET /business/webhooks/events                                    |
 
 <!-- GENERATED:ENDPOINTS:END -->

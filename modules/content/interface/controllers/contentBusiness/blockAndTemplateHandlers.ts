@@ -18,6 +18,7 @@ import type {
   UpdateTemplateBody,
   DuplicateTemplateBody,
 } from './types';
+import { parsePagination } from 'libs/validation';
 
 /** Required fields defined on the block type schema that are missing from content. */
 function missingRequiredFields(blockType: ContentBlockType, content: Record<string, unknown>): string[] {
@@ -258,8 +259,8 @@ export class BlockAndTemplateHandlers {
    * Get all templates with optional filtering
    */
   getTemplates = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = parsePagination(req.query, 20).offset;
     const isActive = req.query.isActive === 'true' ? true : req.query.isActive === 'false' ? false : undefined;
 
     const templates = await this.contentUC.findAllTemplates(isActive, limit, offset);

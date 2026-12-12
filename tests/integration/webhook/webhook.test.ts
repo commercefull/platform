@@ -3,16 +3,12 @@
  * Covers docs/specs/webhook/organization.md §7 gaps
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { eventBus } from '../../../libs/events/eventBus';
 import { expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
-const createClient = (): AxiosInstance =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-  });
+const createClient = (): AxiosInstance => createTestClient();
 
 const loginOrganization = async (client: AxiosInstance): Promise<string> => {
   const r = await client.post(
@@ -35,7 +31,6 @@ describe('Outbound Webhook Integration Tests', () => {
 
   describe('Endpoint registration', () => {
     it('REQ 2.1.1 — POST /business/webhooks creates endpoint, response includes secret', async () => {
-      if (!organizationToken) return;
       const resp = await client.post(
         '/business/webhooks',
         {
@@ -54,7 +49,6 @@ describe('Outbound Webhook Integration Tests', () => {
     });
 
     it('REQ 2.1.2 — POST /business/webhooks with empty events → validation error', async () => {
-      if (!organizationToken) return;
       const resp = await client.post(
         '/business/webhooks',
         {
@@ -94,7 +88,6 @@ describe('Outbound Webhook Integration Tests', () => {
 
   describe('Endpoint management', () => {
     it('REQ 2.4.11 — GET /business/webhooks returns only authenticated organization endpoints', async () => {
-      if (!organizationToken) return;
       const resp = await client.get('/business/webhooks', { headers: { Authorization: `Bearer ${organizationToken}` } });
       expect(resp.status).toBe(200);
       expect(resp.data.success).toBe(true);
@@ -110,7 +103,6 @@ describe('Outbound Webhook Integration Tests', () => {
     });
 
     it('REQ 4.3 — GET /business/webhooks/unknown-id → 404', async () => {
-      if (!organizationToken) return;
       const resp = await client.get('/business/webhooks/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${organizationToken}` },
       });

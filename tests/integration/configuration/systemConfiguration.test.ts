@@ -3,20 +3,11 @@
  * Tests system configuration operations through HTTP API endpoints
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
-const createClient = (): AxiosInstance =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    timeout: 10000,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+const createClient = (): AxiosInstance => createTestClient();
 
 describe('SystemConfiguration API Integration', () => {
   let client: AxiosInstance;

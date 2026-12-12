@@ -8,6 +8,7 @@ import type { HttpNext, HttpRequest, HttpResponse } from 'libs/http';
 import { manageCustomerTicketsUseCase, manageFaqUseCase, manageStockAlertsUseCase } from '../../application/wired';
 import { toMinorUnits } from '../../../../libs/money';
 import { AlertStatus, NotificationChannel, PriceAlertType, TicketStatus, TicketPriority, TicketCategory } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 type AsyncHandler = (req: HttpRequest, res: HttpResponse, _next: HttpNext) => Promise<void>;
 
@@ -50,7 +51,7 @@ export const getMyTickets: AsyncHandler = async (req, res, _next) => {
 
   const result = await manageCustomerTicketsUseCase.getTickets(
     { customerId, status: status as TicketStatus | undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };
@@ -139,13 +140,13 @@ export const searchFaq: AsyncHandler = async (req, res, _next) => {
     return;
   }
 
-  const articles = await manageFaqUseCase.searchArticles(q as string, parseInt(limit as string) || 10);
+  const articles = await manageFaqUseCase.searchArticles(q as string, parsePagination({ limit }, 10).limit);
   jsonResponse(res, 200, { success: true, data: articles });
 };
 
 export const getPopularFaqArticles: AsyncHandler = async (req, res, _next) => {
   const { limit } = req.query;
-  const articles = await manageFaqUseCase.getPopularArticles(parseInt(limit as string) || 10);
+  const articles = await manageFaqUseCase.getPopularArticles(parsePagination({ limit }, 10).limit);
   jsonResponse(res, 200, { success: true, data: articles });
 };
 
@@ -195,7 +196,7 @@ export const getMyStockAlerts: AsyncHandler = async (req, res, _next) => {
 
   const result = await manageStockAlertsUseCase.listStockAlerts(
     { customerId, status: status as AlertStatus | undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };
@@ -264,7 +265,7 @@ export const getMyPriceAlerts: AsyncHandler = async (req, res, _next) => {
 
   const result = await manageStockAlertsUseCase.listPriceAlerts(
     { customerId, status: status as AlertStatus | undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };

@@ -7,6 +7,7 @@ import { jsonResponse } from 'libs/apiResponse';
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { manageLoyaltyAdminUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Types
@@ -141,7 +142,7 @@ export const getMyTransactions = async (req: UserRequest, res: HttpResponse): Pr
     return;
   }
 
-  const limit = parseInt(req.query.limit as string) || 20;
+  const limit = parsePagination(req.query, 20).limit;
   const transactions = await manageLoyaltyAdminUseCase.findCustomerTransactions(customerId, limit);
 
   // Format transactions for customer view
@@ -202,7 +203,7 @@ export const getMyRedemptions = async (req: UserRequest, res: HttpResponse): Pro
     return;
   }
 
-  const limit = parseInt(req.query.limit as string) || 50;
+  const limit = parsePagination(req.query, 50).limit;
   const redemptions = await manageLoyaltyAdminUseCase.findCustomerRedemptions(customerId, limit);
 
   // Add reward details to each redemption

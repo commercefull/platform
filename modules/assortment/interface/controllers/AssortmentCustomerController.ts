@@ -7,6 +7,7 @@
 import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { browseCollectionsUseCase } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 function scope(res: HttpResponse): { storeId?: string; channelId?: string } | undefined {
   const storeId = (res.locals.storeId as string | undefined) || undefined;
@@ -22,8 +23,8 @@ export const listCollections = async (req: HttpRequest, res: HttpResponse): Prom
 
 export const getCollectionBySlug = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const query = req.query as Record<string, string | undefined>;
-  const limit = Math.min(Math.max(parseInt(query.limit ?? '50', 10) || 50, 1), 200);
-  const offset = Math.max(parseInt(query.offset ?? '0', 10) || 0, 0);
+  const limit = parsePagination({ limit: query.limit }, 50).limit;
+  const offset = parsePagination({ offset: query.offset }).offset;
   const page = await browseCollectionsUseCase.getBySlug(req.params.slug, limit, offset, undefined, scope(res));
   jsonResponse(res, 200, { success: true, data: page });
 };

@@ -69,6 +69,27 @@ router.use(isOrganizationLoggedIn);
 router.get('/auth/user/:userId', getUserDetails);
 ```
 
+## RBAC Authorization
+
+Authentication (`isOrganizationLoggedIn` / `isAdminLoggedIn`) only proves identity — every router must also authorize via `requireResourceAccess('<resource>')` from `libs/rbac/middleware`, mounted immediately after the auth middleware:
+
+```typescript
+router.use(isOrganizationLoggedIn);
+router.use(requireResourceAccess('order')); // every /business/* router maps to one resource
+```
+
+- `requireResourceAccess` derives the action from the HTTP method (`GET→view`, `POST→create`, `PUT/PATCH→update`, `DELETE→delete`) and evaluates it through `libs/rbac/policyEngine` (deny-wins).
+- Finer-grained actions (`refund`, `publish`, `manage`, …) layer a route-level `requirePermission(resource, action)` on top.
+- Default system policies live in `libs/rbac/defaultRoles.ts` (`organization`, `super_admin`, `admin`, `MANAGER`, `CASHIER`, `VIEWER`, `SUPPORT`, `OPERATIONS`); org-specific overrides are cached via `setOrgPolicyCache`. Role matching is case-insensitive.
+- Admin portal routes are guarded per path-prefix in `web/admin/adminRouters.ts` (`adminPrefixResources`); keep that map in sync when adding admin route groups.
+- Coverage is enforced by `libs/rbac/routerCoverage.test.ts`: any router source containing `isOrganizationLoggedIn` must contain `requireResourceAccess`.
+
+## Tenant Scoping (SEC-02)
+
+Org-owner JWTs carry the organization id in `id` — **not** `organizationId`. Always normalize with `resolveOrganizationId(req.user)` (`libs/rbac/middleware`) before comparing against a resource's org; a missing scope must fail closed (403), never skip the check. Never trust a client-supplied `?organizationId=`/`{organizationId}` param — the scope always derives from the token (see `listProducts`, `listOrders`, `listCoupons`).
+
+Resources without an `organizationId` column (e.g. `order`) scope through their parent (`order.storeId → store.organizationId`) via an `EXISTS` subquery — see `buildOrderWhereClause` and `OrderRepository.findById(id, organizationId)`. List endpoints must always inject the caller's `organizationId` into repository filters; optional filters like `storeId`/`channelId` go through `ManageSalesChannels.assertStoreChannelAccess`.
+
 ## Session Configuration
 
 | Setting             | Value         | Reason                      |

@@ -63,7 +63,7 @@ async function createBin(input: CreateBinInput): Promise<WarehouseBin> {
 
 async function findBinById(binId: string): Promise<WarehouseBin | null> {
   const row = await queryOne<DbDistributionWarehouseBin>(
-    'SELECT * FROM "distributionWarehouseBin" WHERE "distributionWarehouseBinId" = $1',
+    'SELECT "distributionWarehouseBinId", "distributionWarehouseId", "locationCode", "isActive", "binType", "height", "width", "depth", "maxVolume", "maxWeight", "isPickable", "isReceivable", "isMixed", "priority", "createdAt", "updatedAt" FROM "distributionWarehouseBin" WHERE "distributionWarehouseBinId" = $1',
     [binId],
   );
   return row ? mapToBin(row) : null;
@@ -71,7 +71,7 @@ async function findBinById(binId: string): Promise<WarehouseBin | null> {
 
 async function findBinsByWarehouse(warehouseId: string): Promise<WarehouseBin[]> {
   const result = await query<DbDistributionWarehouseBin[]>(
-    'SELECT * FROM "distributionWarehouseBin" WHERE "distributionWarehouseId" = $1 ORDER BY "priority" ASC, "locationCode" ASC',
+    'SELECT "distributionWarehouseBinId", "distributionWarehouseId", "locationCode", "isActive", "binType", "height", "width", "depth", "maxVolume", "maxWeight", "isPickable", "isReceivable", "isMixed", "priority", "createdAt", "updatedAt" FROM "distributionWarehouseBin" WHERE "distributionWarehouseId" = $1 ORDER BY "priority" ASC, "locationCode" ASC',
     [warehouseId],
   );
   return (result || []).map(mapToBin);

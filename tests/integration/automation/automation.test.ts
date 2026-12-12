@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Automation Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -18,7 +19,6 @@ describe('Automation Module Integration Tests', () => {
 
   describe('Rule CRUD', () => {
     it('POST /business/automation creates a rule', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/automation',
         {
@@ -33,7 +33,6 @@ describe('Automation Module Integration Tests', () => {
     });
 
     it('GET /business/automation returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/automation', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -52,7 +51,6 @@ describe('Automation Module Integration Tests', () => {
     });
 
     it('GET /business/automation/unknown-id → 404', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/automation/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

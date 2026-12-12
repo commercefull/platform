@@ -11,6 +11,7 @@ import type { AnalyticsProductPerformance as AnalyticsProductPerformanceRow } fr
 import type { ProductPerformance } from '../../domain/types';
 import type { AnalyticsProductPerformance as DbAnalyticsProductPerformance } from '../../../../libs/db/types';
 
+import { ANALYTICS_PRODUCT_PERFORMANCE_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Product Performance
 // ============================================================================
@@ -49,7 +50,7 @@ export async function getProductPerformance(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbAnalyticsProductPerformance[]>(
-    `SELECT * FROM "analyticsProductPerformance" WHERE ${whereClause}
+    `SELECT ${ANALYTICS_PRODUCT_PERFORMANCE_COLUMNS} FROM "analyticsProductPerformance" WHERE ${whereClause}
      ORDER BY "date" DESC, "revenueCents" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
   );
@@ -66,6 +67,10 @@ export async function getTopProducts(
   metric: 'revenue' | 'purchases' | 'views' = 'revenue',
   limit: number = 10,
 ): Promise<ProductPerformance[]> {
+  // ORDER BY columns cannot be parameterized — resolve through a fixed map (SEC-01).
+  const METRIC_COLUMNS = { revenue: 'revenueCents', purchases: 'purchases', views: 'views' } as const;
+  const safeMetric = METRIC_COLUMNS[metric] ?? 'revenueCents';
+
   const rows = await query<AnalyticsProductPerformanceRow[]>(
     `SELECT "productId",
       SUM("views") as "views",
@@ -78,7 +83,7 @@ export async function getTopProducts(
      FROM "analyticsProductPerformance"
      WHERE "date" >= $1 AND "date" <= $2
      GROUP BY "productId"
-     ORDER BY SUM("${metric === 'revenue' ? 'revenueCents' : metric}") DESC
+     ORDER BY SUM("${safeMetric}") DESC
      LIMIT $3`,
     [startDate, endDate, limit],
   );

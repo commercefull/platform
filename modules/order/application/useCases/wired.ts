@@ -64,3 +64,5 @@ export const getOrderLinesUseCase = new GetOrderLinesUseCase(orderLineExportRepo
 import { GetStoreSalesSummaryUseCase } from './GetStoreSalesSummary';
 
 export const getStoreSalesSummaryUseCase = new GetStoreSalesSummaryUseCase();
+export { CreateOrderCommand } from './CreateOrder';
+export { GetOrderCommand } from './GetOrder';

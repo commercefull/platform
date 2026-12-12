@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateMembershipError } from '../../domain/errors/MembershipErrors';
 import type { MembershipPayment as DbMembershipPayment } from '../../../../libs/db/types';
 
+import { MEMBERSHIP_PAYMENT_COLUMNS } from 'libs/db/columns';
 type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded' | 'partiallyRefunded';
 type PaymentType = 'subscription' | 'setupFee' | 'manual' | 'refund';
 
@@ -13,21 +14,25 @@ type MembershipPaymentUpdateParams = Partial<Pick<MembershipPayment, 'status' | 
 
 class MembershipPaymentRepo {
   async findById(id: string): Promise<MembershipPayment | null> {
-    return await queryOne<DbMembershipPayment>(`SELECT * FROM "membershipPayment" WHERE "membershipPaymentId" = $1`, [id]);
+    return await queryOne<DbMembershipPayment>(
+      `SELECT ${MEMBERSHIP_PAYMENT_COLUMNS} FROM "membershipPayment" WHERE "membershipPaymentId" = $1`,
+      [id],
+    );
   }
 
   async findBySubscriptionId(subscriptionId: string): Promise<MembershipPayment[]> {
     return (
-      (await query<DbMembershipPayment[]>(`SELECT * FROM "membershipPayment" WHERE "subscriptionId" = $1 ORDER BY "paymentDate" DESC`, [
-        subscriptionId,
-      ])) || []
+      (await query<DbMembershipPayment[]>(
+        `SELECT ${MEMBERSHIP_PAYMENT_COLUMNS} FROM "membershipPayment" WHERE "subscriptionId" = $1 ORDER BY "paymentDate" DESC`,
+        [subscriptionId],
+      )) || []
     );
   }
 
   async findByCustomerId(customerId: string, limit = 50): Promise<MembershipPayment[]> {
     return (
       (await query<DbMembershipPayment[]>(
-        `SELECT * FROM "membershipPayment" WHERE "customerId" = $1 ORDER BY "paymentDate" DESC LIMIT $2`,
+        `SELECT ${MEMBERSHIP_PAYMENT_COLUMNS} FROM "membershipPayment" WHERE "customerId" = $1 ORDER BY "paymentDate" DESC LIMIT $2`,
         [customerId, limit],
       )) || []
     );
@@ -35,21 +40,23 @@ class MembershipPaymentRepo {
 
   async findByStatus(status: PaymentStatus, limit = 100): Promise<MembershipPayment[]> {
     return (
-      (await query<DbMembershipPayment[]>(`SELECT * FROM "membershipPayment" WHERE "status" = $1 ORDER BY "paymentDate" DESC LIMIT $2`, [
-        status,
-        limit,
-      ])) || []
+      (await query<DbMembershipPayment[]>(
+        `SELECT ${MEMBERSHIP_PAYMENT_COLUMNS} FROM "membershipPayment" WHERE "status" = $1 ORDER BY "paymentDate" DESC LIMIT $2`,
+        [status, limit],
+      )) || []
     );
   }
 
   async findByTransactionId(transactionId: string): Promise<MembershipPayment | null> {
-    return await queryOne<DbMembershipPayment>(`SELECT * FROM "membershipPayment" WHERE "transactionId" = $1`, [transactionId]);
+    return await queryOne<DbMembershipPayment>(`SELECT ${MEMBERSHIP_PAYMENT_COLUMNS} FROM "membershipPayment" WHERE "transactionId" = $1`, [
+      transactionId,
+    ]);
   }
 
   async findByDateRange(startDate: string, endDate: string): Promise<MembershipPayment[]> {
     return (
       (await query<DbMembershipPayment[]>(
-        `SELECT * FROM "membershipPayment" WHERE "paymentDate" BETWEEN $1 AND $2 ORDER BY "paymentDate" DESC`,
+        `SELECT ${MEMBERSHIP_PAYMENT_COLUMNS} FROM "membershipPayment" WHERE "paymentDate" BETWEEN $1 AND $2 ORDER BY "paymentDate" DESC`,
         [startDate, endDate],
       )) || []
     );

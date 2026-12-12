@@ -50,3 +50,4 @@ class FindActiveStoresUseCase {
 }
 
 export const findActiveStoresUseCase = new FindActiveStoresUseCase();
+export { GetStoreQuery } from './GetStore';

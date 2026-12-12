@@ -4,6 +4,7 @@ import type { VendorAddress, VendorBankInfo, VendorProps, VendorStats, VendorSta
 import type { VendorRepository } from '../../domain/repositories/MarketplaceRepository';
 import type { MarketplaceVendor as DbMarketplaceVendor } from '../../../../libs/db/types';
 
+import { MARKETPLACE_VENDOR_COLUMNS } from 'libs/db/columns';
 function rowToProps(row: DbMarketplaceVendor): VendorProps {
   return {
     ...row,
@@ -27,29 +28,31 @@ function rowToProps(row: DbMarketplaceVendor): VendorProps {
 
 export class VendorRepositoryImpl implements VendorRepository {
   async findById(vendorId: string): Promise<Vendor | null> {
-    const row = await queryOne<DbMarketplaceVendor>(`SELECT * FROM "marketplaceVendor" WHERE "vendorId" = $1`, [vendorId]);
+    const row = await queryOne<DbMarketplaceVendor>(`SELECT ${MARKETPLACE_VENDOR_COLUMNS} FROM "marketplaceVendor" WHERE "vendorId" = $1`, [
+      vendorId,
+    ]);
     return row ? Vendor.reconstitute(rowToProps(row)) : null;
   }
 
   async findByOrganizationId(organizationId: string): Promise<Vendor[]> {
     const rows = await query<DbMarketplaceVendor[]>(
-      `SELECT * FROM "marketplaceVendor" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${MARKETPLACE_VENDOR_COLUMNS} FROM "marketplaceVendor" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
       [organizationId],
     );
     return (rows ?? []).map(r => Vendor.reconstitute(rowToProps(r)));
   }
 
   async findByEmail(email: string, organizationId: string): Promise<Vendor | null> {
-    const row = await queryOne<DbMarketplaceVendor>(`SELECT * FROM "marketplaceVendor" WHERE "email" = $1 AND "organizationId" = $2`, [
-      email,
-      organizationId,
-    ]);
+    const row = await queryOne<DbMarketplaceVendor>(
+      `SELECT ${MARKETPLACE_VENDOR_COLUMNS} FROM "marketplaceVendor" WHERE "email" = $1 AND "organizationId" = $2`,
+      [email, organizationId],
+    );
     return row ? Vendor.reconstitute(rowToProps(row)) : null;
   }
 
   async findByStatus(status: string, organizationId: string): Promise<Vendor[]> {
     const rows = await query<DbMarketplaceVendor[]>(
-      `SELECT * FROM "marketplaceVendor" WHERE "status" = $1 AND "organizationId" = $2 ORDER BY "createdAt" DESC`,
+      `SELECT ${MARKETPLACE_VENDOR_COLUMNS} FROM "marketplaceVendor" WHERE "status" = $1 AND "organizationId" = $2 ORDER BY "createdAt" DESC`,
       [status, organizationId],
     );
     return (rows ?? []).map(r => Vendor.reconstitute(rowToProps(r)));

@@ -29,31 +29,36 @@ export class NotificationRepo {
   // ============================================================================
 
   async findById(notificationId: string): Promise<Notification | null> {
-    return await queryOne<DbNotification>('SELECT * FROM notification WHERE "notificationId" = $1', [notificationId]);
+    return await queryOne<DbNotification>(
+      'SELECT "notificationId", "createdAt", "updatedAt", "userId", "userType", "type", "title", "content", "channel", "isRead", "readAt", "sentAt", "deliveredAt", "expiresAt", "actionUrl", "actionLabel", "imageUrl", "priority", "category", "data", "metadata", "deletedAt" FROM "notification" WHERE "notificationId" = $1',
+      [notificationId],
+    );
   }
 
   async findAll(limit: number = 50, offset: number = 0, type?: string): Promise<Notification[]> {
     const results = type
-      ? await query<DbNotification[]>('SELECT * FROM notification WHERE type = $3 ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2', [
-          limit,
-          offset,
-          type,
-        ])
-      : await query<DbNotification[]>('SELECT * FROM notification ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2', [limit, offset]);
+      ? await query<DbNotification[]>(
+          'SELECT "notificationId", "createdAt", "updatedAt", "userId", "userType", "type", "title", "content", "channel", "isRead", "readAt", "sentAt", "deliveredAt", "expiresAt", "actionUrl", "actionLabel", "imageUrl", "priority", "category", "data", "metadata", "deletedAt" FROM "notification" WHERE type = $3 ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2',
+          [limit, offset, type],
+        )
+      : await query<DbNotification[]>(
+          'SELECT "notificationId", "createdAt", "updatedAt", "userId", "userType", "type", "title", "content", "channel", "isRead", "readAt", "sentAt", "deliveredAt", "expiresAt", "actionUrl", "actionLabel", "imageUrl", "priority", "category", "data", "metadata", "deletedAt" FROM "notification" ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2',
+          [limit, offset],
+        );
     return results || [];
   }
 
   async findByUser(userId: string, limit: number = 50): Promise<Notification[]> {
-    const results = await query<DbNotification[]>('SELECT * FROM notification WHERE "userId" = $1 ORDER BY "createdAt" DESC LIMIT $2', [
-      userId,
-      limit,
-    ]);
+    const results = await query<DbNotification[]>(
+      'SELECT "notificationId", "createdAt", "updatedAt", "userId", "userType", "type", "title", "content", "channel", "isRead", "readAt", "sentAt", "deliveredAt", "expiresAt", "actionUrl", "actionLabel", "imageUrl", "priority", "category", "data", "metadata", "deletedAt" FROM "notification" WHERE "userId" = $1 ORDER BY "createdAt" DESC LIMIT $2',
+      [userId, limit],
+    );
     return results || [];
   }
 
   async findUnreadByUser(userId: string): Promise<Notification[]> {
     const results = await query<DbNotification[]>(
-      'SELECT * FROM notification WHERE "userId" = $1 AND "isRead" = false ORDER BY "createdAt" DESC',
+      'SELECT "notificationId", "createdAt", "updatedAt", "userId", "userType", "type", "title", "content", "channel", "isRead", "readAt", "sentAt", "deliveredAt", "expiresAt", "actionUrl", "actionLabel", "imageUrl", "priority", "category", "data", "metadata", "deletedAt" FROM "notification" WHERE "userId" = $1 AND "isRead" = false ORDER BY "createdAt" DESC',
       [userId],
     );
     return results || [];
@@ -61,7 +66,7 @@ export class NotificationRepo {
 
   async findByUserAndType(userId: string, type: string): Promise<Notification[]> {
     const results = await query<DbNotification[]>(
-      'SELECT * FROM notification WHERE "userId" = $1 AND type = $2 ORDER BY "createdAt" DESC',
+      'SELECT "notificationId", "createdAt", "updatedAt", "userId", "userType", "type", "title", "content", "channel", "isRead", "readAt", "sentAt", "deliveredAt", "expiresAt", "actionUrl", "actionLabel", "imageUrl", "priority", "category", "data", "metadata", "deletedAt" FROM "notification" WHERE "userId" = $1 AND type = $2 ORDER BY "createdAt" DESC',
       [userId, type],
     );
     return results || [];
@@ -183,9 +188,10 @@ export class NotificationRepo {
   }
 
   async findUnsent(limit: number = 50): Promise<Notification[]> {
-    const results = await query<DbNotification[]>('SELECT * FROM notification WHERE "sentAt" IS NULL ORDER BY "createdAt" ASC LIMIT $1', [
-      limit,
-    ]);
+    const results = await query<DbNotification[]>(
+      'SELECT "notificationId", "createdAt", "updatedAt", "userId", "userType", "type", "title", "content", "channel", "isRead", "readAt", "sentAt", "deliveredAt", "expiresAt", "actionUrl", "actionLabel", "imageUrl", "priority", "category", "data", "metadata", "deletedAt" FROM "notification" WHERE "sentAt" IS NULL ORDER BY "createdAt" ASC LIMIT $1',
+      [limit],
+    );
     return results || [];
   }
 }

@@ -7,6 +7,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpNext, HttpRequest, HttpResponse } from 'libs/http';
 import { createCache } from '../../../../libs/cache';
 import { manageAnalyticsReportingUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 type AsyncHandler = (req: HttpRequest, res: HttpResponse, _next: HttpNext) => Promise<void>;
 
@@ -56,7 +57,7 @@ export const getSalesDaily: AsyncHandler = async (req, res, _next) => {
       salesChannelId: salesChannelId as string,
       organizationId: organizationId as string,
     },
-    { limit: parseInt(limit as string) || 30, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 30).limit, offset: parsePagination({ offset }).offset },
   );
 
   jsonResponse(res, 200, { success: true, ...result });
@@ -76,7 +77,7 @@ export const getProductPerformance: AsyncHandler = async (req, res, _next) => {
       startDate: startDate ? new Date(startDate as string) : undefined,
       endDate: endDate ? new Date(endDate as string) : undefined,
     },
-    { limit: parseInt(limit as string) || 30, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 30).limit, offset: parsePagination({ offset }).offset },
   );
 
   jsonResponse(res, 200, { success: true, ...result });
@@ -92,7 +93,7 @@ export const getTopProducts: AsyncHandler = async (req, res, _next) => {
     start,
     end,
     (metric as 'revenue' | 'purchases' | 'views') || 'revenue',
-    parseInt(limit as string) || 10,
+    parsePagination({ limit }, 10).limit,
   );
 
   jsonResponse(res, 200, { success: true, data: products });
@@ -112,7 +113,7 @@ export const getSearchAnalytics: AsyncHandler = async (req, res, _next) => {
       isZeroResult: isZeroResult === 'true' ? true : isZeroResult === 'false' ? false : undefined,
       query: query as string,
     },
-    { limit: parseInt(limit as string) || 50, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 50).limit, offset: parsePagination({ offset }).offset },
   );
 
   jsonResponse(res, 200, { success: true, ...result });
@@ -127,7 +128,7 @@ export const getZeroResultSearches: AsyncHandler = async (req, res, _next) => {
       endDate: endDate ? new Date(endDate as string) : new Date(),
       isZeroResult: true,
     },
-    { limit: parseInt(limit as string) || 50, offset: 0 },
+    { limit: parsePagination({ limit }, 50).limit, offset: 0 },
   );
 
   jsonResponse(res, 200, { success: true, data: result.data });
@@ -165,7 +166,7 @@ export const getEvents: AsyncHandler = async (req, res, _next) => {
       startDate: startDate ? new Date(startDate as string) : undefined,
       endDate: endDate ? new Date(endDate as string) : undefined,
     },
-    { limit: parseInt(limit as string) || 100, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 100).limit, offset: parsePagination({ offset }).offset },
   );
 
   jsonResponse(res, 200, { success: true, ...result });

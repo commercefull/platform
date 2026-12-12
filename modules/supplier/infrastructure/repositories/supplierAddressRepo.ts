@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateSupplierEntityError } from '../../domain/errors/SupplierErrors';
 import type { SupplierAddress as DbSupplierAddress } from '../../../../libs/db/types';
 
+import { SUPPLIER_ADDRESS_COLUMNS } from 'libs/db/columns';
 export type SupplierAddressType = 'headquarters' | 'billing' | 'warehouse' | 'returns' | 'manufacturing';
 
 type SupplierAddress = DbSupplierAddress;
@@ -12,11 +13,13 @@ export type SupplierAddressUpdateParams = Partial<Omit<SupplierAddress, 'supplie
 
 class SupplierAddressRepo {
   async findById(id: string): Promise<SupplierAddress | null> {
-    return await queryOne<DbSupplierAddress>(`SELECT * FROM "supplierAddress" WHERE "supplierAddressId" = $1`, [id]);
+    return await queryOne<DbSupplierAddress>(`SELECT ${SUPPLIER_ADDRESS_COLUMNS} FROM "supplierAddress" WHERE "supplierAddressId" = $1`, [
+      id,
+    ]);
   }
 
   async findBySupplierId(supplierId: string, activeOnly = false): Promise<SupplierAddress[]> {
-    let sql = `SELECT * FROM "supplierAddress" WHERE "supplierId" = $1`;
+    let sql = `SELECT ${SUPPLIER_ADDRESS_COLUMNS} FROM "supplierAddress" WHERE "supplierId" = $1`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "isDefault" DESC, "addressType" ASC`;
     return (await query<DbSupplierAddress[]>(sql, [supplierId])) || [];
@@ -24,7 +27,7 @@ class SupplierAddressRepo {
 
   async findDefaultBySupplierId(supplierId: string): Promise<SupplierAddress | null> {
     return await queryOne<DbSupplierAddress>(
-      `SELECT * FROM "supplierAddress" WHERE "supplierId" = $1 AND "isDefault" = true AND "isActive" = true LIMIT 1`,
+      `SELECT ${SUPPLIER_ADDRESS_COLUMNS} FROM "supplierAddress" WHERE "supplierId" = $1 AND "isDefault" = true AND "isActive" = true LIMIT 1`,
       [supplierId],
     );
   }
@@ -32,7 +35,7 @@ class SupplierAddressRepo {
   async findByType(supplierId: string, addressType: SupplierAddressType): Promise<SupplierAddress[]> {
     return (
       (await query<DbSupplierAddress[]>(
-        `SELECT * FROM "supplierAddress" WHERE "supplierId" = $1 AND "addressType" = $2 AND "isActive" = true ORDER BY "isDefault" DESC`,
+        `SELECT ${SUPPLIER_ADDRESS_COLUMNS} FROM "supplierAddress" WHERE "supplierId" = $1 AND "addressType" = $2 AND "isActive" = true ORDER BY "isDefault" DESC`,
         [supplierId, addressType],
       )) || []
     );

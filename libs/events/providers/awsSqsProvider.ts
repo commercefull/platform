@@ -112,7 +112,7 @@ export async function createAwsSqsTransport(env: NodeJS.ProcessEnv = process.env
           if (!stopping) pollTimer = setTimeout(poll, 0);
         };
 
-        poll();
+        void poll();
         logger.info('SQS subscriber started', { queueUrl });
       },
       async stop() {

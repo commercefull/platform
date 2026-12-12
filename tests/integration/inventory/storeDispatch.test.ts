@@ -5,11 +5,10 @@
  * create → list → get → approve → dispatch → receive → cancel
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
 import { expectStatus } from '../testUtils';
-
-const API_URL = process.env.API_URL || 'http://localhost:3000';
+import { createTestClient } from '../testUtils';
 
 const TEST_MERCHANT = {
   email: 'merchant@example.com',
@@ -29,16 +28,7 @@ let client: AxiosInstance;
 let organizationToken: string;
 
 beforeAll(async () => {
-  client = axios.create({
-    baseURL: API_URL,
-    validateStatus: () => true,
-    timeout: 10000,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+  client = createTestClient();
 
   const loginResponse = await client.post('/business/auth/login', TEST_MERCHANT, {
     headers: { 'X-Test-Request': 'true' },

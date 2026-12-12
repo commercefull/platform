@@ -20,6 +20,7 @@ import type {
   SchedulePageBody,
   DuplicatePageBody,
 } from './types';
+import { parsePagination } from 'libs/validation';
 
 /** Content type, page, page-action, and page-publication handlers. */
 export class TypeAndPageHandlers {
@@ -31,8 +32,8 @@ export class TypeAndPageHandlers {
    * Get all content types with optional filtering
    */
   getContentTypes = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = parsePagination(req.query, 20).offset;
     const isActive = req.query.isActive === 'true' ? true : req.query.isActive === 'false' ? false : undefined;
 
     const contentTypes = await this.contentUC.findAllContentTypes(isActive, limit, offset);
@@ -206,8 +207,8 @@ export class TypeAndPageHandlers {
    * Get all content pages with optional filtering
    */
   getPages = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = parsePagination(req.query, 20).offset;
     const status = req.query.status as 'draft' | 'published' | 'scheduled' | 'archived' | undefined;
     const contentTypeId = req.query.contentTypeId as string | undefined;
     const search = req.query.search as string | undefined;

@@ -24,6 +24,7 @@ describe('Order payment event handlers (Published Language)', () => {
     eventBus['handlers'].clear();
     orders = {
       findById: jest.fn(),
+      findByIdForUpdate: jest.fn(),
       save: jest.fn(),
       recordStatusChange: jest.fn(),
     } as unknown as jest.Mocked<OrderRepository>;
@@ -38,6 +39,7 @@ describe('Order payment event handlers (Published Language)', () => {
     const order = Order.create({ orderId: 'order-1', customerEmail: 't@e.com' });
     order.updateStatus(OrderStatus.PAYMENT_PENDING);
     orders.findById.mockResolvedValue(order);
+    orders.findByIdForUpdate.mockResolvedValue(order);
     orders.save.mockResolvedValue(order);
 
     await eventBus.emit('order.payment_failed', {
@@ -46,7 +48,7 @@ describe('Order payment event handlers (Published Language)', () => {
       reason: 'card declined',
     });
 
-    expect(orders.findById).toHaveBeenCalledWith('order-1');
+    expect(orders.findByIdForUpdate).toHaveBeenCalledWith('order-1', undefined);
     expect(order.status).toBe(OrderStatus.PAYMENT_FAILED);
     expect(orders.save).toHaveBeenCalledWith(order);
     expect(orders.recordStatusChange).toHaveBeenCalledWith('order-1', OrderStatus.PAYMENT_FAILED, undefined, OrderStatus.PAYMENT_PENDING);
@@ -58,6 +60,6 @@ describe('Order payment event handlers (Published Language)', () => {
       reason: 'timeout',
     });
 
-    expect(orders.findById).not.toHaveBeenCalled();
+    expect(orders.findByIdForUpdate).not.toHaveBeenCalled();
   });
 });

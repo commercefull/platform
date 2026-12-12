@@ -2,6 +2,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { manageOrganizationsUseCase, Organization } from '../../application/wired';
 import type { OrganizationStatus } from '../../domain/entities/Organization';
+import { parsePagination } from 'libs/validation';
 
 interface CreateOrganizationBody {
   name: string;
@@ -71,8 +72,8 @@ interface UpdateOrganizationPaymentInfoBody {
 const repo = manageOrganizationsUseCase;
 
 export const getOrganizations = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
   const status = req.query.status as Organization['status'] | undefined;
 
   let orgs: Organization[];

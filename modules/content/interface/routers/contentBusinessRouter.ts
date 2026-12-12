@@ -2,11 +2,13 @@ import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { ContentController } from '../controllers/contentBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 const contentController = new ContentController();
 
-router.use(isOrganizationLoggedIn);
+router.use('/content', isOrganizationLoggedIn);
+router.use('/content', requireResourceAccess('content'), requireStoreAccess());
 
 // Content Type routes
 router.get('/content/types', asyncHandler(contentController.getContentTypes));
@@ -41,8 +43,8 @@ router.delete('/content/templates/:id', asyncHandler(contentController.deleteTem
 router.post('/content/templates/:id/duplicate', asyncHandler(contentController.duplicateTemplate));
 
 // Page Actions routes
-router.post('/content/pages/:id/publish', asyncHandler(contentController.publishPage));
-router.post('/content/pages/:id/unpublish', asyncHandler(contentController.unpublishPage));
+router.post('/content/pages/:id/publish', requirePermission('content', 'publish'), asyncHandler(contentController.publishPage));
+router.post('/content/pages/:id/unpublish', requirePermission('content', 'publish'), asyncHandler(contentController.unpublishPage));
 router.post('/content/pages/:id/schedule', asyncHandler(contentController.schedulePage));
 router.post('/content/pages/:id/duplicate', asyncHandler(contentController.duplicatePage));
 

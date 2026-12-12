@@ -192,7 +192,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
+<script nonce="<%= cspNonce %>">
   // Revenue Chart
   const revenueCtx = document.getElementById('revenueChart').getContext('2d');
   new Chart(revenueCtx, {

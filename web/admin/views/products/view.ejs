@@ -554,7 +554,7 @@
 
 <%- include("../partials/modals/confirm-delete") %>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function publishProduct(productId) {
   if (confirm('Publish this product?')) {
     fetch(`/admin/products/${productId}/publish`, { method: 'POST' })

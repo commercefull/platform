@@ -18,6 +18,7 @@ import type {
   AnalyticsReportEvent as DbAnalyticsReportEvent,
   AnalyticsReportSnapshot as DbAnalyticsReportSnapshot,
 } from '../../../../libs/db/types';
+import { ANALYTICS_REPORT_EVENT_COLUMNS, ANALYTICS_REPORT_SNAPSHOT_COLUMNS } from 'libs/db/columns';
 export type { AnalyticsReportEvent, AnalyticsReportSnapshot };
 
 // ============================================================================
@@ -162,7 +163,7 @@ export async function getEvents(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbAnalyticsReportEvent[]>(
-    `SELECT * FROM "analyticsReportEvent" WHERE ${whereClause} 
+    `SELECT ${ANALYTICS_REPORT_EVENT_COLUMNS} FROM "analyticsReportEvent" WHERE ${whereClause} 
      ORDER BY "createdAt" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
   );
@@ -175,7 +176,7 @@ export async function getEvents(
 
 export async function getUnprocessedEvents(limit: number = 1000): Promise<AnalyticsReportEvent[]> {
   const rows = await query<DbAnalyticsReportEvent[]>(
-    `SELECT * FROM "analyticsReportEvent" WHERE "isProcessed" = false 
+    `SELECT ${ANALYTICS_REPORT_EVENT_COLUMNS} FROM "analyticsReportEvent" WHERE "isProcessed" = false 
      ORDER BY "createdAt" ASC LIMIT $1`,
     [limit],
   );
@@ -329,7 +330,7 @@ export async function getSnapshots(
   }
 
   const rows = await query<DbAnalyticsReportSnapshot[]>(
-    `SELECT * FROM "analyticsReportSnapshot" WHERE ${whereClause} ORDER BY "snapshotTime" DESC`,
+    `SELECT ${ANALYTICS_REPORT_SNAPSHOT_COLUMNS} FROM "analyticsReportSnapshot" WHERE ${whereClause} ORDER BY "snapshotTime" DESC`,
     params,
   );
 
@@ -349,7 +350,7 @@ export async function getLatestSnapshot(
   }
 
   const row = await queryOne<DbAnalyticsReportSnapshot>(
-    `SELECT * FROM "analyticsReportSnapshot" WHERE ${whereClause} ORDER BY "snapshotTime" DESC LIMIT 1`,
+    `SELECT ${ANALYTICS_REPORT_SNAPSHOT_COLUMNS} FROM "analyticsReportSnapshot" WHERE ${whereClause} ORDER BY "snapshotTime" DESC LIMIT 1`,
     params,
   );
 

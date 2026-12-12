@@ -127,7 +127,9 @@ describe('LinkDamAssetUseCase', () => {
       publicImageUrl: PUBLIC_URL,
     });
 
-    await expect(new LinkDamAssetUseCase(service, createMediaRepository()).execute({ assetId: ASSET_ID })).rejects.toThrow(InvalidDamAssetError);
+    await expect(new LinkDamAssetUseCase(service, createMediaRepository()).execute({ assetId: ASSET_ID })).rejects.toThrow(
+      InvalidDamAssetError,
+    );
   });
 
   it('should reject SVG assets even when published', async () => {
@@ -145,6 +147,8 @@ describe('LinkDamAssetUseCase', () => {
       publicImageUrl: PUBLIC_URL,
     });
 
-    await expect(new LinkDamAssetUseCase(service, createMediaRepository()).execute({ assetId: ASSET_ID })).rejects.toThrow(InvalidDamAssetError);
+    await expect(new LinkDamAssetUseCase(service, createMediaRepository()).execute({ assetId: ASSET_ID })).rejects.toThrow(
+      InvalidDamAssetError,
+    );
   });
 });

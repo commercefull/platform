@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { testTier, testBenefit, SEEDED_TIER_ID, SEEDED_BENEFIT_ID, SEEDED_USER_MEMBERSHIP_ID } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Membership Tests', () => {
   let client: AxiosInstance;

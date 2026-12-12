@@ -14,6 +14,7 @@ import {
   getTemplateTranslationsUseCase as getTranslationsUseCase,
 } from '../../application/useCases/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Notification Templates Management
@@ -22,8 +23,8 @@ import { adminRespond } from '../../../../libs/adminRespond';
 export const listNotificationTemplates = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const activeOnly = req.query.activeOnly !== 'false'; // Default to true
   const category = req.query.category as string;
-  const _limit = parseInt(req.query.limit as string) || 50;
-  const _offset = parseInt(req.query.offset as string) || 0;
+  const _limit = parsePagination(req.query, 50).limit;
+  const _offset = parsePagination(req.query, 20).offset;
 
   let templates;
   if (category) {
@@ -309,8 +310,8 @@ export const previewNotificationTemplate = async (req: HttpRequest, res: HttpRes
 // ============================================================================
 
 export const listBatches = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const batches = await manageBatchesUseCase.findAll(limit, offset);
   const total = await manageBatchesUseCase.count();

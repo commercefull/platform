@@ -13,6 +13,7 @@ import type {
 } from '../../domain/repositories/AssortmentRepository';
 import { Collection, type CollectionProps, type CollectionCondition, type CollectionSortOrder } from '../../domain/entities/Collection';
 
+import { ASSORTMENT_COLLECTION_COLUMNS, ASSORTMENT_COLLECTION_PUBLICATION_COLUMNS } from 'libs/db/columns';
 function mapToCollection(row: DbAssortmentCollection): Collection {
   const props: CollectionProps = {
     assortmentCollectionId: row.assortmentCollectionId,
@@ -66,16 +67,17 @@ class CollectionRepositoryImpl implements CollectionRepository {
 
   async findById(assortmentCollectionId: string): Promise<Collection | null> {
     const row = await queryOne<DbAssortmentCollection>(
-      `SELECT * FROM "assortmentCollection" WHERE "assortmentCollectionId" = $1 AND "deletedAt" IS NULL`,
+      `SELECT ${ASSORTMENT_COLLECTION_COLUMNS} FROM "assortmentCollection" WHERE "assortmentCollectionId" = $1 AND "deletedAt" IS NULL`,
       [assortmentCollectionId],
     );
     return row ? mapToCollection(row) : null;
   }
 
   async findBySlug(slug: string): Promise<Collection | null> {
-    const row = await queryOne<DbAssortmentCollection>(`SELECT * FROM "assortmentCollection" WHERE "slug" = $1 AND "deletedAt" IS NULL`, [
-      slug,
-    ]);
+    const row = await queryOne<DbAssortmentCollection>(
+      `SELECT ${ASSORTMENT_COLLECTION_COLUMNS} FROM "assortmentCollection" WHERE "slug" = $1 AND "deletedAt" IS NULL`,
+      [slug],
+    );
     return row ? mapToCollection(row) : null;
   }
 
@@ -167,7 +169,7 @@ class CollectionRepositoryImpl implements CollectionRepository {
 
   async listPublications(assortmentCollectionId: string): Promise<CollectionPublication[]> {
     const rows = await query<DbCollectionPublication[]>(
-      `SELECT * FROM "assortmentCollectionPublication" WHERE "assortmentCollectionId" = $1 ORDER BY "sortOrder" ASC NULLS LAST`,
+      `SELECT ${ASSORTMENT_COLLECTION_PUBLICATION_COLUMNS} FROM "assortmentCollectionPublication" WHERE "assortmentCollectionId" = $1 ORDER BY "sortOrder" ASC NULLS LAST`,
       [assortmentCollectionId],
     );
     return (rows ?? []).map(mapToPublication);

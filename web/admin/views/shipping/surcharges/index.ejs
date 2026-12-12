@@ -115,7 +115,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function deleteSurcharge(id, name) {
   document.getElementById('deleteItemName').textContent = name;
   document.getElementById('confirmDeleteBtn').onclick = function() {

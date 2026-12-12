@@ -12,11 +12,11 @@ import { GetCustomerOrdersCommand } from '../../application/useCases/GetCustomer
 import { CancelOrderCommand } from '../../application/useCases/CancelOrder';
 import { getCustomerOrdersUseCase, getOrderUseCase, createOrderUseCase, cancelOrderUseCase } from '../../application/useCases/wired';
 import { manageSalesChannelsUseCase } from '../../../store/application/useCases/wired';
-import { getProductUseCase } from '../../../product/application/useCases/wired';
-import { GetProductCommand } from '../../../product/application/useCases/GetProduct';
+import { getProductUseCase, GetProductCommand } from '../../../product/application/useCases/wired';
 import { getShippingMethodDetailsUseCase } from '../../../shipping/application/wired';
 import { isUuid } from '../../../../libs/uuid';
 import { OrderNotFoundError } from '../../domain/errors/OrderErrors';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Content Negotiation Helpers
@@ -46,8 +46,8 @@ export const getMyOrders = async (req: HttpRequest, res: HttpResponse): Promise<
     return;
   }
 
-  const limit = parseInt(req.query.limit as string) || 20;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 20).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const command = new GetCustomerOrdersCommand(customerId, limit, offset);
   const useCase = getCustomerOrdersUseCase;
@@ -331,7 +331,7 @@ export const cancelOrder = async (req: HttpRequest, res: HttpResponse): Promise<
 
   const cancelReason = reason || 'Cancelled by customer';
 
-  const command = new CancelOrderCommand(orderId, cancelReason, customerId);
+  const command = new CancelOrderCommand(orderId!, cancelReason, customerId);
   const useCase = cancelOrderUseCase;
   const result = await useCase.execute(command);
 

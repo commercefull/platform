@@ -6,6 +6,7 @@
 
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
+import { idempotencyMiddleware } from '../../../../libs/idempotency';
 import {
   getAvailableEvents,
   getDeliveries,
@@ -17,10 +18,12 @@ import {
   updateWebhook,
 } from '../controllers/WebhookBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/webhooks', isOrganizationLoggedIn);
+router.use('/webhooks', requireResourceAccess('webhook'), requireStoreAccess());
 
 /**
  * Get available event types
@@ -38,7 +41,7 @@ router.get('/webhooks', asyncHandler(listWebhooks));
  * Register a new webhook endpoint
  * POST /business/webhooks
  */
-router.post('/webhooks', asyncHandler(registerWebhook));
+router.post('/webhooks', idempotencyMiddleware('webhook.register'), asyncHandler(registerWebhook));
 
 /**
  * Get a single webhook endpoint

@@ -7,11 +7,11 @@ describe('libs/db/queryCounter', () => {
 
   it('counts queries and records their text inside a context', () => {
     const state = startQueryCounterContext(() => {
-      incrementQueryCounter('SELECT * FROM "order"');
-      incrementQueryCounter('SELECT * FROM "customer"');
+      incrementQueryCounter('SELECT "orderId" FROM "order"');
+      incrementQueryCounter('SELECT "customerId" FROM "customer"');
     });
     expect(state.count).toBe(2);
-    expect(state.queries).toEqual(['SELECT * FROM "order"', 'SELECT * FROM "customer"']);
+    expect(state.queries).toEqual(['SELECT "orderId" FROM "order"', 'SELECT "customerId" FROM "customer"']);
   });
 
   it('truncates recorded SQL to 200 chars', () => {

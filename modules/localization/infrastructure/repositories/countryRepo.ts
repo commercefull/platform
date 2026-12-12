@@ -4,6 +4,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { CountryCodeAlreadyExistsError, FailedToCreateCountryError } from '../../domain/errors/LocalizationErrors';
 import type { Country as DbCountry } from '../../../../libs/db/types';
 
+import { COUNTRY_COLUMNS } from 'libs/db/columns';
 // Use Country type directly from libs/db/types.ts
 export type {};
 
@@ -16,35 +17,37 @@ class CountryRepo {
    * Find country by ID
    */
   async findById(countryId: string): Promise<Country | null> {
-    return await queryOne<DbCountry>(`SELECT * FROM "${Table.Country}" WHERE "countryId" = $1`, [countryId]);
+    return await queryOne<DbCountry>(`SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}" WHERE "countryId" = $1`, [countryId]);
   }
 
   /**
    * Find country by code (ISO 2-letter)
    */
   async findByCode(code: string): Promise<Country | null> {
-    return await queryOne<DbCountry>(`SELECT * FROM "${Table.Country}" WHERE "code" = $1`, [code.toUpperCase()]);
+    return await queryOne<DbCountry>(`SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}" WHERE "code" = $1`, [code.toUpperCase()]);
   }
 
   /**
    * Find country by alpha3 code (ISO 3-letter)
    */
   async findByAlpha3Code(alpha3Code: string): Promise<Country | null> {
-    return await queryOne<DbCountry>(`SELECT * FROM "${Table.Country}" WHERE "alpha3Code" = $1`, [alpha3Code.toUpperCase()]);
+    return await queryOne<DbCountry>(`SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}" WHERE "alpha3Code" = $1`, [
+      alpha3Code.toUpperCase(),
+    ]);
   }
 
   /**
    * Find country by numeric code
    */
   async findByNumericCode(numericCode: number): Promise<Country | null> {
-    return await queryOne<DbCountry>(`SELECT * FROM "${Table.Country}" WHERE "numericCode" = $1`, [numericCode]);
+    return await queryOne<DbCountry>(`SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}" WHERE "numericCode" = $1`, [numericCode]);
   }
 
   /**
    * Find all countries
    */
   async findAll(activeOnly: boolean = false): Promise<Country[]> {
-    let sql = `SELECT * FROM "${Table.Country}"`;
+    let sql = `SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}"`;
 
     if (activeOnly) {
       sql += ` WHERE "isActive" = true`;
@@ -60,7 +63,7 @@ class CountryRepo {
    * Find countries by region
    */
   async findByRegion(region: string, activeOnly: boolean = true): Promise<Country[]> {
-    let sql = `SELECT * FROM "${Table.Country}" WHERE "region" = $1`;
+    let sql = `SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}" WHERE "region" = $1`;
     const params: unknown[] = [region];
 
     if (activeOnly) {
@@ -77,7 +80,7 @@ class CountryRepo {
    * Find countries by currency
    */
   async findByCurrency(currencyId: string, activeOnly: boolean = true): Promise<Country[]> {
-    let sql = `SELECT * FROM "${Table.Country}" WHERE "defaultCurrencyId" = $1`;
+    let sql = `SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}" WHERE "defaultCurrencyId" = $1`;
     const params: unknown[] = [currencyId];
 
     if (activeOnly) {
@@ -94,7 +97,7 @@ class CountryRepo {
    * Search countries by name
    */
   async search(searchTerm: string, activeOnly: boolean = true): Promise<Country[]> {
-    let sql = `SELECT * FROM "${Table.Country}" WHERE "name" ILIKE $1`;
+    let sql = `SELECT ${COUNTRY_COLUMNS} FROM "${Table.Country}" WHERE "name" ILIKE $1`;
     const params: unknown[] = [`%${searchTerm}%`];
 
     if (activeOnly) {

@@ -17,6 +17,30 @@ export const DEFAULT_ROLE_POLICIES: RolePolicy[] = [
     permissions: [{ resource: '*', action: '*' }],
   },
   {
+    // Organization-owner JWTs minted by the /business auth endpoints carry
+    // role 'organization' — full access to the org's own resources.
+    roleName: 'organization',
+    description: 'Organization account owner — full access within the organization',
+    isSystem: true,
+    isActive: true,
+    permissions: [{ resource: '*', action: '*' }],
+  },
+  {
+    // Admin-portal roles (see ProvisionAdminUser ADMIN_ROLES).
+    roleName: 'super_admin',
+    description: 'Platform super admin — all resources, all actions',
+    isSystem: true,
+    isActive: true,
+    permissions: [{ resource: '*', action: '*' }],
+  },
+  {
+    roleName: 'admin',
+    description: 'Platform admin — all resources, all actions',
+    isSystem: true,
+    isActive: true,
+    permissions: [{ resource: '*', action: '*' }],
+  },
+  {
     roleName: 'MANAGER',
     description: 'Store manager — full access within assigned store',
     isSystem: true,
@@ -112,6 +136,9 @@ export const DEFAULT_ROLE_POLICIES: RolePolicy[] = [
       { resource: 'loyalty', action: 'view' },
       { resource: 'membership', action: 'view' },
       { resource: 'notification', action: 'view' },
+      { resource: 'store', action: 'view' },
+      { resource: 'analytics', action: 'view' },
+      { resource: 'reporting', action: 'view' },
     ],
   },
   {
@@ -133,15 +160,20 @@ export const DEFAULT_ROLE_POLICIES: RolePolicy[] = [
       { resource: 'product', action: 'view' },
       { resource: 'product', action: 'update' },
       { resource: 'reporting', action: 'view' },
+      { resource: 'customer', action: 'view' },
+      { resource: 'store', action: 'view' },
+      { resource: 'analytics', action: 'view' },
     ],
   },
 ];
 
 /**
- * Get a default system role policy by role name.
+ * Get a default system role policy by role name. Case-insensitive — session
+ * stores and JWTs carry both 'MANAGER' and 'manager', 'support', etc.
  */
 export function getDefaultRolePolicy(roleName: string): RolePolicy | undefined {
-  return DEFAULT_ROLE_POLICIES.find(p => p.roleName === roleName);
+  const normalized = roleName.toLowerCase();
+  return DEFAULT_ROLE_POLICIES.find(p => p.roleName.toLowerCase() === normalized);
 }
 
 /**

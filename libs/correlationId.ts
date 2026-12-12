@@ -17,6 +17,16 @@ export function getCorrelationId(): string | undefined {
 }
 
 /**
+ * Run `fn` inside a correlation context — used by non-HTTP entry points
+ * (event dispatch, workers, cron) so downstream logs and emitted events
+ * inherit the originating request's correlation ID. Generates a fresh
+ * UUID when `correlationId` is absent.
+ */
+export function runWithCorrelationId<T>(correlationId: string | undefined, fn: () => T): T {
+  return correlationStorage.run({ correlationId: correlationId ?? randomUUID() }, fn);
+}
+
+/**
  * Express middleware that sets a correlation ID for each request.
  *
  * - Reads `X-Correlation-Id` header if present (for distributed tracing)

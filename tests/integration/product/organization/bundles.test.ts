@@ -7,8 +7,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin } from '../../testUtils';
+import { loginTestAdmin } from '../../testUtils';
 import { SEEDED_BUNDLE_1_ID, SEEDED_PRODUCT_1_ID, SEEDED_PRODUCT_2_ID, SEEDED_PRODUCT_3_ID } from '../testUtils';
+import { createTestClient } from '../../testUtils';
 
 describe('Bundle Management', () => {
   let client: AxiosInstance;

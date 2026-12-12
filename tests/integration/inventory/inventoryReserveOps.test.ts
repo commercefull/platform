@@ -8,8 +8,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { SEEDED_INVENTORY_LOCATION_ID } from './testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Inventory Reserve Operations Tests', () => {
   let client: AxiosInstance;

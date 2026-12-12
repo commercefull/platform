@@ -186,7 +186,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function deleteCoupon(couponId, couponName) {
   document.getElementById('deleteCouponName').textContent = couponName;
   document.getElementById('confirmDeleteBtn').onclick = function() {

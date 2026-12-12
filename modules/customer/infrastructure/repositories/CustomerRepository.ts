@@ -10,34 +10,67 @@ import { Customer, CustomerAddress } from '../../../../libs/db/types';
 import { CustomerAddressNotFoundError, CustomerValidationError } from '../../domain/errors/CustomerErrors';
 import { PaginationOptions, PaginatedResult } from 'libs/types/pagination';
 import type { Customer as DbCustomer, CustomerAddress as DbCustomerAddress } from '../../../../libs/db/types';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+import { keysetPredicate, nextCursorFor } from '../../../../libs/db/pagination';
+
+import { CUSTOMER_ADDRESS_COLUMNS, CUSTOMER_COLUMNS } from 'libs/db/columns';
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const CUSTOMER_SORTABLE_COLUMNS = ['email', 'firstName', 'lastName', 'createdAt', 'updatedAt'] as const;
 
 export class CustomerRepo implements ICustomerRepository {
   async findById(customerId: string): Promise<Customer | null> {
-    return await queryOne<DbCustomer>('SELECT * FROM "customer" WHERE "customerId" = $1 AND "deletedAt" IS NULL', [customerId]);
+    return await queryOne<DbCustomer>(
+      'SELECT "customerId", "createdAt", "updatedAt", "deletedAt", "email", "firstName", "lastName", "password", "phone", "dateOfBirth", "gender", "avatarUrl", "isActive", "isVerified", "emailVerified", "phoneVerified", "lastLoginAt", "failedLoginAttempts", "lockedUntil", "preferredLocaleId", "preferredCurrencyId", "homeMarketId", "timezone", "referralSource", "referralCode", "referredBy", "acceptsMarketing", "marketingPreferences", "tags", "note", "externalId", "externalSource", "taxExempt", "taxExemptionCertificate", "passwordResetToken", "passwordResetExpires", "verificationToken", "agreeToTerms" FROM "customer" WHERE "customerId" = $1 AND "deletedAt" IS NULL',
+      [customerId],
+    );
   }
 
   async findByEmail(email: string): Promise<Customer | null> {
-    return await queryOne<DbCustomer>('SELECT * FROM "customer" WHERE "email" = $1 AND "deletedAt" IS NULL', [email]);
+    return await queryOne<DbCustomer>(
+      'SELECT "customerId", "createdAt", "updatedAt", "deletedAt", "email", "firstName", "lastName", "password", "phone", "dateOfBirth", "gender", "avatarUrl", "isActive", "isVerified", "emailVerified", "phoneVerified", "lastLoginAt", "failedLoginAttempts", "lockedUntil", "preferredLocaleId", "preferredCurrencyId", "homeMarketId", "timezone", "referralSource", "referralCode", "referredBy", "acceptsMarketing", "marketingPreferences", "tags", "note", "externalId", "externalSource", "taxExempt", "taxExemptionCertificate", "passwordResetToken", "passwordResetExpires", "verificationToken", "agreeToTerms" FROM "customer" WHERE "email" = $1 AND "deletedAt" IS NULL',
+      [email],
+    );
   }
 
   async findByPhone(phone: string): Promise<Customer | null> {
-    return await queryOne<DbCustomer>('SELECT * FROM "customer" WHERE "phone" = $1 AND "deletedAt" IS NULL', [phone]);
+    return await queryOne<DbCustomer>(
+      'SELECT "customerId", "createdAt", "updatedAt", "deletedAt", "email", "firstName", "lastName", "password", "phone", "dateOfBirth", "gender", "avatarUrl", "isActive", "isVerified", "emailVerified", "phoneVerified", "lastLoginAt", "failedLoginAttempts", "lockedUntil", "preferredLocaleId", "preferredCurrencyId", "homeMarketId", "timezone", "referralSource", "referralCode", "referredBy", "acceptsMarketing", "marketingPreferences", "tags", "note", "externalId", "externalSource", "taxExempt", "taxExemptionCertificate", "passwordResetToken", "passwordResetExpires", "verificationToken", "agreeToTerms" FROM "customer" WHERE "phone" = $1 AND "deletedAt" IS NULL',
+      [phone],
+    );
   }
 
   async findAll(filters?: CustomerFilters, pagination?: PaginationOptions): Promise<PaginatedResult<Customer>> {
     const limit = pagination?.limit || 20;
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, CUSTOMER_SORTABLE_COLUMNS, 'createdAt');
 
     const { whereClause, params } = this.buildWhereClause(filters);
+
+    if (pagination?.cursor) {
+      const rows = await query<DbCustomer[]>(
+        `SELECT ${CUSTOMER_COLUMNS} FROM "customer" ${whereClause}${keysetPredicate('customerId', params.length + 1)}
+         ORDER BY "customerId" DESC
+         LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const data = rows || [];
+      return {
+        data,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: data.length === limit,
+        length: data.length,
+        nextCursor: nextCursorFor(data, c => c.customerId, limit),
+      };
+    }
 
     const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "customer" ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbCustomer[]>(
-      `SELECT * FROM "customer" ${whereClause}
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+      `SELECT ${CUSTOMER_COLUMNS} FROM "customer" ${whereClause}
+       ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );
@@ -163,7 +196,7 @@ export class CustomerRepo implements ICustomerRepository {
   // Address methods
   async getAddresses(customerId: string): Promise<CustomerAddress[]> {
     const rows = await query<DbCustomerAddress[]>(
-      'SELECT * FROM "customerAddress" WHERE "customerId" = $1 ORDER BY "isDefault" DESC, "createdAt" ASC',
+      'SELECT "customerAddressId", "createdAt", "updatedAt", "customerId", "firstName", "lastName", "company", "addressLine1", "addressLine2", "city", "state", "postalCode", "dependentLocality", "sortingCode", "addressLines", "country", "phone", "email", "isDefault", "isDefaultBilling", "isDefaultShipping", "addressType", "isVerified", "verifiedAt", "verificationData", "additionalInfo", "latitude", "longitude", "name" FROM "customerAddress" WHERE "customerId" = $1 ORDER BY "isDefault" DESC, "createdAt" ASC',
       [customerId],
     );
     return rows || [];
@@ -171,14 +204,14 @@ export class CustomerRepo implements ICustomerRepository {
 
   async getDefaultShippingAddress(customerId: string): Promise<CustomerAddress | null> {
     return await queryOne<DbCustomerAddress>(
-      `SELECT * FROM "customerAddress" WHERE "customerId" = $1 AND "addressType" = 'shipping' AND "isDefault" = true`,
+      `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerId" = $1 AND "addressType" = 'shipping' AND "isDefault" = true`,
       [customerId],
     );
   }
 
   async getDefaultBillingAddress(customerId: string): Promise<CustomerAddress | null> {
     return await queryOne<DbCustomerAddress>(
-      `SELECT * FROM "customerAddress" WHERE "customerId" = $1 AND "addressType" = 'billing' AND "isDefault" = true`,
+      `SELECT ${CUSTOMER_ADDRESS_COLUMNS} FROM "customerAddress" WHERE "customerId" = $1 AND "addressType" = 'billing' AND "isDefault" = true`,
       [customerId],
     );
   }
@@ -269,7 +302,10 @@ export class CustomerRepo implements ICustomerRepository {
   }
 
   async updateAddress(addressId: string, updates: Partial<CustomerAddress>): Promise<CustomerAddress> {
-    const existing = await queryOne<DbCustomerAddress>('SELECT * FROM "customerAddress" WHERE "customerAddressId" = $1', [addressId]);
+    const existing = await queryOne<DbCustomerAddress>(
+      'SELECT "customerAddressId", "createdAt", "updatedAt", "customerId", "firstName", "lastName", "company", "addressLine1", "addressLine2", "city", "state", "postalCode", "dependentLocality", "sortingCode", "addressLines", "country", "phone", "email", "isDefault", "isDefaultBilling", "isDefaultShipping", "addressType", "isVerified", "verifiedAt", "verificationData", "additionalInfo", "latitude", "longitude", "name" FROM "customerAddress" WHERE "customerAddressId" = $1',
+      [addressId],
+    );
     if (!existing) throw new CustomerAddressNotFoundError(addressId);
 
     const merged = { ...existing, ...updates };

@@ -1,6 +1,7 @@
 import type { NotificationEventLog as DbNotificationEventLog } from '../../../../libs/db/types';
 import { query, queryOne } from '../../../../libs/db';
 
+import { NOTIFICATION_EVENT_LOG_COLUMNS } from 'libs/db/columns';
 type NotificationEventLog = DbNotificationEventLog;
 
 async function create(params: Omit<NotificationEventLog, 'notificationEventLogId' | 'createdAt'>): Promise<NotificationEventLog | null> {
@@ -24,7 +25,12 @@ async function create(params: Omit<NotificationEventLog, 'notificationEventLogId
 }
 
 async function findUnprocessed(limit = 100): Promise<NotificationEventLog[]> {
-  return (await query<DbNotificationEventLog[]>(`SELECT * FROM "notificationEventLog" ORDER BY "createdAt" ASC LIMIT $1`, [limit])) || [];
+  return (
+    (await query<DbNotificationEventLog[]>(
+      `SELECT ${NOTIFICATION_EVENT_LOG_COLUMNS} FROM "notificationEventLog" ORDER BY "createdAt" ASC LIMIT $1`,
+      [limit],
+    )) || []
+  );
 }
 
 async function markProcessed(notificationEventLogId: string): Promise<void> {

@@ -8,7 +8,9 @@ import { ProductVariant, VariantAttribute } from '../../domain/entities/ProductV
 import { Dimensions } from '../../domain/valueObjects/Dimensions';
 import { ProductVariant as DbProductVariant } from '../../../../libs/db/types';
 import { PaginationOptions, PaginatedResult } from 'libs/types/pagination';
+import { keysetPredicate, nextCursorFor } from '../../../../libs/db/pagination';
 
+import { PRODUCT_VARIANT_COLUMNS } from 'libs/db/columns';
 interface VariantAttributeRow {
   attributeId: string;
   attributeName: string;
@@ -27,7 +29,10 @@ export interface ProductVariantFilters {
 
 export class ProductVariantRepository {
   async findById(variantId: string): Promise<ProductVariant | null> {
-    const row = await queryOne<DbProductVariant>('SELECT * FROM "productVariant" WHERE "productVariantId" = $1', [variantId]);
+    const row = await queryOne<DbProductVariant>(
+      'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE "productVariantId" = $1',
+      [variantId],
+    );
 
     if (!row) return null;
 
@@ -38,7 +43,7 @@ export class ProductVariantRepository {
 
   async findByProductId(productId: string): Promise<ProductVariant[]> {
     const rows = await query<DbProductVariant[]>(
-      'SELECT * FROM "productVariant" WHERE "productId" = $1 ORDER BY "position" ASC, "createdAt" ASC',
+      'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE "productId" = $1 ORDER BY "position" ASC, "createdAt" ASC',
       [productId],
     );
 
@@ -52,7 +57,10 @@ export class ProductVariantRepository {
   }
 
   async findBySku(sku: string): Promise<ProductVariant | null> {
-    const row = await queryOne<DbProductVariant>('SELECT * FROM "productVariant" WHERE sku = $1', [sku]);
+    const row = await queryOne<DbProductVariant>(
+      'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE sku = $1',
+      [sku],
+    );
 
     if (!row) return null;
 
@@ -63,7 +71,7 @@ export class ProductVariantRepository {
 
   async findDefaultVariant(productId: string): Promise<ProductVariant | null> {
     const row = await queryOne<DbProductVariant>(
-      'SELECT * FROM "productVariant" WHERE "productId" = $1 AND "isDefault" = true AND status = \'active\'',
+      'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE "productId" = $1 AND "isDefault" = true AND status = \'active\'',
       [productId],
     );
 
@@ -80,11 +88,34 @@ export class ProductVariantRepository {
 
     const { whereClause, params } = this.buildWhereClause(filters);
 
+    if (pagination?.cursor) {
+      const rows = await query<DbProductVariant[]>(
+        `SELECT ${PRODUCT_VARIANT_COLUMNS} FROM "productVariant" ${whereClause}${keysetPredicate('productVariantId', params.length + 1)}
+         ORDER BY "productVariantId" DESC
+         LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const variants: ProductVariant[] = [];
+      for (const row of rows || []) {
+        const attributes = await this.getVariantAttributes(row.productVariantId);
+        variants.push(this.mapToProductVariant(row, attributes));
+      }
+      return {
+        data: variants,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: variants.length === limit,
+        length: variants.length,
+        nextCursor: nextCursorFor(variants, v => v.variantId, limit),
+      };
+    }
+
     const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "productVariant" ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbProductVariant[]>(
-      `SELECT * FROM "productVariant" ${whereClause}
+      `SELECT ${PRODUCT_VARIANT_COLUMNS} FROM "productVariant" ${whereClause}
        ORDER BY "position" ASC, "createdAt" ASC
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],

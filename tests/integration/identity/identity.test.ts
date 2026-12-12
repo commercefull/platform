@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { TEST_CUSTOMER, TEST_MERCHANT } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Identity Feature Tests', () => {
   let client: AxiosInstance;
@@ -128,10 +129,6 @@ describe('Identity Feature Tests', () => {
           password: TEST_CUSTOMER.password,
         });
         const refreshToken = tokenResponse.data.refreshToken;
-
-        if (!refreshToken) {
-          return;
-        }
 
         const response = await client.post('/customer/identity/refresh', {
           refreshToken,
@@ -269,10 +266,6 @@ describe('Identity Feature Tests', () => {
         });
         const refreshToken = tokenResponse.data.refreshToken;
 
-        if (!refreshToken) {
-          return;
-        }
-
         const response = await client.post('/business/auth/refresh', {
           refreshToken,
         });
@@ -332,7 +325,6 @@ describe('Identity Feature Tests', () => {
 
         expect(forgotResponse.status).toBe(200);
         const resetToken = forgotResponse.data.resetToken;
-        if (!resetToken) return;
 
         // Reset to the same password so other tests are unaffected
         const response = await client.post('/business/auth/reset-password', {

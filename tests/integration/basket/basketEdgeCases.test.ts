@@ -3,20 +3,12 @@
  * Tests additional basket scenarios not covered in basket.test.ts
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { loginTestUser, expectStatus } from '../testUtils';
 import { TEST_PRODUCT_1_ID, TEST_PRODUCT_2_ID, TEST_GUEST_BASKET_ID } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Basket Edge Cases & Gap Tests', () => {
   let client: AxiosInstance;
@@ -48,7 +40,7 @@ describe('Basket Edge Cases & Gap Tests', () => {
       lastName: 'Case',
     });
     customerToken = register.data?.accessToken ?? '';
-    if (!customerToken) return null;
+    if (!customerToken) throw new Error('customer registration did not return accessToken');
     const response = await client.post(
       '/customer/basket',
       { sessionId: `gap-test-${Date.now()}-${Math.random()}` },

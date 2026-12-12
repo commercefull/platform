@@ -1,4 +1,13 @@
-import { Money, formatCents, formatCentsWithTax, formatPriceWithTax, fromMinorUnits, getCurrencyDecimals, toMinorUnits } from './money';
+import {
+  Money,
+  formatCents,
+  formatPrice,
+  formatCentsWithTax,
+  formatPriceWithTax,
+  fromMinorUnits,
+  getCurrencyDecimals,
+  toMinorUnits,
+} from './money';
 
 describe('libs/money', () => {
   describe('create / basic accessors', () => {
@@ -215,5 +224,56 @@ describe('libs/money', () => {
       const formatted = formatCentsWithTax(1500, 'JPY', 'ja-JP', 'inclusive_tax', '税込');
       expect(formatted).toContain('税込');
     });
+  });
+
+  describe('comparison helpers', () => {
+    it('greaterThan / lessThan / isGreaterThan / isLessThan compare within a currency', () => {
+      const a = Money.fromCents(200, 'USD');
+      const b = Money.fromCents(100, 'USD');
+      expect(a.greaterThan(b)).toBe(true);
+      expect(b.greaterThan(a)).toBe(false);
+      expect(b.lessThan(a)).toBe(true);
+      expect(a.lessThan(b)).toBe(false);
+      expect(a.isGreaterThan(b)).toBe(true);
+      expect(b.isLessThan(a)).toBe(true);
+    });
+
+    it('throws on cross-currency comparison', () => {
+      const usd = Money.fromCents(100, 'USD');
+      const eur = Money.fromCents(100, 'EUR');
+      expect(() => usd.greaterThan(eur)).toThrow();
+      expect(() => usd.lessThan(eur)).toThrow();
+    });
+  });
+});
+
+describe('price formatting helpers', () => {
+  it('should format a decimal amount with Intl currency formatting', () => {
+    expect(formatPrice(49.99, 'USD', 'en-US')).toBe('$49.99');
+    expect(formatPrice(49.99, 'GBP', 'en-GB')).toContain('49.99');
+  });
+
+  it('should default currency and locale', () => {
+    expect(formatPrice(10)).toBe('$10.00');
+  });
+
+  it('should format integer cents via formatCents', () => {
+    expect(formatCents(4999, 'USD', 'en-US')).toBe('$49.99');
+    expect(formatCents(100)).toBe('$1.00');
+  });
+
+  it('should append the tax label for inclusive_tax display', () => {
+    expect(formatPriceWithTax(49.99, 'USD', 'en-US', 'inclusive_tax')).toBe('$49.99 (incl. VAT)');
+    expect(formatPriceWithTax(49.99, 'USD', 'en-US', 'inclusive_tax', 'incl. tax')).toBe('$49.99 (incl. tax)');
+  });
+
+  it('should omit the tax label for exclusive_tax display', () => {
+    expect(formatPriceWithTax(49.99, 'USD', 'en-US', 'exclusive_tax')).toBe('$49.99');
+    expect(formatPriceWithTax(49.99, 'USD', 'en-US')).toBe('$49.99');
+  });
+
+  it('should format cents with optional tax suffix via formatCentsWithTax', () => {
+    expect(formatCentsWithTax(4999, 'USD', 'en-US', 'inclusive_tax')).toBe('$49.99 (incl. VAT)');
+    expect(formatCentsWithTax(4999, 'USD', 'en-US')).toBe('$49.99');
   });
 });

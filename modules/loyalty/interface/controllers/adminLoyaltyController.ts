@@ -8,6 +8,7 @@ import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { logger } from '../../../../libs/logger';
 import { manageLoyaltyAdminUseCase } from '../../application/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Loyalty Tiers Management
@@ -206,8 +207,8 @@ export const deleteLoyaltyReward = async (req: HttpRequest, res: HttpResponse): 
 
 export const listCustomerLoyalty = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const customerId = req.query.customerId as string;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   // Get all customer points (would need to implement search/filter)
   // For now, this is a placeholder

@@ -201,7 +201,7 @@ Sitemap: https://yourdomain.com/sitemap.xml"><%= seoSettings.robotsTxt %></texta
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function generateRobotsTxt() {
   if (confirm('<%= t('marketing:seo.confirmGenerateRobots') %>')) {
     window.open('/admin/marketing/seo/robots.txt', '_blank');

@@ -55,27 +55,39 @@ type OrganizationCreateWithPasswordParams = Omit<OrganizationCreateParams, 'pass
 
 export class OrganizationRepo {
   async findById(organizationId: string): Promise<Organization | null> {
-    return await queryOne<DbOrganization>('SELECT * FROM "organization" WHERE "organizationId" = $1', [organizationId]);
+    return await queryOne<DbOrganization>(
+      'SELECT "organizationId", "createdAt", "updatedAt", "name", "slug", "description", "email", "phone", "password", "website", "logo", "bannerImage", "status", "verificationStatus", "verifiedAt", "verifiedBy", "verificationNotes", "businessType", "yearEstablished", "employeeCount", "taxIdNumber", "legalName", "vatNumber", "vatVerified", "vatVerifiedAt", "vatVerificationSource", "ossRegistered", "ossRegistrationCountry", "iossRegistered", "iossNumber", "eoriNumber", "ukVatNumber", "reverseChargeEligible", "defaultTaxCountry", "socialLinks", "metaTitle", "metaDescription", "metaKeywords", "commissionRate", "commissionType", "commissionTiers", "minimumPayoutAmountCents", "payoutSchedule", "autoApproveProducts", "autoApproveReviews", "sellerRating", "featuredOrganization", "storePolicies", "notificationPreferences", "allowedCategories", "notes", "customFields", "lastLoginAt", "emailVerified", "createdBy", "updatedBy", "type", "commissionPlanId", "deletedAt", "settings", "parentOrganizationId", "logoUrl", "websiteUrl", "contactEmail", "contactPhone", "timezone", "defaultCurrency", "defaultLocale", "metadata", "isActive" FROM "organization" WHERE "organizationId" = $1',
+      [organizationId],
+    );
   }
 
   async findByEmail(email: string): Promise<Organization | null> {
-    return await queryOne<DbOrganization>('SELECT * FROM "organization" WHERE email = $1', [email]);
+    return await queryOne<DbOrganization>(
+      'SELECT "organizationId", "createdAt", "updatedAt", "name", "slug", "description", "email", "phone", "password", "website", "logo", "bannerImage", "status", "verificationStatus", "verifiedAt", "verifiedBy", "verificationNotes", "businessType", "yearEstablished", "employeeCount", "taxIdNumber", "legalName", "vatNumber", "vatVerified", "vatVerifiedAt", "vatVerificationSource", "ossRegistered", "ossRegistrationCountry", "iossRegistered", "iossNumber", "eoriNumber", "ukVatNumber", "reverseChargeEligible", "defaultTaxCountry", "socialLinks", "metaTitle", "metaDescription", "metaKeywords", "commissionRate", "commissionType", "commissionTiers", "minimumPayoutAmountCents", "payoutSchedule", "autoApproveProducts", "autoApproveReviews", "sellerRating", "featuredOrganization", "storePolicies", "notificationPreferences", "allowedCategories", "notes", "customFields", "lastLoginAt", "emailVerified", "createdBy", "updatedBy", "type", "commissionPlanId", "deletedAt", "settings", "parentOrganizationId", "logoUrl", "websiteUrl", "contactEmail", "contactPhone", "timezone", "defaultCurrency", "defaultLocale", "metadata", "isActive" FROM "organization" WHERE email = $1',
+      [email],
+    );
   }
 
   async findBySlug(slug: string): Promise<Organization | null> {
-    return await queryOne<DbOrganization>('SELECT * FROM "organization" WHERE slug = $1', [slug]);
+    return await queryOne<DbOrganization>(
+      'SELECT "organizationId", "createdAt", "updatedAt", "name", "slug", "description", "email", "phone", "password", "website", "logo", "bannerImage", "status", "verificationStatus", "verifiedAt", "verifiedBy", "verificationNotes", "businessType", "yearEstablished", "employeeCount", "taxIdNumber", "legalName", "vatNumber", "vatVerified", "vatVerifiedAt", "vatVerificationSource", "ossRegistered", "ossRegistrationCountry", "iossRegistered", "iossNumber", "eoriNumber", "ukVatNumber", "reverseChargeEligible", "defaultTaxCountry", "socialLinks", "metaTitle", "metaDescription", "metaKeywords", "commissionRate", "commissionType", "commissionTiers", "minimumPayoutAmountCents", "payoutSchedule", "autoApproveProducts", "autoApproveReviews", "sellerRating", "featuredOrganization", "storePolicies", "notificationPreferences", "allowedCategories", "notes", "customFields", "lastLoginAt", "emailVerified", "createdBy", "updatedBy", "type", "commissionPlanId", "deletedAt", "settings", "parentOrganizationId", "logoUrl", "websiteUrl", "contactEmail", "contactPhone", "timezone", "defaultCurrency", "defaultLocale", "metadata", "isActive" FROM "organization" WHERE slug = $1',
+      [slug],
+    );
   }
 
   async findAll(limit: number = 50, offset: number = 0): Promise<Organization[]> {
-    const results = await query<DbOrganization[]>('SELECT * FROM "organization" ORDER BY name ASC LIMIT $1 OFFSET $2', [limit, offset]);
+    const results = await query<DbOrganization[]>(
+      'SELECT "organizationId", "createdAt", "updatedAt", "name", "slug", "description", "email", "phone", "password", "website", "logo", "bannerImage", "status", "verificationStatus", "verifiedAt", "verifiedBy", "verificationNotes", "businessType", "yearEstablished", "employeeCount", "taxIdNumber", "legalName", "vatNumber", "vatVerified", "vatVerifiedAt", "vatVerificationSource", "ossRegistered", "ossRegistrationCountry", "iossRegistered", "iossNumber", "eoriNumber", "ukVatNumber", "reverseChargeEligible", "defaultTaxCountry", "socialLinks", "metaTitle", "metaDescription", "metaKeywords", "commissionRate", "commissionType", "commissionTiers", "minimumPayoutAmountCents", "payoutSchedule", "autoApproveProducts", "autoApproveReviews", "sellerRating", "featuredOrganization", "storePolicies", "notificationPreferences", "allowedCategories", "notes", "customFields", "lastLoginAt", "emailVerified", "createdBy", "updatedBy", "type", "commissionPlanId", "deletedAt", "settings", "parentOrganizationId", "logoUrl", "websiteUrl", "contactEmail", "contactPhone", "timezone", "defaultCurrency", "defaultLocale", "metadata", "isActive" FROM "organization" ORDER BY name ASC LIMIT $1 OFFSET $2',
+      [limit, offset],
+    );
     return results || [];
   }
 
   async findByStatus(status: string, limit: number = 50): Promise<Organization[]> {
-    const results = await query<DbOrganization[]>('SELECT * FROM "organization" WHERE status = $1 ORDER BY "createdAt" DESC LIMIT $2', [
-      status,
-      limit,
-    ]);
+    const results = await query<DbOrganization[]>(
+      'SELECT "organizationId", "createdAt", "updatedAt", "name", "slug", "description", "email", "phone", "password", "website", "logo", "bannerImage", "status", "verificationStatus", "verifiedAt", "verifiedBy", "verificationNotes", "businessType", "yearEstablished", "employeeCount", "taxIdNumber", "legalName", "vatNumber", "vatVerified", "vatVerifiedAt", "vatVerificationSource", "ossRegistered", "ossRegistrationCountry", "iossRegistered", "iossNumber", "eoriNumber", "ukVatNumber", "reverseChargeEligible", "defaultTaxCountry", "socialLinks", "metaTitle", "metaDescription", "metaKeywords", "commissionRate", "commissionType", "commissionTiers", "minimumPayoutAmountCents", "payoutSchedule", "autoApproveProducts", "autoApproveReviews", "sellerRating", "featuredOrganization", "storePolicies", "notificationPreferences", "allowedCategories", "notes", "customFields", "lastLoginAt", "emailVerified", "createdBy", "updatedBy", "type", "commissionPlanId", "deletedAt", "settings", "parentOrganizationId", "logoUrl", "websiteUrl", "contactEmail", "contactPhone", "timezone", "defaultCurrency", "defaultLocale", "metadata", "isActive" FROM "organization" WHERE status = $1 ORDER BY "createdAt" DESC LIMIT $2',
+      [status, limit],
+    );
     return results || [];
   }
 
@@ -196,7 +208,10 @@ export class OrganizationRepo {
   }
 
   async getStoresByOrganization(organizationId: string): Promise<unknown[]> {
-    const result = await query<DbStore[]>('SELECT * FROM "store" WHERE "organizationId" = $1 ORDER BY name ASC', [organizationId]);
+    const result = await query<DbStore[]>(
+      'SELECT "storeId", "createdAt", "updatedAt", "name", "slug", "description", "storeType", "channel", "organizationId", "isHeadquarters", "parentStoreId", "logo", "banner", "favicon", "primaryColor", "secondaryColor", "theme", "colorScheme", "storeUrl", "storeEmail", "storePhone", "address", "isActive", "isVerified", "isFeatured", "storeRating", "reviewCount", "followerCount", "productCount", "orderCount", "storePolicies", "shippingMethods", "paymentMethods", "settings", "metaTitle", "metaDescription", "metaKeywords", "socialLinks", "openingHours", "customPages", "customFields", "metadata", "taxZoneId", "priceRoundingRules", "defaultLanguage" FROM "store" WHERE "organizationId" = $1 ORDER BY name ASC',
+      [organizationId],
+    );
     return result ?? [];
   }
 
@@ -206,14 +221,17 @@ export class OrganizationRepo {
 
   async findAddressesByOrganizationId(organizationId: string): Promise<OrganizationAddress[]> {
     const results = await query<DbOrganizationAddress[]>(
-      'SELECT * FROM "organizationAddress" WHERE "organizationId" = $1 ORDER BY "isDefault" DESC',
+      'SELECT "organizationAddressId", "createdAt", "updatedAt", "organizationId", "addressType", "isDefault", "firstName", "lastName", "company", "addressLine1", "addressLine2", "city", "state", "postalCode", "country", "phone", "email", "isVerified", "verifiedAt", "latitude", "longitude", "notes" FROM "organizationAddress" WHERE "organizationId" = $1 ORDER BY "isDefault" DESC',
       [organizationId],
     );
     return results || [];
   }
 
   async findAddressById(addressId: string): Promise<OrganizationAddress | null> {
-    return await queryOne<DbOrganizationAddress>('SELECT * FROM "organizationAddress" WHERE "organizationAddressId" = $1', [addressId]);
+    return await queryOne<DbOrganizationAddress>(
+      'SELECT "organizationAddressId", "createdAt", "updatedAt", "organizationId", "addressType", "isDefault", "firstName", "lastName", "company", "addressLine1", "addressLine2", "city", "state", "postalCode", "country", "phone", "email", "isVerified", "verifiedAt", "latitude", "longitude", "notes" FROM "organizationAddress" WHERE "organizationAddressId" = $1',
+      [addressId],
+    );
   }
 
   async createAddress(params: OrganizationAddressCreateParams): Promise<OrganizationAddress> {
@@ -275,16 +293,17 @@ export class OrganizationRepo {
 
   async findPaymentInfoByOrganizationId(organizationId: string): Promise<OrganizationPaymentInfo[]> {
     const results = await query<DbOrganizationPaymentInfo[]>(
-      'SELECT * FROM "organizationPaymentInfo" WHERE "organizationId" = $1 ORDER BY "isDefault" DESC',
+      'SELECT "organizationPaymentInfoId", "createdAt", "updatedAt", "organizationId", "paymentType", "isDefault", "accountHolderName", "bankName", "accountNumber", "routingNumber", "accountType", "paypalEmail", "providerId", "providerData", "currencyCode", "isVerified", "verifiedAt", "lastPayoutDate", "notes", "createdBy" FROM "organizationPaymentInfo" WHERE "organizationId" = $1 ORDER BY "isDefault" DESC',
       [organizationId],
     );
     return results || [];
   }
 
   async findPaymentInfoById(paymentInfoId: string): Promise<OrganizationPaymentInfo | null> {
-    return await queryOne<DbOrganizationPaymentInfo>('SELECT * FROM "organizationPaymentInfo" WHERE "organizationPaymentInfoId" = $1', [
-      paymentInfoId,
-    ]);
+    return await queryOne<DbOrganizationPaymentInfo>(
+      'SELECT "organizationPaymentInfoId", "createdAt", "updatedAt", "organizationId", "paymentType", "isDefault", "accountHolderName", "bankName", "accountNumber", "routingNumber", "accountType", "paypalEmail", "providerId", "providerData", "currencyCode", "isVerified", "verifiedAt", "lastPayoutDate", "notes", "createdBy" FROM "organizationPaymentInfo" WHERE "organizationPaymentInfoId" = $1',
+      [paymentInfoId],
+    );
   }
 
   async createPaymentInfo(params: OrganizationPaymentInfoCreateParams): Promise<OrganizationPaymentInfo> {
@@ -329,7 +348,10 @@ export class OrganizationRepo {
     email: string;
     password: string;
   }): Promise<{ organizationId: string; email: string; name: string; status: string } | null> {
-    const org = await queryOne<DbOrganization>('SELECT * FROM "organization" WHERE email = $1', [credentials.email]);
+    const org = await queryOne<DbOrganization>(
+      'SELECT "organizationId", "createdAt", "updatedAt", "name", "slug", "description", "email", "phone", "password", "website", "logo", "bannerImage", "status", "verificationStatus", "verifiedAt", "verifiedBy", "verificationNotes", "businessType", "yearEstablished", "employeeCount", "taxIdNumber", "legalName", "vatNumber", "vatVerified", "vatVerifiedAt", "vatVerificationSource", "ossRegistered", "ossRegistrationCountry", "iossRegistered", "iossNumber", "eoriNumber", "ukVatNumber", "reverseChargeEligible", "defaultTaxCountry", "socialLinks", "metaTitle", "metaDescription", "metaKeywords", "commissionRate", "commissionType", "commissionTiers", "minimumPayoutAmountCents", "payoutSchedule", "autoApproveProducts", "autoApproveReviews", "sellerRating", "featuredOrganization", "storePolicies", "notificationPreferences", "allowedCategories", "notes", "customFields", "lastLoginAt", "emailVerified", "createdBy", "updatedBy", "type", "commissionPlanId", "deletedAt", "settings", "parentOrganizationId", "logoUrl", "websiteUrl", "contactEmail", "contactPhone", "timezone", "defaultCurrency", "defaultLocale", "metadata", "isActive" FROM "organization" WHERE email = $1',
+      [credentials.email],
+    );
 
     if (!org) return null;
 

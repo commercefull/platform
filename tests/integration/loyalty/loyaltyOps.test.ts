@@ -10,7 +10,8 @@
 
 import { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
-import { createTestClient, loginTestAdmin, loginTestUser, expectStatus } from '../testUtils';
+import { loginTestAdmin, loginTestUser, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Seeded fixture IDs (see seeds/20240805000531_seedLoyaltyTestData.js)
 const SEEDED_REDEMPTION_ID = '0193c011-0000-7000-8000-000000000001';

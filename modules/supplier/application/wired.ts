@@ -114,6 +114,7 @@ const supplierDirectoryAdapter = {
   suspendSupplier: (id: string) => supplierDataRepository.suppliers.suspend(id),
   getSupplierStatistics: () => supplierDataRepository.suppliers.getStatistics(),
   findAddressesBySupplierId: (supplierId: string) => supplierDataRepository.addresses.findBySupplierId(supplierId),
+  findAddressById: (id: string) => supplierDataRepository.addresses.findById(id),
   updateAddress: (id: string, params: Record<string, unknown>) =>
     supplierDataRepository.addresses.update(id, params as SupplierAddressUpdateParams),
   deleteAddress: (id: string) => supplierDataRepository.addresses.delete(id),
@@ -130,14 +131,15 @@ import { ManagePurchaseOrdersUseCase } from './useCases/ManagePurchaseOrders';
 import { ManageReceivingUseCase } from './useCases/ManageReceiving';
 
 const purchaseOrdersAdapter = {
-  findByStatus: (status: string, limit?: number, offset?: number) =>
-    supplierPurchaseOrderDataRepository.purchaseOrders.findByStatus(status as SupplierPurchaseOrderStatus, limit, offset),
-  findBySupplierId: (supplierId: string, limit?: number, offset?: number) =>
-    supplierPurchaseOrderDataRepository.purchaseOrders.findBySupplierId(supplierId, limit, offset),
-  findByWarehouseId: (warehouseId: string, limit?: number, offset?: number) =>
-    supplierPurchaseOrderDataRepository.purchaseOrders.findByWarehouseId(warehouseId, limit, offset),
-  findAll: (limit?: number, offset?: number) => supplierPurchaseOrderDataRepository.purchaseOrders.findAll(limit, offset),
-  findById: (id: string) => supplierPurchaseOrderDataRepository.purchaseOrders.findById(id),
+  findByStatus: (status: string, limit?: number, offset?: number, organizationId?: string) =>
+    supplierPurchaseOrderDataRepository.purchaseOrders.findByStatus(status as SupplierPurchaseOrderStatus, limit, offset, organizationId),
+  findBySupplierId: (supplierId: string, limit?: number, offset?: number, organizationId?: string) =>
+    supplierPurchaseOrderDataRepository.purchaseOrders.findBySupplierId(supplierId, limit, offset, organizationId),
+  findByWarehouseId: (warehouseId: string, limit?: number, offset?: number, organizationId?: string) =>
+    supplierPurchaseOrderDataRepository.purchaseOrders.findByWarehouseId(warehouseId, limit, offset, organizationId),
+  findAll: (limit?: number, offset?: number, organizationId?: string) =>
+    supplierPurchaseOrderDataRepository.purchaseOrders.findAll(limit, offset, organizationId),
+  findById: (id: string, organizationId?: string) => supplierPurchaseOrderDataRepository.purchaseOrders.findById(id, organizationId),
   update: (id: string, params: Record<string, unknown>) =>
     supplierPurchaseOrderDataRepository.purchaseOrders.update(id, params as SupplierPurchaseOrderUpdateParams),
   delete: (id: string) => supplierPurchaseOrderDataRepository.purchaseOrders.delete(id),
@@ -145,6 +147,7 @@ const purchaseOrdersAdapter = {
   cancel: (id: string) => supplierPurchaseOrderDataRepository.purchaseOrders.cancel(id),
   send: (id: string) => supplierPurchaseOrderDataRepository.purchaseOrders.send(id),
   findItemsByOrderId: (orderId: string) => supplierPurchaseOrderDataRepository.purchaseOrders.findItemsByOrderId(orderId),
+  findItemById: (id: string) => supplierPurchaseOrderDataRepository.purchaseOrders.findItemById(id),
   createItem: (params: Record<string, unknown>) =>
     supplierPurchaseOrderDataRepository.purchaseOrders.createItem(params as SupplierPurchaseOrderItemCreateParams),
   updateItem: (id: string, params: Record<string, unknown>) =>
@@ -155,14 +158,14 @@ const purchaseOrdersAdapter = {
 export const managePurchaseOrdersUseCase = new ManagePurchaseOrdersUseCase(purchaseOrdersAdapter);
 
 const receivingRecordsAdapter = {
-  findByStatus: (status: string, limit?: number) =>
-    supplierPurchaseOrderDataRepository.receivingRecords.findByStatus(status as SupplierReceivingStatus, limit),
-  findByWarehouseId: (warehouseId: string, limit?: number) =>
-    supplierPurchaseOrderDataRepository.receivingRecords.findByWarehouseId(warehouseId, limit),
-  findBySupplierId: (supplierId: string, limit?: number) =>
-    supplierPurchaseOrderDataRepository.receivingRecords.findBySupplierId(supplierId, limit),
-  findAll: (limit?: number) => supplierPurchaseOrderDataRepository.receivingRecords.findAll(limit),
-  findById: (id: string) => supplierPurchaseOrderDataRepository.receivingRecords.findById(id),
+  findByStatus: (status: string, limit?: number, organizationId?: string) =>
+    supplierPurchaseOrderDataRepository.receivingRecords.findByStatus(status as SupplierReceivingStatus, limit, organizationId),
+  findByWarehouseId: (warehouseId: string, limit?: number, organizationId?: string) =>
+    supplierPurchaseOrderDataRepository.receivingRecords.findByWarehouseId(warehouseId, limit, organizationId),
+  findBySupplierId: (supplierId: string, limit?: number, organizationId?: string) =>
+    supplierPurchaseOrderDataRepository.receivingRecords.findBySupplierId(supplierId, limit, organizationId),
+  findAll: (limit?: number, organizationId?: string) => supplierPurchaseOrderDataRepository.receivingRecords.findAll(limit, organizationId),
+  findById: (id: string, organizationId?: string) => supplierPurchaseOrderDataRepository.receivingRecords.findById(id, organizationId),
   findByPurchaseOrderId: (poId: string) => supplierPurchaseOrderDataRepository.receivingRecords.findByPurchaseOrderId(poId),
   update: (id: string, params: Record<string, unknown>) =>
     supplierPurchaseOrderDataRepository.receivingRecords.update(id, params as SupplierReceivingRecordUpdateParams),
@@ -170,6 +173,7 @@ const receivingRecordsAdapter = {
 };
 
 const receivingItemsAdapter = {
+  findById: (id: string) => supplierPurchaseOrderDataRepository.receivingItems.findById(id),
   findByReceivingRecordId: (recordId: string) => supplierPurchaseOrderDataRepository.receivingItems.findByReceivingRecordId(recordId),
   create: (params: Record<string, unknown>) =>
     supplierPurchaseOrderDataRepository.receivingItems.create(params as SupplierReceivingItemCreateParams),

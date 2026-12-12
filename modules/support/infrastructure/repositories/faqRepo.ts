@@ -6,6 +6,7 @@
 import { query, queryOne } from '../../../../libs/db';
 import type { SupportFaqArticle as DbSupportFaqArticle, SupportFaqCategory as DbSupportFaqCategory } from '../../../../libs/db/types';
 
+import { SUPPORT_FAQ_ARTICLE_COLUMNS, SUPPORT_FAQ_CATEGORY_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -28,7 +29,10 @@ export type FaqArticle = DbSupportFaqArticle;
 // ============================================================================
 
 export async function getCategory(faqCategoryId: string): Promise<FaqCategory | null> {
-  const row = await queryOne<DbSupportFaqCategory>('SELECT * FROM "supportFaqCategory" WHERE "faqCategoryId" = $1', [faqCategoryId]);
+  const row = await queryOne<DbSupportFaqCategory>(
+    'SELECT "faqCategoryId", "parentCategoryId", "name", "slug", "description", "icon", "color", "imageUrl", "sortOrder", "articleCount", "isActive", "isFeatured", "metadata", "createdAt", "updatedAt" FROM "supportFaqCategory" WHERE "faqCategoryId" = $1',
+    [faqCategoryId],
+  );
   return row ? mapToCategory(row) : null;
 }
 
@@ -37,7 +41,10 @@ export async function getCategory(faqCategoryId: string): Promise<FaqCategory | 
 // ============================================================================
 
 export async function getArticle(faqArticleId: string): Promise<FaqArticle | null> {
-  const row = await queryOne<DbSupportFaqArticle>('SELECT * FROM "supportFaqArticle" WHERE "faqArticleId" = $1', [faqArticleId]);
+  const row = await queryOne<DbSupportFaqArticle>(
+    'SELECT "faqArticleId", "faqCategoryId", "title", "slug", "content", "contentHtml", "excerpt", "keywords", "relatedArticleIds", "views", "uniqueViews", "helpfulYes", "helpfulNo", "helpfulScore", "sortOrder", "isPublished", "isFeatured", "isPinned", "publishedAt", "authorId", "authorName", "lastEditedBy", "metadata", "createdAt", "updatedAt" FROM "supportFaqArticle" WHERE "faqArticleId" = $1',
+    [faqArticleId],
+  );
   return row ? mapToArticle(row) : null;
 }
 
@@ -108,7 +115,10 @@ function mapToArticle(row: Record<string, unknown>): FaqArticle {
   };
 }
 export async function getCategoryBySlug(slug: string): Promise<FaqCategory | null> {
-  const row = await queryOne<DbSupportFaqCategory>('SELECT * FROM "supportFaqCategory" WHERE "slug" = $1', [slug]);
+  const row = await queryOne<DbSupportFaqCategory>(
+    'SELECT "faqCategoryId", "parentCategoryId", "name", "slug", "description", "icon", "color", "imageUrl", "sortOrder", "articleCount", "isActive", "isFeatured", "metadata", "createdAt", "updatedAt" FROM "supportFaqCategory" WHERE "slug" = $1',
+    [slug],
+  );
   return row ? mapToCategory(row) : null;
 }
 
@@ -119,13 +129,15 @@ export async function getCategories(activeOnly: boolean = true): Promise<FaqCate
   }
 
   const rows = await query<DbSupportFaqCategory[]>(
-    `SELECT * FROM "supportFaqCategory" WHERE ${whereClause} ORDER BY "sortOrder" ASC, "name" ASC`,
+    `SELECT ${SUPPORT_FAQ_CATEGORY_COLUMNS} FROM "supportFaqCategory" WHERE ${whereClause} ORDER BY "sortOrder" ASC, "name" ASC`,
   );
   return (rows || []).map(mapToCategory);
 }
 
 export async function getFeaturedCategories(): Promise<FaqCategory[]> {
-  const rows = await query<DbSupportFaqCategory[]>(`SELECT * FROM "supportFaqCategory" WHERE "isActive" = true AND "isFeatured" = true 
+  const rows = await query<
+    DbSupportFaqCategory[]
+  >(`SELECT ${SUPPORT_FAQ_CATEGORY_COLUMNS} FROM "supportFaqCategory" WHERE "isActive" = true AND "isFeatured" = true 
      ORDER BY "sortOrder" ASC`);
   return (rows || []).map(mapToCategory);
 }
@@ -198,7 +210,10 @@ export async function deleteCategory(faqCategoryId: string): Promise<void> {
 }
 
 export async function getArticleBySlug(slug: string): Promise<FaqArticle | null> {
-  const row = await queryOne<DbSupportFaqArticle>('SELECT * FROM "supportFaqArticle" WHERE "slug" = $1', [slug]);
+  const row = await queryOne<DbSupportFaqArticle>(
+    'SELECT "faqArticleId", "faqCategoryId", "title", "slug", "content", "contentHtml", "excerpt", "keywords", "relatedArticleIds", "views", "uniqueViews", "helpfulYes", "helpfulNo", "helpfulScore", "sortOrder", "isPublished", "isFeatured", "isPinned", "publishedAt", "authorId", "authorName", "lastEditedBy", "metadata", "createdAt", "updatedAt" FROM "supportFaqArticle" WHERE "slug" = $1',
+    [slug],
+  );
   return row ? mapToArticle(row) : null;
 }
 
@@ -229,7 +244,7 @@ export async function getArticles(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbSupportFaqArticle[]>(
-    `SELECT * FROM "supportFaqArticle" WHERE ${whereClause} 
+    `SELECT ${SUPPORT_FAQ_ARTICLE_COLUMNS} FROM "supportFaqArticle" WHERE ${whereClause} 
      ORDER BY "isPinned" DESC, "sortOrder" ASC, "views" DESC
      LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
@@ -243,8 +258,7 @@ export async function getArticles(
 
 export async function searchArticles(searchQuery: string, limit: number = 10): Promise<FaqArticle[]> {
   const rows = await query<DbSupportFaqArticle[]>(
-    `SELECT * FROM "supportFaqArticle" 
-     WHERE "isPublished" = true 
+    `SELECT ${SUPPORT_FAQ_ARTICLE_COLUMNS} FROM "supportFaqArticle" WHERE "isPublished" = true 
      AND ("title" ILIKE $1 OR "content" ILIKE $1 OR $2 = ANY("keywords"))
      ORDER BY "views" DESC
      LIMIT $3`,
@@ -255,7 +269,7 @@ export async function searchArticles(searchQuery: string, limit: number = 10): P
 
 export async function getPopularArticles(limit: number = 10): Promise<FaqArticle[]> {
   const rows = await query<DbSupportFaqArticle[]>(
-    `SELECT * FROM "supportFaqArticle" WHERE "isPublished" = true 
+    `SELECT ${SUPPORT_FAQ_ARTICLE_COLUMNS} FROM "supportFaqArticle" WHERE "isPublished" = true 
      ORDER BY "views" DESC LIMIT $1`,
     [limit],
   );
@@ -269,8 +283,7 @@ export async function getRelatedArticles(faqArticleId: string, limit: number = 5
   // Get explicitly related articles first
   if (article.relatedArticleIds?.length) {
     const rows = await query<DbSupportFaqArticle[]>(
-      `SELECT * FROM "supportFaqArticle" 
-       WHERE "faqArticleId" = ANY($1) AND "isPublished" = true
+      `SELECT ${SUPPORT_FAQ_ARTICLE_COLUMNS} FROM "supportFaqArticle" WHERE "faqArticleId" = ANY($1) AND "isPublished" = true
        LIMIT $2`,
       [article.relatedArticleIds, limit],
     );
@@ -281,8 +294,7 @@ export async function getRelatedArticles(faqArticleId: string, limit: number = 5
 
   // Fall back to same category
   const rows = await query<DbSupportFaqArticle[]>(
-    `SELECT * FROM "supportFaqArticle" 
-     WHERE "faqCategoryId" = $1 AND "faqArticleId" != $2 AND "isPublished" = true
+    `SELECT ${SUPPORT_FAQ_ARTICLE_COLUMNS} FROM "supportFaqArticle" WHERE "faqCategoryId" = $1 AND "faqArticleId" != $2 AND "isPublished" = true
      ORDER BY "views" DESC LIMIT $3`,
     [article.faqCategoryId, faqArticleId, limit],
   );

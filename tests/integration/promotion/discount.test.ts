@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { SEEDED_PRODUCT_CATEGORY_ID, SEEDED_PRODUCT_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Discount Tests', () => {
   let client: AxiosInstance;
@@ -17,10 +18,6 @@ describe('Discount Tests', () => {
   });
 
   it('should create a discount', async () => {
-    if (!adminToken) {
-      return;
-    }
-
     const discountData = {
       name: 'Test Discount ' + Date.now(),
       description: 'Test discount for integration tests',
@@ -47,10 +44,6 @@ describe('Discount Tests', () => {
   });
 
   it('should get active discounts', async () => {
-    if (!adminToken) {
-      return;
-    }
-
     const response = await client.get('/business/discounts', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });

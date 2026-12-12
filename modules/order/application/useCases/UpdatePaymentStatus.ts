@@ -17,6 +17,7 @@ export class UpdatePaymentStatusCommand {
   constructor(
     public readonly orderId: string,
     public readonly paymentStatus: PaymentStatus,
+    public readonly organizationId?: string, // Tenant scope (SEC-02)
   ) {}
 }
 
@@ -44,17 +45,19 @@ export class UpdatePaymentStatusUseCase {
       throw new BadRequestError(`Invalid payment status. Must be one of: ${validStatuses.join(', ')}`);
     }
 
-    const order = await this.orderRepository.findById(command.orderId);
-    if (!order) {
-      throw new OrderNotFoundError();
-    }
+    // Row lock spans read → mutate → save (INT-04).
+    const { order, previousStatus } = await withTransaction(async () => {
+      const order = await this.orderRepository.findByIdForUpdate(command.orderId, command.organizationId);
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
 
-    const previousStatus = order.paymentStatus;
-    order.updatePaymentStatus(command.paymentStatus);
+      const previousStatus = order.paymentStatus;
+      order.updatePaymentStatus(command.paymentStatus);
 
-    await withTransaction(async () => {
       await this.orderRepository.save(order);
       await this.orderRepository.recordPaymentStatusChange(command.orderId, command.paymentStatus);
+      return { order, previousStatus };
     });
 
     return {

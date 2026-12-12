@@ -10,6 +10,7 @@ import { manageSuppliersAdminUseCase as manageSuppliersUseCase } from '../../app
 import type { SupplierStatus } from '../../domain/entities/Supplier';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { buildFormObject, FieldConfig } from '../../../../libs/formParsing';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Supplier Management
@@ -19,8 +20,8 @@ export const listSuppliers = async (req: HttpRequest, res: HttpResponse): Promis
   const status = req.query.status as string;
   const isActive = req.query.isActive !== 'false';
   const isApproved = req.query.isApproved !== 'false';
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   let suppliers: unknown[];
 

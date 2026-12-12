@@ -1,5 +1,6 @@
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestUser, expectStatus } from '../testUtils';
+import { loginTestUser, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Gift Card Customer API Tests', () => {
   let client: AxiosInstance;
@@ -77,8 +78,6 @@ describe('Gift Card Customer API Tests', () => {
     });
 
     it('should reject redemption with non-existent code', async () => {
-      if (!customerToken) return;
-
       const response = await client.post(
         '/customer/gift-cards/redeem',
         { code: 'FAKE-CODE-9999', amountCents: 1000 },
@@ -103,8 +102,6 @@ describe('Gift Card Customer API Tests', () => {
 
   describe('Gift Card Customer Operations', () => {
     it('should list customer gift cards when authenticated', async () => {
-      if (!customerToken) return;
-
       const response = await client.get('/customer/gift-cards/mine', {
         headers: customerHeaders(),
       });

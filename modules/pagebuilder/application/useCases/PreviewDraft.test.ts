@@ -3,11 +3,13 @@ import { PreviewDraftUseCase } from './PreviewDraft';
 import { PageDraftNotFoundError } from '../../domain/errors/PageBuilderErrors';
 import type { PageDraftRepository } from '../../domain/repositories/PageDraftRepository';
 import type { ThemeRepository } from '../../../theme/domain/repositories/ThemeRepository';
+import type { ThemeRegistry } from '../../../theme/domain/services/ThemeRegistry';
 import { createPageDraft, lazyMock, registerBuiltInBlocks } from '../../tests/testUtils';
 
 describe('PreviewDraftUseCase', () => {
   let repo: jest.Mocked<PageDraftRepository>;
   let themeRepo: jest.Mocked<ThemeRepository>;
+  let themeRegistry: jest.Mocked<ThemeRegistry>;
   let useCase: PreviewDraftUseCase;
 
   beforeEach(() => {
@@ -15,7 +17,8 @@ describe('PreviewDraftUseCase', () => {
     registerBuiltInBlocks();
     repo = lazyMock<PageDraftRepository>();
     themeRepo = lazyMock<ThemeRepository>();
-    useCase = new PreviewDraftUseCase(repo, themeRepo);
+    themeRegistry = lazyMock<ThemeRegistry>();
+    useCase = new PreviewDraftUseCase(repo, themeRepo, themeRegistry);
   });
 
   it('should throw PageDraftNotFoundError when the draft does not exist', async () => {

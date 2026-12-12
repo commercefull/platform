@@ -25,8 +25,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { randomUUID } from 'node:crypto';
+import { createTestClient } from '../testUtils';
 
 // Seeded in seeds/20240805002209_seedB2bOpsData.js
 const SEEDED = {

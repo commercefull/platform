@@ -4,6 +4,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { PricingValidationError, FailedToCreatePricingError } from '../../domain/errors/PricingErrors';
 import type { StoreCurrencySettings as DbStoreCurrencySettings } from '../../../../libs/db/types';
 
+import { STORE_CURRENCY_SETTINGS_COLUMNS } from 'libs/db/columns';
 export type RoundingMethod = 'up' | 'down' | 'ceiling' | 'floor' | 'half_up' | 'half_down' | 'half_even';
 export type PriceDisplayFormat = 'symbol' | 'code' | 'symbol_code' | 'name';
 
@@ -15,23 +16,29 @@ class StoreCurrencySettingsRepo {
    * Find settings by ID
    */
   async findById(storeCurrencySettingsId: string): Promise<StoreCurrencySettings | null> {
-    return await queryOne<DbStoreCurrencySettings>(`SELECT * FROM "${Table.StoreCurrencySettings}" WHERE "storeCurrencySettingsId" = $1`, [
-      storeCurrencySettingsId,
-    ]);
+    return await queryOne<DbStoreCurrencySettings>(
+      `SELECT ${STORE_CURRENCY_SETTINGS_COLUMNS} FROM "${Table.StoreCurrencySettings}" WHERE "storeCurrencySettingsId" = $1`,
+      [storeCurrencySettingsId],
+    );
   }
 
   /**
    * Find settings for a store (one settings row per store)
    */
   async findByStore(storeId: string): Promise<StoreCurrencySettings | null> {
-    return await queryOne<DbStoreCurrencySettings>(`SELECT * FROM "${Table.StoreCurrencySettings}" WHERE "storeId" = $1`, [storeId]);
+    return await queryOne<DbStoreCurrencySettings>(
+      `SELECT ${STORE_CURRENCY_SETTINGS_COLUMNS} FROM "${Table.StoreCurrencySettings}" WHERE "storeId" = $1`,
+      [storeId],
+    );
   }
 
   /**
    * Find all settings
    */
   async findAll(): Promise<StoreCurrencySettings[]> {
-    const results = await query<DbStoreCurrencySettings[]>(`SELECT * FROM "${Table.StoreCurrencySettings}" ORDER BY "createdAt" ASC`);
+    const results = await query<DbStoreCurrencySettings[]>(
+      `SELECT ${STORE_CURRENCY_SETTINGS_COLUMNS} FROM "${Table.StoreCurrencySettings}" ORDER BY "createdAt" ASC`,
+    );
     return results || [];
   }
 
@@ -39,9 +46,10 @@ class StoreCurrencySettingsRepo {
    * Find settings by base currency
    */
   async findByBaseCurrency(baseCurrencyId: string): Promise<StoreCurrencySettings[]> {
-    const results = await query<DbStoreCurrencySettings[]>(`SELECT * FROM "${Table.StoreCurrencySettings}" WHERE "baseCurrencyId" = $1`, [
-      baseCurrencyId,
-    ]);
+    const results = await query<DbStoreCurrencySettings[]>(
+      `SELECT ${STORE_CURRENCY_SETTINGS_COLUMNS} FROM "${Table.StoreCurrencySettings}" WHERE "baseCurrencyId" = $1`,
+      [baseCurrencyId],
+    );
     return results || [];
   }
 
@@ -50,7 +58,7 @@ class StoreCurrencySettingsRepo {
    */
   async findWithAutoUpdate(): Promise<StoreCurrencySettings[]> {
     const results = await query<DbStoreCurrencySettings[]>(
-      `SELECT * FROM "${Table.StoreCurrencySettings}" WHERE "autoUpdateRates" = true`,
+      `SELECT ${STORE_CURRENCY_SETTINGS_COLUMNS} FROM "${Table.StoreCurrencySettings}" WHERE "autoUpdateRates" = true`,
       [],
     );
     return results || [];

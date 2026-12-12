@@ -1,9 +1,11 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import returnController from '../controllers/returnController';
 
 export const returnBusinessRouter = createHttpRouter();
+returnBusinessRouter.use(['/returns', '/store-credit'], isOrganizationLoggedIn, requireResourceAccess('order'), requireStoreAccess());
 
 // Return request CRUD + workflow
 returnBusinessRouter.get('/returns', isOrganizationLoggedIn, asyncHandler(returnController.listReturns));

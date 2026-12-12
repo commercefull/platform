@@ -15,6 +15,8 @@ import type { PaginatedResult, PaginationOptions } from '../../../../libs/types/
 import { AuditLogWriteError } from '../../domain/errors/AuditErrors';
 import type { AuditLog as DbAuditLog } from '../../../../libs/db/types';
 
+import { AUDIT_LOG_COLUMNS } from 'libs/db/columns';
+import { keysetPredicate, nextCursorFor } from 'libs/db/pagination';
 function rowToEntity(row: DbAuditLog): AuditLog {
   return AuditLog.reconstitute({
     auditLogId: row.auditLogId,
@@ -79,7 +81,10 @@ export class AuditRepositoryImpl implements AuditRepository {
   }
 
   async findById(auditLogId: string): Promise<AuditLog | null> {
-    const row = await queryOne<DbAuditLog>('SELECT * FROM "auditLog" WHERE "auditLogId" = $1', [auditLogId]);
+    const row = await queryOne<DbAuditLog>(
+      'SELECT "auditLogId", "createdAt", "actorId", "actorType", "actorEmail", "actorName", "action", "resourceType", "resourceId", "resourceName", "ipAddress", "userAgent", "correlationId", "organizationId", "storeId", "metadata", "previousHash", "hash", "category", "outcome", "severity", "requestId", "previousState", "newState" FROM "auditLog" WHERE "auditLogId" = $1',
+      [auditLogId],
+    );
     return row ? rowToEntity(row) : null;
   }
 
@@ -89,13 +94,31 @@ export class AuditRepositoryImpl implements AuditRepository {
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const limit = pagination?.limit ?? 50;
+
+    if (pagination?.cursor) {
+      const rows = await query<DbAuditLog[]>(
+        `SELECT ${AUDIT_LOG_COLUMNS} FROM "auditLog" ${where}${where ? '' : 'WHERE TRUE'}${keysetPredicate('auditLogId', paramIdx)} ORDER BY "auditLogId" DESC LIMIT $${paramIdx + 1}`,
+        [...params, pagination.cursor, limit],
+      );
+      const data = (rows ?? []).map(rowToEntity);
+      return {
+        data,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: data.length === limit,
+        length: data.length,
+        nextCursor: nextCursorFor(data, a => a.auditLogId, limit),
+      };
+    }
+
     const offset = pagination?.offset ?? 0;
 
     const countSql = `SELECT COUNT(*) as total FROM "auditLog" ${where}`;
     const countResult = await queryOne<{ total: string }>(countSql, params);
     const total = parseInt(countResult?.total ?? '0', 10);
 
-    const dataSql = `SELECT * FROM "auditLog" ${where} ORDER BY "createdAt" DESC LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`;
+    const dataSql = `SELECT ${AUDIT_LOG_COLUMNS} FROM "auditLog" ${where} ORDER BY "createdAt" DESC LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`;
     const rows = await query<DbAuditLog[]>(dataSql, [...params, limit, offset]);
 
     const data = (rows ?? []).map(rowToEntity);
@@ -150,7 +173,10 @@ export class AuditRepositoryImpl implements AuditRepository {
   }
 
   async findByCorrelationId(correlationId: string): Promise<AuditLog[]> {
-    const rows = await query<DbAuditLog[]>('SELECT * FROM "auditLog" WHERE "correlationId" = $1 ORDER BY "createdAt" ASC', [correlationId]);
+    const rows = await query<DbAuditLog[]>(
+      'SELECT "auditLogId", "createdAt", "actorId", "actorType", "actorEmail", "actorName", "action", "resourceType", "resourceId", "resourceName", "ipAddress", "userAgent", "correlationId", "organizationId", "storeId", "metadata", "previousHash", "hash", "category", "outcome", "severity", "requestId", "previousState", "newState" FROM "auditLog" WHERE "correlationId" = $1 ORDER BY "createdAt" ASC',
+      [correlationId],
+    );
     return (rows ?? []).map(rowToEntity);
   }
 
@@ -160,11 +186,12 @@ export class AuditRepositoryImpl implements AuditRepository {
   }
 
   async verifyChain(fromId?: string, toId?: string): Promise<{ valid: boolean; brokenAt?: string }> {
-    let sql = 'SELECT * FROM "auditLog" ORDER BY "createdAt" ASC, "auditLogId" ASC';
+    let sql =
+      'SELECT "auditLogId", "createdAt", "actorId", "actorType", "actorEmail", "actorName", "action", "resourceType", "resourceId", "resourceName", "ipAddress", "userAgent", "correlationId", "organizationId", "storeId", "metadata", "previousHash", "hash", "category", "outcome", "severity", "requestId", "previousState", "newState" FROM "auditLog" ORDER BY "createdAt" ASC, "auditLogId" ASC';
     const params: unknown[] = [];
 
     if (fromId) {
-      sql = `SELECT * FROM "auditLog" WHERE "createdAt" >= (SELECT "createdAt" FROM "auditLog" WHERE "auditLogId" = $1) ORDER BY "createdAt" ASC, "auditLogId" ASC`;
+      sql = `SELECT ${AUDIT_LOG_COLUMNS} FROM "auditLog" WHERE "createdAt" >= (SELECT "createdAt" FROM "auditLog" WHERE "auditLogId" = $1) ORDER BY "createdAt" ASC, "auditLogId" ASC`;
       params.push(fromId);
     }
 

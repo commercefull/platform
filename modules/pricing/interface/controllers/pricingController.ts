@@ -9,6 +9,7 @@ import {
 } from '../../application/wired';
 import type { CustomerPriceCreateProps } from '../../application/useCases/AddPriceToList';
 import type { TierPriceCreateProps } from '../../application/useCases/CreateTierPrice';
+import { parsePagination } from 'libs/validation';
 
 interface PricingRuleBody {
   name?: string;
@@ -45,7 +46,7 @@ export const getPricingRules = async (req: HttpRequest, res: HttpResponse): Prom
   const { page = '1', limit = '20', status, scope, type, productId, categoryId, customerId, customerGroupId, _search } = req.query;
 
   const pageNum = parseInt(page as string, 10);
-  const limitNum = parseInt(limit as string, 10);
+  const limitNum = parsePagination({ limit }).limit;
 
   // Get rules and total count using separate repo methods
   const filters = {
@@ -173,7 +174,7 @@ export const getTierPrices = async (req: HttpRequest, res: HttpResponse): Promis
   const { page = '1', limit = '20', productId, variantId, customerGroupId } = req.query;
 
   const pageNum = parseInt(page as string, 10);
-  const limitNum = parseInt(limit as string, 10);
+  const limitNum = parsePagination({ limit }).limit;
 
   const { tierPrices, total } = await managePricingAdminUseCase.findTierPrices({
     page: pageNum,
@@ -291,7 +292,7 @@ export const getPriceLists = async (req: HttpRequest, res: HttpResponse): Promis
   const { page = '1', limit = '20', customerId, customerGroupId, _status } = req.query;
 
   const pageNum = parseInt(page as string, 10);
-  const limitNum = parseInt(limit as string, 10);
+  const limitNum = parsePagination({ limit }).limit;
 
   // For now, retrieve price lists directly (implement pagination in repo if needed)
   let priceLists: CustomerPriceList[];

@@ -227,7 +227,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function activateCard(cardId) {
   fetch(`/admin/promotions/gift-cards/${cardId}/activate`, {
     method: 'POST',

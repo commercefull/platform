@@ -13,6 +13,8 @@ export interface ReceiveStoreDispatchInput {
     receivedQuantity: number;
   }>;
   notes?: string;
+  /** Tenant scope — dispatch must touch one of the org's stores (SEC-02). */
+  organizationId?: string;
 }
 
 interface ReceiveDispatchInventoryPort {
@@ -29,7 +31,7 @@ export class ReceiveStoreDispatchUseCase {
   ) {}
 
   async execute(input: ReceiveStoreDispatchInput): Promise<Record<string, unknown>> {
-    const dispatch = await this.dispatchRepository.findById(input.dispatchId);
+    const dispatch = await this.dispatchRepository.findById(input.dispatchId, input.organizationId);
     if (!dispatch) {
       throw new StoreDispatchNotFoundError(input.dispatchId);
     }

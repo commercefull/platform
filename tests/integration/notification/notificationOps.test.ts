@@ -12,8 +12,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { loginTestUser } from './testUtils';
+import { createTestClient } from '../testUtils';
 
 // Seeded in seeds/20240805001215_seedTestNotification.js
 const SEEDED_BATCH_ID = '00000000-0000-0000-0000-000000000101';
@@ -108,8 +109,6 @@ describe('Notification Operations Tests', () => {
 
   describe('Devices', () => {
     it('should register and deactivate a device', async () => {
-      if (!customerToken) return;
-
       const deviceToken = `ops-device-${Date.now()}`;
       const registerResponse = await client.post(
         '/customer/notifications/devices',

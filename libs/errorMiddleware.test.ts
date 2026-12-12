@@ -56,7 +56,12 @@ describe('libs/errorMiddleware', () => {
   it('hides 5xx message and internal details in production', () => {
     process.env = { ...env, NODE_ENV: 'production' };
     const res = mockRes();
-    errorMiddleware(new AppError('db password leaked', 500, { details: { pgCode: '42P01', message: 'relation secret does not exist' } }), mockReq(), res, next);
+    errorMiddleware(
+      new AppError('db password leaked', 500, { details: { pgCode: '42P01', message: 'relation secret does not exist' } }),
+      mockReq(),
+      res,
+      next,
+    );
     const body = res.json.mock.calls[0][0];
     expect(body.detail).toBe('An internal error occurred');
     expect(body.error.message).toBe('An internal error occurred');

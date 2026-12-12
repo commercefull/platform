@@ -64,3 +64,5 @@ export const applyCouponAdminOverrideUseCase = new ApplyCouponAdminOverrideUseCa
 export const removeCouponUseCase = new RemoveCouponUseCase(basketRepo);
 export const repriceBasketUseCase = new RepriceBasketUseCase(basketRepo, productPricePort);
 export { basketRepo, productDetailsPort };
+export { GetOrCreateBasketCommand } from './GetOrCreateBasket';
+export { MergeGuestBasketOnLoginCommand } from './MergeGuestBasketOnLogin';

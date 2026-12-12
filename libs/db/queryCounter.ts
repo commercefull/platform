@@ -16,9 +16,9 @@ const queryCounterStorage = new AsyncLocalStorage<QueryCounterState>();
  * The callback `fn` is called synchronously within the ALS context; async
  * continuations triggered by `fn` (e.g. Express `next()`) inherit the context.
  */
-export const startQueryCounterContext = (fn: () => void): QueryCounterState => {
+export const startQueryCounterContext = (fn: (state: QueryCounterState) => void): QueryCounterState => {
   const state: QueryCounterState = { count: 0, queries: [] };
-  queryCounterStorage.run(state, fn);
+  queryCounterStorage.run(state, () => fn(state));
   return state;
 };
 
@@ -52,11 +52,4 @@ export const incrementQueryCounter = (sqlText: string): void => {
   if (state.queries.length < 200) {
     state.queries.push(sqlText.slice(0, 200));
   }
-};
-
-/**
- * Get the current query count, or 0 if no counter context is active.
- */
-const getQueryCount = (): number => {
-  return queryCounterStorage.getStore()?.count ?? 0;
 };

@@ -59,35 +59,35 @@ The Theme module provides a theme engine — theme registry, per-store overrides
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                 | Controller                    | Description                            |
-| ------ | -------------------------------------------------------- | ----------------------------- | -------------------------------------- |
-| GET    | `/admin/themes`                                          | `asyncHandler(listThemes)`    | —                                      |
-| GET    | `/admin/themes/:themeId`                                 | `asyncHandler(themeDetail)`   | —                                      |
-| POST   | `/admin/themes/:themeId/activate`                        | `asyncHandler(activateTheme)` | —                                      |
-| POST   | `/admin/themes/:themeId/archive`                         | `asyncHandler(archiveTheme)`  | —                                      |
-| POST   | `/admin/themes/:themeId/assign`                          | `asyncHandler(assignTheme)`   | —                                      |
-| POST   | `/admin/themes/:themeId/delete`                          | `asyncHandler(deleteTheme)`   | —                                      |
-| POST   | `/admin/themes/:themeId/override`                        | `asyncHandler(saveOverride)`  | —                                      |
-| GET    | `/admin/themes/:themeId/preview`                         | `asyncHandler(themePreview)`  | —                                      |
-| POST   | `/admin/themes/:themeId/unassign`                        | `asyncHandler(unassignTheme)` | —                                      |
-| GET    | `/business/theme`                                        | `isOrganizationLoggedIn`      | Theme CRUD                             |
-| POST   | `/business/theme`                                        | `isOrganizationLoggedIn`      | —                                      |
-| GET    | `/business/theme/:themeId`                               | `isOrganizationLoggedIn`      | —                                      |
-| PUT    | `/business/theme/:themeId`                               | `isOrganizationLoggedIn`      | —                                      |
-| DELETE | `/business/theme/:themeId`                               | `isOrganizationLoggedIn`      | —                                      |
-| POST   | `/business/theme/:themeId/activate`                      | `isOrganizationLoggedIn`      | —                                      |
-| POST   | `/business/theme/:themeId/archive`                       | `isOrganizationLoggedIn`      | —                                      |
-| POST   | `/business/theme/assign/:storeId`                        | `isOrganizationLoggedIn`      | Theme assignment                       |
-| DELETE | `/business/theme/assign/:storeId`                        | `isOrganizationLoggedIn`      | —                                      |
-| GET    | `/business/theme/assignment/:storeId`                    | `isOrganizationLoggedIn`      | —                                      |
-| GET    | `/business/theme/built-in`                               | `isOrganizationLoggedIn`      | —                                      |
-| POST   | `/business/theme/overrides`                              | `isOrganizationLoggedIn`      | —                                      |
-| PUT    | `/business/theme/overrides/:overrideId`                  | `isOrganizationLoggedIn`      | —                                      |
-| DELETE | `/business/theme/overrides/:overrideId`                  | `isOrganizationLoggedIn`      | —                                      |
-| GET    | `/business/theme/overrides/organization/:organizationId` | `isOrganizationLoggedIn`      | —                                      |
-| GET    | `/business/theme/overrides/store/:storeId`               | `isOrganizationLoggedIn`      | Theme overrides                        |
-| GET    | `/business/theme/resolve/:storeId`                       | `isOrganizationLoggedIn`      | Resolve theme for storefront rendering |
-| POST   | `/business/theme/seed/built-in`                          | `isOrganizationLoggedIn`      | Admin: seed built-in themes            |
-| GET    | `/business/theme/slug/:slug`                             | `isOrganizationLoggedIn`      | —                                      |
+| Method | Endpoint                                                 | Controller                               | Description                            |
+| ------ | -------------------------------------------------------- | ---------------------------------------- | -------------------------------------- |
+| GET    | `/admin/themes`                                          | `asyncHandler(listThemes)`               | —                                      |
+| GET    | `/admin/themes/:themeId`                                 | `asyncHandler(themeDetail)`              | —                                      |
+| POST   | `/admin/themes/:themeId/activate`                        | `asyncHandler(activateTheme)`            | —                                      |
+| POST   | `/admin/themes/:themeId/archive`                         | `asyncHandler(archiveTheme)`             | —                                      |
+| POST   | `/admin/themes/:themeId/assign`                          | `asyncHandler(assignTheme)`              | —                                      |
+| POST   | `/admin/themes/:themeId/delete`                          | `asyncHandler(deleteTheme)`              | —                                      |
+| POST   | `/admin/themes/:themeId/override`                        | `asyncHandler(saveOverride)`             | —                                      |
+| GET    | `/admin/themes/:themeId/preview`                         | `asyncHandler(themePreview)`             | —                                      |
+| POST   | `/admin/themes/:themeId/unassign`                        | `asyncHandler(unassignTheme)`            | —                                      |
+| GET    | `/business/theme`                                        | `isOrganizationLoggedIn`                 | Theme CRUD                             |
+| POST   | `/business/theme`                                        | `isOrganizationLoggedIn`                 | —                                      |
+| GET    | `/business/theme/:themeId`                               | `isOrganizationLoggedIn`                 | —                                      |
+| PUT    | `/business/theme/:themeId`                               | `isOrganizationLoggedIn`                 | —                                      |
+| DELETE | `/business/theme/:themeId`                               | `isOrganizationLoggedIn`                 | —                                      |
+| POST   | `/business/theme/:themeId/activate`                      | `requirePermission('content', 'update')` | —                                      |
+| POST   | `/business/theme/:themeId/archive`                       | `requirePermission('content', 'update')` | —                                      |
+| POST   | `/business/theme/assign/:storeId`                        | `requirePermission('content', 'update')` | Theme assignment                       |
+| DELETE | `/business/theme/assign/:storeId`                        | `requirePermission('content', 'update')` | —                                      |
+| GET    | `/business/theme/assignment/:storeId`                    | `requirePermission('content', 'update')` | —                                      |
+| GET    | `/business/theme/built-in`                               | `isOrganizationLoggedIn`                 | —                                      |
+| POST   | `/business/theme/overrides`                              | `isOrganizationLoggedIn`                 | —                                      |
+| PUT    | `/business/theme/overrides/:overrideId`                  | `isOrganizationLoggedIn`                 | —                                      |
+| DELETE | `/business/theme/overrides/:overrideId`                  | `isOrganizationLoggedIn`                 | —                                      |
+| GET    | `/business/theme/overrides/organization/:organizationId` | `isOrganizationLoggedIn`                 | —                                      |
+| GET    | `/business/theme/overrides/store/:storeId`               | `isOrganizationLoggedIn`                 | Theme overrides                        |
+| GET    | `/business/theme/resolve/:storeId`                       | `isOrganizationLoggedIn`                 | Resolve theme for storefront rendering |
+| POST   | `/business/theme/seed/built-in`                          | `isOrganizationLoggedIn`                 | Admin: seed built-in themes            |
+| GET    | `/business/theme/slug/:slug`                             | `isOrganizationLoggedIn`                 | —                                      |
 
 <!-- GENERATED:ENDPOINTS:END -->

@@ -81,7 +81,7 @@ describe('GetOrderUseCase', () => {
     const result = await useCase.execute(new GetOrderCommand(undefined, 'ORD-001'));
 
     expect(result).not.toBeNull();
-    expect(repo.findByOrderNumber).toHaveBeenCalledWith('ORD-001');
+    expect(repo.findByOrderNumber).toHaveBeenCalledWith('ORD-001', undefined);
   });
 
   it('should return null when order does not exist', async () => {

@@ -3,21 +3,12 @@
  * Tests store operations through HTTP API endpoints
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { loginTestAdmin, expectStatus } from '../testUtils';
 import { randomUUID } from 'node:crypto';
+import { createTestClient } from '../testUtils';
 
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    timeout: 10000,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Store API Integration', () => {
   let client: AxiosInstance;
@@ -110,19 +101,21 @@ describe('Store API Integration', () => {
       expect(response.data.success).toBe(false);
     });
 
-    it('should validate ownership constraints', async () => {
-      const invalidStoreData = {
-        name: 'Invalid Store',
-        slug: `invalid-store-${Date.now()}`,
+    it('should derive organizationId from caller token and ignore foreign organizationId', async () => {
+      const storeData = {
+        name: 'Scoped Store',
+        slug: `scoped-store-${Date.now()}`,
         storeType: 'merchant_store',
+        organizationId: '00000000-0000-0000-0000-000000009999',
       };
 
-      const response = await client.post('/business/stores', invalidStoreData, {
+      const response = await client.post('/business/stores', storeData, {
         headers: authHeaders(),
       });
 
-      expect(response.status).toBe(400);
-      expect(response.data.success).toBe(false);
+      expect(response.status).toBe(201);
+      expect(response.data.success).toBe(true);
+      expect(response.data.data.organizationId).toBe('01911000-0000-7000-8000-000000000001');
     });
   });
 

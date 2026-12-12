@@ -8,6 +8,7 @@ import type {
 import type { ProductRelationshipRepository } from '../../domain/repositories/ProductRelationshipRepository';
 import type { ProductRelated as DbProductRelated } from '../../../../libs/db/types';
 
+import { PRODUCT_RELATED_COLUMNS } from 'libs/db/columns';
 // Backward-compatible aliases — the canonical types live in
 // domain/entities/ProductRelationship.ts
 export type RelationType = ProductRelationType;
@@ -20,14 +21,16 @@ class ProductRelationshipRepo implements ProductRelationshipRepository {
    * Find relationship by ID
    */
   async findById(productRelatedId: string): Promise<ProductRelationship | null> {
-    return await queryOne<DbProductRelated>(`SELECT * FROM "productRelated" WHERE "productRelatedId" = $1`, [productRelatedId]);
+    return await queryOne<DbProductRelated>(`SELECT ${PRODUCT_RELATED_COLUMNS} FROM "productRelated" WHERE "productRelatedId" = $1`, [
+      productRelatedId,
+    ]);
   }
 
   /**
    * Find all relationships for a product
    */
   async findByProductId(productId: string, type?: RelationType): Promise<ProductRelationship[]> {
-    let sql = `SELECT * FROM "productRelated" WHERE "productId" = $1`;
+    let sql = `SELECT ${PRODUCT_RELATED_COLUMNS} FROM "productRelated" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
 
     if (type) {
@@ -52,7 +55,7 @@ class ProductRelationshipRepo implements ProductRelationshipRepository {
    * Find reverse relationships (products that have this product as related)
    */
   async findReverseRelationships(productId: string, type?: RelationType): Promise<ProductRelationship[]> {
-    let sql = `SELECT * FROM "productRelated" WHERE "relatedProductId" = $1`;
+    let sql = `SELECT ${PRODUCT_RELATED_COLUMNS} FROM "productRelated" WHERE "relatedProductId" = $1`;
     const params: unknown[] = [productId];
 
     if (type) {
@@ -71,8 +74,7 @@ class ProductRelationshipRepo implements ProductRelationshipRepository {
    */
   async findAutomatedByProductId(productId: string): Promise<ProductRelationship[]> {
     const results = await query<DbProductRelated[]>(
-      `SELECT * FROM "productRelated" 
-       WHERE "productId" = $1 AND "isAutomated" = true 
+      `SELECT ${PRODUCT_RELATED_COLUMNS} FROM "productRelated" WHERE "productId" = $1 AND "isAutomated" = true 
        ORDER BY "position" ASC`,
       [productId],
     );
@@ -84,8 +86,7 @@ class ProductRelationshipRepo implements ProductRelationshipRepository {
    */
   async findManualByProductId(productId: string): Promise<ProductRelationship[]> {
     const results = await query<DbProductRelated[]>(
-      `SELECT * FROM "productRelated" 
-       WHERE "productId" = $1 AND "isAutomated" = false 
+      `SELECT ${PRODUCT_RELATED_COLUMNS} FROM "productRelated" WHERE "productId" = $1 AND "isAutomated" = false 
        ORDER BY "position" ASC`,
       [productId],
     );

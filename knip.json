@@ -16,6 +16,10 @@
   "ignoreBinaries": ["pm2", "audit", "k6"],
   "ignoreIssues": {
     "libs/db/types.ts": ["exports", "types", "enumMembers"],
-    "infra/aws/**": ["unlisted"]
+    "infra/aws/**": ["unlisted"],
+    "libs/validation/index.ts": ["exports"],
+    "libs/rbac/middleware.ts": ["exports"],
+    "libs/tokenBlacklist.ts": ["exports"],
+    "libs/db/columns.ts": ["exports", "types", "enumMembers"]
   }
 }

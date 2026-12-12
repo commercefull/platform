@@ -24,6 +24,8 @@ export interface HttpUser {
   defaultCurrencyId?: string;
   defaultFacilityId?: string;
   permissions?: string[];
+  /** JWT ID claim — set on every issued access token; used for revocation (PERF-01). */
+  jti?: string;
 }
 
 export interface HttpCompanyUser {

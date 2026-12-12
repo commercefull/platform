@@ -9,6 +9,7 @@ import { listWebhooksUseCase, registerWebhookUseCase, unregisterWebhookUseCase, 
 import { SYNC_RELEVANT_EVENTS } from '../../domain/valueObjects/WebhookEventType';
 import { DeliveryStatus } from '../../domain/entities/WebhookDelivery';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 export const listWebhookEndpoints = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { organizationId, isActive } = req.query;
@@ -18,8 +19,7 @@ export const listWebhookEndpoints = async (req: HttpRequest, res: HttpResponse):
       organizationId: organizationId as string,
       isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
     },
-    100,
-    0,
+    { limit: 100, offset: 0 },
   );
 
   adminRespond(req, res, 'webhook/index', {
@@ -32,7 +32,7 @@ export const listWebhookEndpoints = async (req: HttpRequest, res: HttpResponse):
 };
 
 export const viewWebhookEndpoint = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { webhookEndpointId } = req.params;
+  const webhookEndpointId = req.params.webhookEndpointId!;
   const endpoint = await manageWebhooksUseCase.findEndpointById(webhookEndpointId);
 
   if (!endpoint) {
@@ -73,7 +73,7 @@ export const createWebhook = async (req: HttpRequest, res: HttpResponse): Promis
 };
 
 export const editWebhookForm = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { webhookEndpointId } = req.params;
+  const webhookEndpointId = req.params.webhookEndpointId!;
   const endpoint = await manageWebhooksUseCase.findEndpointById(webhookEndpointId);
 
   if (!endpoint) {
@@ -91,7 +91,7 @@ export const editWebhookForm = async (req: HttpRequest, res: HttpResponse): Prom
 };
 
 export const updateWebhook = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { webhookEndpointId } = req.params;
+  const webhookEndpointId = req.params.webhookEndpointId!;
   const body = req.body as HttpRequestBody;
   const updates: Record<string, unknown> = {};
 
@@ -106,7 +106,7 @@ export const updateWebhook = async (req: HttpRequest, res: HttpResponse): Promis
 };
 
 export const deleteWebhook = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { webhookEndpointId } = req.params;
+  const webhookEndpointId = req.params.webhookEndpointId!;
   const useCase = unregisterWebhookUseCase;
   await useCase.execute(webhookEndpointId);
   redirectResponse(res, '/admin/webhooks?success=Webhook deleted');
@@ -122,8 +122,8 @@ export const viewWebhookDeliveries = async (req: HttpRequest, res: HttpResponse)
       status: status as DeliveryStatus | undefined,
     },
     {
-      limit: parseInt(limit as string) || 50,
-      offset: parseInt(offset as string) || 0,
+      limit: parsePagination({ limit }, 50).limit,
+      offset: parsePagination({ offset }).offset,
     },
   );
 

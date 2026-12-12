@@ -11,7 +11,7 @@ type CacheBackendType = 'memory' | 'redis';
  * CACHE_BACKEND must be 'memory' or 'redis' (default 'memory'). 'redis'
  * fails fast when REDIS_URL/REDIS_HOST is not configured.
  */
-function resolveCacheBackendType(): CacheBackendType {
+export function resolveCacheBackendType(): CacheBackendType {
   const type = process.env.CACHE_BACKEND || 'memory';
   if (type !== 'memory' && type !== 'redis') {
     throw new Error(`Invalid CACHE_BACKEND "${type}" — expected "memory" or "redis"`);
@@ -29,6 +29,11 @@ export interface CacheConfig {
   ttlMs: number;
   /** Explicit backend. Omitted → CACHE_BACKEND env (default 'memory'). */
   type?: CacheBackendType;
+  /**
+   * Memory backend only: LRU cap on entry count (default 1000). Lower it
+   * for caches keyed by attacker-influenced input.
+   */
+  maxEntries?: number;
 }
 
 /**
@@ -47,5 +52,5 @@ export function createCache<T = unknown>(config: CacheConfig): Cache<T> {
     }
     return new RedisCache<T>(getCacheRedisClient(), config.namespace, config.ttlMs);
   }
-  return new MemoryCache<T>(config.ttlMs);
+  return new MemoryCache<T>(config.ttlMs, config.maxEntries);
 }

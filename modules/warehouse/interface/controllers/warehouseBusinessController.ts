@@ -3,6 +3,8 @@ import { successResponse, errorResponse, validationErrorResponse } from '../../.
 import type { UpdateZoneInput } from '../../domain/repositories/WarehouseRepository';
 import type { WarehouseUpdateParams } from '../../domain/repositories/WarehouseRepository';
 import { manageWarehouseAdminUseCase, manageZonesUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 
 interface CreateWarehouseBody {
   name: string;
@@ -38,17 +40,27 @@ interface ShippingMethodBody {
   method: string;
 }
 
+/** SEC-02: caller's org — warehouses are org-owned; NULL-org rows are platform-shared. */
+function orgScope(req: HttpRequest, res: HttpResponse): string | null {
+  const organizationId = resolveOrganizationId(req.user);
+  if (!organizationId) {
+    errorResponse(res, 'Forbidden: organization scope required', 403);
+    return null;
+  }
+  return organizationId;
+}
+
+const withinScope = (warehouse: { organizationId?: string | null }, organizationId: string): boolean =>
+  !warehouse.organizationId || warehouse.organizationId === organizationId;
+
+const scopeWarehouses = (warehouses: Array<{ organizationId?: string | null }>, organizationId: string) =>
+  warehouses.filter(w => withinScope(w, organizationId));
+
 export const getWarehouses = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const {
-    activeOnly = 'true',
-    fulfillmentCenters,
-    returnCenters,
-    organizationId,
-    country,
-    search,
-    _limit = '50',
-    _offset = '0',
-  } = req.query;
+  const { _activeOnly = 'true', fulfillmentCenters, returnCenters, country, search, _limit = '50', _offset = '0' } = req.query;
+
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
 
   let warehouses;
 
@@ -61,25 +73,24 @@ export const getWarehouses = async (req: HttpRequest, res: HttpResponse): Promis
   } else if (returnCenters === 'true') {
     // Get return centers
     warehouses = await manageWarehouseAdminUseCase.findReturnCenters();
-  } else if (organizationId) {
-    // Get warehouses by merchant
-    warehouses = await manageWarehouseAdminUseCase.findByMerchantId(organizationId as string);
   } else if (country) {
     // Get warehouses by country
     warehouses = await manageWarehouseAdminUseCase.findByCountry(country as string);
   } else {
-    // Get all warehouses
-    warehouses = await manageWarehouseAdminUseCase.findAll(activeOnly === 'true');
+    // Get warehouses by merchant — never trust a client-supplied organizationId (SEC-02)
+    warehouses = await manageWarehouseAdminUseCase.findByMerchantId(orgId);
   }
 
-  successResponse(res, warehouses);
+  successResponse(res, scopeWarehouses(warehouses, orgId));
 };
 
 export const getWarehouseById = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   const warehouse = await manageWarehouseAdminUseCase.findById(id);
 
-  if (!warehouse) {
+  if (!warehouse || !withinScope(warehouse as { organizationId?: string | null }, orgId)) {
     errorResponse(res, `Warehouse with ID ${id} not found`, 404);
     return;
   }
@@ -89,9 +100,11 @@ export const getWarehouseById = async (req: HttpRequest, res: HttpResponse): Pro
 
 export const getWarehouseByCode = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { code } = req.params;
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   const warehouse = await manageWarehouseAdminUseCase.findByCode(code);
 
-  if (!warehouse) {
+  if (!warehouse || !withinScope(warehouse as { organizationId?: string | null }, orgId)) {
     errorResponse(res, `Warehouse with code ${code} not found`, 404);
     return;
   }
@@ -100,14 +113,16 @@ export const getWarehouseByCode = async (req: HttpRequest, res: HttpResponse): P
 };
 
 export const getDefaultWarehouse = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   let warehouse = await manageWarehouseAdminUseCase.findDefault();
   if (!warehouse) {
     // Fallback to first active warehouse to satisfy deterministic 200 for this endpoint
-    const list = await manageWarehouseAdminUseCase.findAll(true);
+    const list = await manageWarehouseAdminUseCase.findByMerchantId(orgId);
     warehouse = list[0] || null;
   }
 
-  if (!warehouse) {
+  if (!warehouse || !withinScope(warehouse as { organizationId?: string | null }, orgId)) {
     errorResponse(res, 'No default warehouse found', 404);
     return;
   }
@@ -116,13 +131,17 @@ export const getDefaultWarehouse = async (req: HttpRequest, res: HttpResponse): 
 };
 
 export const getFulfillmentCenters = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   const warehouses = await manageWarehouseAdminUseCase.findFulfillmentCenters();
-  successResponse(res, warehouses);
+  successResponse(res, scopeWarehouses(warehouses, orgId));
 };
 
 export const getReturnCenters = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   const warehouses = await manageWarehouseAdminUseCase.findReturnCenters();
-  successResponse(res, warehouses);
+  successResponse(res, scopeWarehouses(warehouses, orgId));
 };
 
 export const getWarehouseStatistics = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -145,7 +164,7 @@ export const findNearestWarehouses = async (req: HttpRequest, res: HttpResponse)
     parseFloat(latitude as string),
     parseFloat(longitude as string),
     parseFloat(radiusKm as string),
-    parseInt(limit as string),
+    parsePagination({ limit }).limit,
   );
 
   successResponse(res, warehouses);
@@ -153,15 +172,43 @@ export const findNearestWarehouses = async (req: HttpRequest, res: HttpResponse)
 
 export const getWarehousesByCountry = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { country } = req.params;
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   const warehouses = await manageWarehouseAdminUseCase.findByCountry(country);
-  successResponse(res, warehouses);
+  successResponse(res, scopeWarehouses(warehouses, orgId));
 };
 
 export const getWarehousesByMerchant = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { organizationId } = req.params;
-  const warehouses = await manageWarehouseAdminUseCase.findByMerchantId(organizationId);
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
+  // Path param is advisory only — the token's org is authoritative (SEC-02).
+  if (req.params.organizationId !== orgId) {
+    errorResponse(res, 'Forbidden: organization scope mismatch', 403);
+    return;
+  }
+  const warehouses = await manageWarehouseAdminUseCase.findByMerchantId(orgId);
   successResponse(res, warehouses);
 };
+
+function validateWarehouseBody(body: {
+  name?: unknown;
+  code?: unknown;
+  addressLine1?: unknown;
+  city?: unknown;
+  state?: unknown;
+  postalCode?: unknown;
+  country?: unknown;
+}): string[] {
+  const errors: string[] = [];
+  if (!body.name) errors.push('name is required');
+  if (!body.code) errors.push('code is required');
+  if (!body.addressLine1) errors.push('addressLine1 is required');
+  if (!body.city) errors.push('city is required');
+  if (!body.state) errors.push('state is required');
+  if (!body.postalCode) errors.push('postalCode is required');
+  if (!body.country) errors.push('country is required');
+  return errors;
+}
 
 export const createWarehouse = async (
   req: HttpRequest<Record<string, string>, unknown, CreateWarehouseBody>,
@@ -176,7 +223,6 @@ export const createWarehouse = async (
     isFulfillmentCenter,
     isReturnCenter,
     isVirtual,
-    organizationId,
     addressLine1,
     addressLine2,
     city,
@@ -197,15 +243,11 @@ export const createWarehouse = async (
     createdBy,
   } = req.body;
 
-  // Validate required fields
-  const errors: string[] = [];
-  if (!name) errors.push('name is required');
-  if (!code) errors.push('code is required');
-  if (!addressLine1) errors.push('addressLine1 is required');
-  if (!city) errors.push('city is required');
-  if (!state) errors.push('state is required');
-  if (!postalCode) errors.push('postalCode is required');
-  if (!country) errors.push('country is required');
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
+  const organizationId = orgId;
+
+  const errors = validateWarehouseBody({ name, code, addressLine1, city, state, postalCode, country });
 
   if (errors.length > 0) {
     validationErrorResponse(res, errors);
@@ -246,11 +288,24 @@ export const createWarehouse = async (
   successResponse(res, warehouse, 201);
 };
 
+/** SEC-02: verify the warehouse belongs to the caller's org before mutating. */
+async function requireOwnedWarehouse(req: HttpRequest, res: HttpResponse, id: string): Promise<boolean> {
+  const orgId = orgScope(req, res);
+  if (!orgId) return false;
+  const warehouse = await manageWarehouseAdminUseCase.findById(id);
+  if (!warehouse || !withinScope(warehouse as { organizationId?: string | null }, orgId)) {
+    errorResponse(res, 'Warehouse not found', 404);
+    return false;
+  }
+  return true;
+}
+
 export const updateWarehouse = async (
   req: HttpRequest<Record<string, string>, unknown, WarehouseUpdateParams>,
   res: HttpResponse,
 ): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedWarehouse(req, res, id))) return;
   const updateParams = req.body;
 
   const warehouse = await manageWarehouseAdminUseCase.update(id, updateParams);
@@ -265,6 +320,7 @@ export const updateWarehouse = async (
 
 export const deleteWarehouse = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedWarehouse(req, res, id))) return;
   const deleted = await manageWarehouseAdminUseCase.delete(id);
 
   if (!deleted) {
@@ -277,6 +333,7 @@ export const deleteWarehouse = async (req: HttpRequest, res: HttpResponse): Prom
 
 export const setDefaultWarehouse = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedWarehouse(req, res, id))) return;
   const warehouse = await manageWarehouseAdminUseCase.setAsDefault(id);
 
   if (!warehouse) {
@@ -289,6 +346,7 @@ export const setDefaultWarehouse = async (req: HttpRequest, res: HttpResponse): 
 
 export const activateWarehouse = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedWarehouse(req, res, id))) return;
   const warehouse = await manageWarehouseAdminUseCase.activate(id);
 
   if (!warehouse) {
@@ -301,6 +359,7 @@ export const activateWarehouse = async (req: HttpRequest, res: HttpResponse): Pr
 
 export const deactivateWarehouse = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedWarehouse(req, res, id))) return;
   const warehouse = await manageWarehouseAdminUseCase.deactivate(id);
 
   if (!warehouse) {

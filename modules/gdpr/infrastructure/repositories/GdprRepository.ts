@@ -10,6 +10,11 @@ import { PaginationOptions, PaginatedResult } from 'libs/types/pagination';
 import { GdprDataRequest, GdprRequestType, GdprRequestStatus } from '../../domain/entities/GdprDataRequest';
 import { GdprCookieConsent } from '../../domain/entities/GdprCookieConsent';
 import type { GdprDataRequest as DbGdprDataRequest } from '../../../../libs/db/types';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+import { GDPR_DATA_REQUEST_COLUMNS } from 'libs/db/columns';
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const GDPR_SORTABLE_COLUMNS = ['requestType', 'status', 'deadlineAt', 'processedAt', 'createdAt', 'updatedAt'] as const;
 
 // Table names
 const GDPR_COOKIE_CONSENT_TABLE = 'gdprCookieConsent';
@@ -20,14 +25,18 @@ const GDPR_COOKIE_CONSENT_TABLE = 'gdprCookieConsent';
 
 export class GdprDataRequestRepo implements GdprDataRequestRepository {
   async findById(gdprDataRequestId: string): Promise<GdprDataRequest | null> {
-    const row = await queryOne<DbGdprDataRequest>('SELECT * FROM "gdprDataRequest" WHERE "gdprDataRequestId" = $1', [gdprDataRequestId]);
+    const row = await queryOne<DbGdprDataRequest>(
+      'SELECT "gdprDataRequestId", "createdAt", "updatedAt", "customerId", "requestType", "status", "reason", "requestedData", "downloadUrl", "downloadExpiresAt", "downloadFormat", "processedAt", "processedBy", "adminNotes", "rejectionReason", "identityVerified", "verificationMethod", "verifiedAt", "deadlineAt", "extensionRequested", "extensionReason", "extendedDeadlineAt", "ipAddress", "userAgent" FROM "gdprDataRequest" WHERE "gdprDataRequestId" = $1',
+      [gdprDataRequestId],
+    );
     return row ? this.mapToEntity(row) : null;
   }
 
   async findByCustomerId(customerId: string): Promise<GdprDataRequest[]> {
-    const rows = await query<DbGdprDataRequest[]>('SELECT * FROM "gdprDataRequest" WHERE "customerId" = $1 ORDER BY "createdAt" DESC', [
-      customerId,
-    ]);
+    const rows = await query<DbGdprDataRequest[]>(
+      'SELECT "gdprDataRequestId", "createdAt", "updatedAt", "customerId", "requestType", "status", "reason", "requestedData", "downloadUrl", "downloadExpiresAt", "downloadFormat", "processedAt", "processedBy", "adminNotes", "rejectionReason", "identityVerified", "verificationMethod", "verifiedAt", "deadlineAt", "extensionRequested", "extensionReason", "extendedDeadlineAt", "ipAddress", "userAgent" FROM "gdprDataRequest" WHERE "customerId" = $1 ORDER BY "createdAt" DESC',
+      [customerId],
+    );
     return (rows || []).map(row => this.mapToEntity(row));
   }
 
@@ -36,15 +45,14 @@ export class GdprDataRequestRepo implements GdprDataRequestRepository {
 
     const limit = pagination?.limit || 20;
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, GDPR_SORTABLE_COLUMNS, 'createdAt');
 
     const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "gdprDataRequest" ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0', 10);
 
     const rows = await query<DbGdprDataRequest[]>(
-      `SELECT * FROM "gdprDataRequest" ${whereClause} 
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+      `SELECT ${GDPR_DATA_REQUEST_COLUMNS} FROM "gdprDataRequest" ${whereClause} 
+       ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );
@@ -168,8 +176,7 @@ export class GdprDataRequestRepo implements GdprDataRequestRepository {
 
   async findOverdueRequests(): Promise<GdprDataRequest[]> {
     const rows = await query<DbGdprDataRequest[]>(
-      `SELECT * FROM "gdprDataRequest" 
-       WHERE ("deadlineAt" < NOW() OR ("extendedDeadlineAt" IS NOT NULL AND "extendedDeadlineAt" < NOW()))
+      `SELECT ${GDPR_DATA_REQUEST_COLUMNS} FROM "gdprDataRequest" WHERE ("deadlineAt" < NOW() OR ("extendedDeadlineAt" IS NOT NULL AND "extendedDeadlineAt" < NOW()))
        AND "status" IN ('pending', 'processing')
        ORDER BY "deadlineAt" ASC`,
     );

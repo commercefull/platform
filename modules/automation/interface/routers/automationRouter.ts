@@ -1,9 +1,11 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import automationController from '../controllers/automationController';
 
 export const automationBusinessRouter = createHttpRouter();
+automationBusinessRouter.use('/automation', isOrganizationLoggedIn, requireResourceAccess('automation'), requireStoreAccess());
 
 // Rule CRUD
 automationBusinessRouter.get('/automation', isOrganizationLoggedIn, asyncHandler(automationController.listRules));

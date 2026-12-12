@@ -1,20 +1,10 @@
 import { queryOneMock } from '../tests/testUtils';
 import { eventBus } from '../../../libs/events/eventBus';
-import { analyticsWriteBuffer } from '../infrastructure';
 import { initializeAnalyticsHandlers } from './analyticsEventHandler';
 
-jest.mock('../infrastructure', () => ({
-  analyticsWriteBuffer: {
-    trackEvent: jest.fn().mockResolvedValue(undefined),
-    upsertSalesDaily: jest.fn().mockResolvedValue(undefined),
-    upsertProductPerformance: jest.fn().mockResolvedValue(undefined),
-    flush: jest.fn(),
-  },
-}));
-
-const trackEventMock = jest.mocked(analyticsWriteBuffer.trackEvent);
-const upsertSalesDailyMock = jest.mocked(analyticsWriteBuffer.upsertSalesDaily);
-const upsertProductPerformanceMock = jest.mocked(analyticsWriteBuffer.upsertProductPerformance);
+const trackEventMock = jest.fn().mockResolvedValue(undefined);
+const upsertSalesDailyMock = jest.fn().mockResolvedValue(undefined);
+const upsertProductPerformanceMock = jest.fn().mockResolvedValue(undefined);
 
 type Handler = (payload: unknown) => Promise<void>;
 const handlers = new Map<string, Handler>();
@@ -23,7 +13,11 @@ beforeAll(() => {
   (eventBus as unknown as { registerHandler: jest.Mock }).registerHandler = jest.fn((type: string, h: Handler) => {
     handlers.set(type, h);
   });
-  initializeAnalyticsHandlers();
+  initializeAnalyticsHandlers({
+    trackEvent: trackEventMock,
+    upsertSalesDaily: upsertSalesDailyMock,
+    upsertProductPerformance: upsertProductPerformanceMock,
+  });
 });
 
 beforeEach(() => {

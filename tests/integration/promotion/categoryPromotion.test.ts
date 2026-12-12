@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { SEEDED_PROMOTION_ID, SEEDED_PRODUCT_CATEGORY_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Category Promotion Tests', () => {
   let client: AxiosInstance;
@@ -64,10 +65,6 @@ describe('Category Promotion Tests', () => {
   });
 
   it('should get active category promotions', async () => {
-    if (!adminToken) {
-      return;
-    }
-
     const response = await client.get('/business/category-promotions/active', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });

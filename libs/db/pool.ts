@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import PG from 'pg';
 import { getTestDbName } from './testDbContext';
+import { getTransactionClient } from './transactionContext';
 import { incrementQueryCounter } from './queryCounter';
+import { observeDbQuery } from '../runtimeMetrics';
 import { ConflictError, BadRequestError, InternalServerError } from '../errors';
 import { logger } from '../logger';
 import { resolvePoolConfig } from './poolConfig';
@@ -135,17 +137,25 @@ export function mapPgError(e: unknown): Error {
   }
 }
 
+const QUERY_TYPE_PATTERN = /^\s*(select|insert|update|delete|with|create|alter|drop)/i;
+
+const queryTypeOf = (text: string): string => QUERY_TYPE_PATTERN.exec(text)?.[1]?.toLowerCase() ?? 'other';
+
 export const query = async <T>(text: string, params?: Array<unknown>): Promise<T | null> => {
   let res: PG.QueryResult;
 
   try {
-    const activePool = getActivePool();
+    // Inside `withTransaction()`, run on the dedicated transaction client
+    // so the statement participates in the transaction (INT-01).
+    const target = getTransactionClient() ?? getActivePool();
     incrementQueryCounter(text);
+    const startedAt = Date.now();
     if (params !== undefined) {
-      res = await activePool.query(text, params);
+      res = await target.query(text, params);
     } else {
-      res = await activePool.query(text);
+      res = await target.query(text);
     }
+    observeDbQuery(queryTypeOf(text), Date.now() - startedAt);
   } catch (e: unknown) {
     throw mapPgError(e);
   }
@@ -161,9 +171,11 @@ export const queryOne = async <T>(text: string, params: Array<unknown>): Promise
   let res: PG.QueryResult;
 
   try {
-    const activePool = getActivePool();
+    const target = getTransactionClient() ?? getActivePool();
     incrementQueryCounter(text);
-    res = await activePool.query(text, params);
+    const startedAt = Date.now();
+    res = await target.query(text, params);
+    observeDbQuery(queryTypeOf(text), Date.now() - startedAt);
   } catch (e: unknown) {
     throw mapPgError(e);
   }

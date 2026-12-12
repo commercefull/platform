@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateSupplierEntityError } from '../../domain/errors/SupplierErrors';
 import type { SupplierReceivingItem as DbSupplierReceivingItem } from '../../../../libs/db/types';
 
+import { SUPPLIER_RECEIVING_ITEM_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -70,13 +71,16 @@ function receivingItemInsertValues(params: SupplierReceivingItemCreateParams, no
 
 export class SupplierReceivingItemRepo {
   async findById(id: string): Promise<SupplierReceivingItem | null> {
-    return await queryOne<DbSupplierReceivingItem>(`SELECT * FROM "supplierReceivingItem" WHERE "supplierReceivingItemId" = $1`, [id]);
+    return await queryOne<DbSupplierReceivingItem>(
+      `SELECT ${SUPPLIER_RECEIVING_ITEM_COLUMNS} FROM "supplierReceivingItem" WHERE "supplierReceivingItemId" = $1`,
+      [id],
+    );
   }
 
   async findByReceivingRecordId(supplierReceivingRecordId: string): Promise<SupplierReceivingItem[]> {
     return (
       (await query<DbSupplierReceivingItem[]>(
-        `SELECT * FROM "supplierReceivingItem" WHERE "supplierReceivingRecordId" = $1 ORDER BY "createdAt" ASC`,
+        `SELECT ${SUPPLIER_RECEIVING_ITEM_COLUMNS} FROM "supplierReceivingItem" WHERE "supplierReceivingRecordId" = $1 ORDER BY "createdAt" ASC`,
         [supplierReceivingRecordId],
       )) || []
     );
@@ -85,14 +89,14 @@ export class SupplierReceivingItemRepo {
   async findByPurchaseOrderItemId(supplierPurchaseOrderItemId: string): Promise<SupplierReceivingItem[]> {
     return (
       (await query<DbSupplierReceivingItem[]>(
-        `SELECT * FROM "supplierReceivingItem" WHERE "supplierPurchaseOrderItemId" = $1 ORDER BY "createdAt" DESC`,
+        `SELECT ${SUPPLIER_RECEIVING_ITEM_COLUMNS} FROM "supplierReceivingItem" WHERE "supplierPurchaseOrderItemId" = $1 ORDER BY "createdAt" DESC`,
         [supplierPurchaseOrderItemId],
       )) || []
     );
   }
 
   async findByProduct(productId: string, productVariantId?: string): Promise<SupplierReceivingItem[]> {
-    let sql = `SELECT * FROM "supplierReceivingItem" WHERE "productId" = $1`;
+    let sql = `SELECT ${SUPPLIER_RECEIVING_ITEM_COLUMNS} FROM "supplierReceivingItem" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
 
     if (productVariantId) {
@@ -107,7 +111,7 @@ export class SupplierReceivingItemRepo {
   async findByStatus(status: SupplierReceivingItemStatus, limit = 100): Promise<SupplierReceivingItem[]> {
     return (
       (await query<DbSupplierReceivingItem[]>(
-        `SELECT * FROM "supplierReceivingItem" WHERE "status" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
+        `SELECT ${SUPPLIER_RECEIVING_ITEM_COLUMNS} FROM "supplierReceivingItem" WHERE "status" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
         [status, limit],
       )) || []
     );
@@ -116,7 +120,7 @@ export class SupplierReceivingItemRepo {
   async findBySupplierReceivingAcceptanceStatus(acceptanceStatus: SupplierReceivingAcceptanceStatus): Promise<SupplierReceivingItem[]> {
     return (
       (await query<DbSupplierReceivingItem[]>(
-        `SELECT * FROM "supplierReceivingItem" WHERE "acceptanceStatus" = $1 ORDER BY "createdAt" DESC`,
+        `SELECT ${SUPPLIER_RECEIVING_ITEM_COLUMNS} FROM "supplierReceivingItem" WHERE "acceptanceStatus" = $1 ORDER BY "createdAt" DESC`,
         [acceptanceStatus],
       )) || []
     );
@@ -125,7 +129,7 @@ export class SupplierReceivingItemRepo {
   async findWithDiscrepancies(): Promise<SupplierReceivingItem[]> {
     return (
       (await query<DbSupplierReceivingItem[]>(
-        `SELECT * FROM "supplierReceivingItem" WHERE "discrepancyReason" IS NOT NULL OR "rejectedQuantity" > 0 ORDER BY "createdAt" DESC`,
+        `SELECT ${SUPPLIER_RECEIVING_ITEM_COLUMNS} FROM "supplierReceivingItem" WHERE "discrepancyReason" IS NOT NULL OR "rejectedQuantity" > 0 ORDER BY "createdAt" DESC`,
       )) || []
     );
   }

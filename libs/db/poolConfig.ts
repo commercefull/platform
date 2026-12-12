@@ -41,6 +41,16 @@ const resolveSsl = (env: NodeJS.ProcessEnv): PG.PoolConfig['ssl'] => {
   };
 };
 
+/**
+ * True when a database is configured — either via `DATABASE_URL` (Azure/GCP
+ * IaC, Heroku-style) or via the discrete `POSTGRES_*` variables. Gate every
+ * "does the platform have a database" decision on this instead of checking
+ * `POSTGRES_HOST` directly, or `DATABASE_URL` deployments silently skip
+ * boot-time work (outbox dispatcher, RBAC policy loading, …).
+ */
+export const isDatabaseConfigured = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  Boolean(env.DATABASE_URL?.trim() || env.POSTGRES_HOST?.trim());
+
 export const resolvePoolConfig = (env: NodeJS.ProcessEnv = process.env): PG.PoolConfig => {
   // DATABASE_URL (set by Azure/GCP IaC) wins over discrete vars — a single
   // connection string can't drift from individual POSTGRES_* values.

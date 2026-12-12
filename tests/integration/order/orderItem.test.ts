@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { testOrderItemData, SEEDED_ORDER_ID, SEEDED_ORDER_ITEM_ID } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Define interfaces for order items
 interface OrderItem {

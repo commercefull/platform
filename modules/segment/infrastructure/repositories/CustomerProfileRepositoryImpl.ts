@@ -5,6 +5,7 @@ import type { CustomerProfileRepository } from '../../domain/repositories/Segmen
 import { SegmentValidationError } from '../../domain/errors/SegmentErrors';
 import type { SegmentCustomerProfile as DbSegmentCustomerProfile } from '../../../../libs/db/types';
 
+import { SEGMENT_CUSTOMER_PROFILE_COLUMNS } from 'libs/db/columns';
 type ProfileDbRow = DbSegmentCustomerProfile;
 
 function rowToEntity(row: ProfileDbRow): CustomerProfile {
@@ -30,13 +31,16 @@ function rowToEntity(row: ProfileDbRow): CustomerProfile {
 
 export class CustomerProfileRepositoryImpl implements CustomerProfileRepository {
   async findByCustomerId(customerId: string): Promise<CustomerProfile | null> {
-    const row = await queryOne<DbSegmentCustomerProfile>(`SELECT * FROM "segmentCustomerProfile" WHERE "customerId" = $1`, [customerId]);
+    const row = await queryOne<DbSegmentCustomerProfile>(
+      `SELECT ${SEGMENT_CUSTOMER_PROFILE_COLUMNS} FROM "segmentCustomerProfile" WHERE "customerId" = $1`,
+      [customerId],
+    );
     return row ? rowToEntity(row) : null;
   }
 
   async findAll(limit = 50, offset = 0): Promise<CustomerProfile[]> {
     const rows = await query<DbSegmentCustomerProfile[]>(
-      `SELECT * FROM "segmentCustomerProfile" ORDER BY "updatedAt" DESC LIMIT $1 OFFSET $2`,
+      `SELECT ${SEGMENT_CUSTOMER_PROFILE_COLUMNS} FROM "segmentCustomerProfile" ORDER BY "updatedAt" DESC LIMIT $1 OFFSET $2`,
       [limit, offset],
     );
     return (rows || []).map(rowToEntity);
@@ -55,7 +59,7 @@ export class CustomerProfileRepositoryImpl implements CustomerProfileRepository 
 
   async findByTier(tier: string): Promise<CustomerProfile[]> {
     const rows = await query<DbSegmentCustomerProfile[]>(
-      `SELECT * FROM "segmentCustomerProfile" WHERE "tier" = $1 ORDER BY "lifetimeValueCents" DESC`,
+      `SELECT ${SEGMENT_CUSTOMER_PROFILE_COLUMNS} FROM "segmentCustomerProfile" WHERE "tier" = $1 ORDER BY "lifetimeValueCents" DESC`,
       [tier],
     );
     return (rows || []).map(rowToEntity);
@@ -63,7 +67,7 @@ export class CustomerProfileRepositoryImpl implements CustomerProfileRepository 
 
   async findByRFM(rfmSegment: string): Promise<CustomerProfile[]> {
     const rows = await query<DbSegmentCustomerProfile[]>(
-      `SELECT * FROM "segmentCustomerProfile" WHERE "rfmSegment" = $1 ORDER BY "lifetimeValueCents" DESC`,
+      `SELECT ${SEGMENT_CUSTOMER_PROFILE_COLUMNS} FROM "segmentCustomerProfile" WHERE "rfmSegment" = $1 ORDER BY "lifetimeValueCents" DESC`,
       [rfmSegment],
     );
     return (rows || []).map(rowToEntity);

@@ -5,6 +5,7 @@ import { jsonResponse } from 'libs/apiResponse';
  */
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 import { CreateProductCommand } from '../../application/useCases/CreateProduct';
 import { GetProductCommand } from '../../application/useCases/GetProduct';
 import { ListProductsCommand } from '../../application/useCases/ListProducts';
@@ -20,6 +21,7 @@ import {
   deleteProductUseCase,
   getProductStoreAvailabilityUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Request Body Interfaces
@@ -126,7 +128,15 @@ function respondError(req: HttpRequest, res: HttpResponse, message: string, stat
  * GET /products
  */
 export const listProducts = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { status, visibility, categoryId, organizationId, search, limit, offset, orderBy, orderDirection } = req.query;
+  const { status, visibility, categoryId, search, limit, offset, orderBy, orderDirection, cursor } = req.query;
+
+  // SEC-02: tenant scope always derives from the token — a caller-supplied
+  // ?organizationId= param is ignored, and an unscoped list is refused.
+  const organizationId = resolveOrganizationId(req.user);
+  if (!organizationId) {
+    respondError(req, res, 'Forbidden: organization scope required', 403);
+    return;
+  }
 
   const filters: {
     status?: ProductStatus;
@@ -134,20 +144,19 @@ export const listProducts = async (req: HttpRequest, res: HttpResponse): Promise
     categoryId?: string;
     organizationId?: string;
     search?: string;
-  } = {};
+  } = { organizationId };
   if (status) filters.status = status as ProductStatus;
   if (visibility) filters.visibility = visibility as ProductVisibility;
   if (categoryId) filters.categoryId = categoryId as string;
-  if (organizationId) filters.organizationId = organizationId as string;
   if (search) filters.search = search as string;
 
-  const command = new ListProductsCommand(
-    Object.keys(filters).length > 0 ? filters : undefined,
-    parseInt(limit as string) || 50,
-    parseInt(offset as string) || 0,
-    (orderBy as string) || 'createdAt',
-    (orderDirection as 'asc' | 'desc') || 'desc',
-  );
+  const command = new ListProductsCommand(filters, {
+    limit: parsePagination({ limit }, 50).limit,
+    offset: parsePagination({ offset }).offset,
+    orderBy: (orderBy as string) || 'createdAt',
+    orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
+    cursor: cursor as string | undefined,
+  });
 
   const useCase = listProductsUseCase;
   const result = await useCase.execute(command);
@@ -173,6 +182,13 @@ export const getProduct = async (req: HttpRequest, res: HttpResponse): Promise<v
   const useCase = getProductUseCase;
   const product = await useCase.execute(command);
 
+  // SEC-02: tenant scope — org-scoped products must belong to the caller's org
+  const callerOrgId = resolveOrganizationId(req.user);
+  if (product?.organizationId && callerOrgId && product.organizationId !== callerOrgId) {
+    respondError(req, res, 'Product not found', 404);
+    return;
+  }
+
   if (!product) {
     respondError(req, res, 'Product not found', 404);
     return;
@@ -196,7 +212,7 @@ export const getProductStoreAvailability = async (req: HttpRequest, res: HttpRes
  * POST /products
  */
 export const createProduct = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const organizationId = req.user?.organizationId || req.user?.id;
+  const organizationId = resolveOrganizationId(req.user);
   const body = req.body as CreateProductBody;
   const {
     name,

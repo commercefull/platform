@@ -15,6 +15,12 @@ import { InventoryLocationNotFoundError, FailedToCreateInventoryError, Insuffici
 import { InventoryAvailabilityRepo } from './inventoryAvailabilityRepo';
 import { InventoryReservationRepo } from './inventoryReservationQueries';
 
+import {
+  INVENTORY_LEVEL_COLUMNS,
+  INVENTORY_LOCATION_COLUMNS,
+  INVENTORY_TRANSACTION_COLUMNS,
+  INVENTORY_TRANSACTION_TYPE_COLUMNS,
+} from 'libs/db/columns';
 // ============================================================================
 // Re-export types for external use
 // ============================================================================
@@ -79,6 +85,16 @@ function locationFilterClauses(filter?: InventoryLocationFilter): { clause: stri
     params.push(value);
   };
 
+  // Tenant scope — location sits at an org store or an org (or platform-shared) warehouse.
+  if (filter?.organizationId) {
+    const idx = params.length + 1;
+    conditions.push(
+      ` AND (EXISTS (SELECT 1 FROM "store" s WHERE s."storeId" = "inventoryLocation"."storeId" AND s."organizationId" = $${idx})` +
+        ` OR EXISTS (SELECT 1 FROM "distributionWarehouse" w WHERE w."distributionWarehouseId" = "inventoryLocation"."distributionWarehouseId" AND (w."organizationId" IS NULL OR w."organizationId" = $${idx + 1})))`,
+    );
+    params.push(filter.organizationId, filter.organizationId);
+  }
+
   addEquality('"distributionWarehouseId"', filter?.distributionWarehouseId);
   addEquality('"productId"', filter?.productId);
   addEquality('"sku"', filter?.sku);
@@ -96,6 +112,7 @@ interface InventoryLocationFilter {
   status?: string;
   lowStock?: boolean;
   outOfStock?: boolean;
+  organizationId?: string;
 }
 
 // ============================================================================
@@ -111,12 +128,12 @@ class InventoryRepo {
   // ==========================================================================
 
   async findLocationById(inventoryLocationId: string): Promise<InventoryLocation | null> {
-    const sql = `SELECT * FROM "inventoryLocation" WHERE "inventoryLocationId" = $1`;
+    const sql = `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE "inventoryLocationId" = $1`;
     return await queryOne<DbInventoryLocation>(sql, [inventoryLocationId]);
   }
 
   async findLocationBySku(sku: string, distributionWarehouseId?: string): Promise<InventoryLocation | null> {
-    let sql = `SELECT * FROM "inventoryLocation" WHERE "sku" = $1`;
+    let sql = `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE "sku" = $1`;
     const params: unknown[] = [sku];
 
     if (distributionWarehouseId) {
@@ -129,13 +146,13 @@ class InventoryRepo {
   }
 
   async findLocationsByProductId(productId: string): Promise<InventoryLocation[]> {
-    const sql = `SELECT * FROM "inventoryLocation" WHERE "productId" = $1 ORDER BY "createdAt" DESC`;
+    const sql = `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE "productId" = $1 ORDER BY "createdAt" DESC`;
     const results = await query<DbInventoryLocation[]>(sql, [productId]);
     return results || [];
   }
 
   async findLocationsByWarehouseId(distributionWarehouseId: string): Promise<InventoryLocation[]> {
-    const sql = `SELECT * FROM "inventoryLocation" WHERE "distributionWarehouseId" = $1 ORDER BY "sku" ASC`;
+    const sql = `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE "distributionWarehouseId" = $1 ORDER BY "sku" ASC`;
     const results = await query<DbInventoryLocation[]>(sql, [distributionWarehouseId]);
     return results || [];
   }
@@ -144,7 +161,7 @@ class InventoryRepo {
     const { clause, params } = locationFilterClauses(filter);
 
     const sql =
-      `SELECT * FROM "inventoryLocation" WHERE 1=1${clause}` +
+      `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE 1=1${clause}` +
       ` ORDER BY "updatedAt" DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
     params.push(limit, offset);
 
@@ -154,8 +171,7 @@ class InventoryRepo {
 
   async findLowStockLocations(): Promise<InventoryLocation[]> {
     const sql = `
-      SELECT * FROM "inventoryLocation" 
-      WHERE "availableQuantity" <= COALESCE("minimumStockLevel", 0)
+      SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE "availableQuantity" <= COALESCE("minimumStockLevel", 0)
       ORDER BY "availableQuantity" ASC
     `;
     const results = await query<DbInventoryLocation[]>(sql, []);
@@ -163,7 +179,7 @@ class InventoryRepo {
   }
 
   async findOutOfStockLocations(): Promise<InventoryLocation[]> {
-    const sql = `SELECT * FROM "inventoryLocation" WHERE "availableQuantity" <= 0 ORDER BY "sku" ASC`;
+    const sql = `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE "availableQuantity" <= 0 ORDER BY "sku" ASC`;
     const results = await query<DbInventoryLocation[]>(sql, []);
     return results || [];
   }
@@ -387,14 +403,13 @@ class InventoryRepo {
   // ==========================================================================
 
   async findTransactionById(inventoryTransactionId: string): Promise<InventoryTransaction | null> {
-    const sql = `SELECT * FROM "inventoryTransaction" WHERE "inventoryTransactionId" = $1`;
+    const sql = `SELECT ${INVENTORY_TRANSACTION_COLUMNS} FROM "inventoryTransaction" WHERE "inventoryTransactionId" = $1`;
     return await queryOne<DbInventoryTransaction>(sql, [inventoryTransactionId]);
   }
 
   async findTransactionsByProductId(productId: string, limit: number = 50): Promise<InventoryTransaction[]> {
     const sql = `
-      SELECT * FROM "inventoryTransaction" 
-      WHERE "productId" = $1 
+      SELECT ${INVENTORY_TRANSACTION_COLUMNS} FROM "inventoryTransaction" WHERE "productId" = $1 
       ORDER BY "createdAt" DESC 
       LIMIT $2
     `;
@@ -404,8 +419,7 @@ class InventoryRepo {
 
   async findTransactionsByWarehouseId(distributionWarehouseId: string, limit: number = 50): Promise<InventoryTransaction[]> {
     const sql = `
-      SELECT * FROM "inventoryTransaction" 
-      WHERE "distributionWarehouseId" = $1 
+      SELECT ${INVENTORY_TRANSACTION_COLUMNS} FROM "inventoryTransaction" WHERE "distributionWarehouseId" = $1 
       ORDER BY "createdAt" DESC 
       LIMIT $2
     `;
@@ -460,12 +474,12 @@ class InventoryRepo {
   // ==========================================================================
 
   async findTransactionTypeByCode(code: string): Promise<InventoryTransactionType | null> {
-    const sql = `SELECT * FROM "inventoryTransactionType" WHERE "code" = $1`;
+    const sql = `SELECT ${INVENTORY_TRANSACTION_TYPE_COLUMNS} FROM "inventoryTransactionType" WHERE "code" = $1`;
     return await queryOne<DbInventoryTransactionType>(sql, [code]);
   }
 
   async findAllTransactionTypes(): Promise<InventoryTransactionType[]> {
-    const sql = `SELECT * FROM "inventoryTransactionType" ORDER BY "name" ASC`;
+    const sql = `SELECT ${INVENTORY_TRANSACTION_TYPE_COLUMNS} FROM "inventoryTransactionType" ORDER BY "name" ASC`;
     const results = await query<DbInventoryTransactionType[]>(sql, []);
     return results || [];
   }
@@ -487,14 +501,13 @@ class InventoryRepo {
   // ==========================================================================
 
   async findLevelById(inventoryLevelId: string): Promise<InventoryLevel | null> {
-    const sql = `SELECT * FROM "inventoryLevel" WHERE "inventoryLevelId" = $1`;
+    const sql = `SELECT ${INVENTORY_LEVEL_COLUMNS} FROM "inventoryLevel" WHERE "inventoryLevelId" = $1`;
     return await queryOne<DbInventoryLevel>(sql, [inventoryLevelId]);
   }
 
   async findLevelByProductAndWarehouse(productId: string, distributionWarehouseId: string): Promise<InventoryLevel | null> {
     const sql = `
-      SELECT * FROM "inventoryLevel" 
-      WHERE "productId" = $1 AND "distributionWarehouseId" = $2
+      SELECT ${INVENTORY_LEVEL_COLUMNS} FROM "inventoryLevel" WHERE "productId" = $1 AND "distributionWarehouseId" = $2
     `;
     return await queryOne<DbInventoryLevel>(sql, [productId, distributionWarehouseId]);
   }

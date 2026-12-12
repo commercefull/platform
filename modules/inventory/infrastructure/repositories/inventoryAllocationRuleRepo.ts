@@ -14,6 +14,7 @@ import {
 import type { AttributeCondition } from '../../../../libs/rules/conditions';
 import type { InventoryAllocationRule as DbInventoryAllocationRule } from '../../../../libs/db/types';
 
+import { INVENTORY_ALLOCATION_RULE_COLUMNS } from 'libs/db/columns';
 type InventoryAllocationRuleRow = DbInventoryAllocationRule;
 
 function mapToEntity(row: InventoryAllocationRuleRow): InventoryAllocationRule {
@@ -40,13 +41,13 @@ function mapToEntity(row: InventoryAllocationRuleRow): InventoryAllocationRule {
 
 async function findActiveRules(): Promise<InventoryAllocationRule[]> {
   const rows = await query<DbInventoryAllocationRule[]>(
-    `SELECT * FROM "inventoryAllocationRule" WHERE "isActive" = true ORDER BY "priority" DESC`,
+    `SELECT ${INVENTORY_ALLOCATION_RULE_COLUMNS} FROM "inventoryAllocationRule" WHERE "isActive" = true ORDER BY "priority" DESC`,
   );
   return (rows || []).map(mapToEntity);
 }
 
 async function findByScope(scope: AllocationRuleScope, activeOnly = true): Promise<InventoryAllocationRule[]> {
-  let sql = `SELECT * FROM "inventoryAllocationRule" WHERE "scope" = $1`;
+  let sql = `SELECT ${INVENTORY_ALLOCATION_RULE_COLUMNS} FROM "inventoryAllocationRule" WHERE "scope" = $1`;
   const params: unknown[] = [scope];
   if (activeOnly) {
     sql += ` AND "isActive" = true`;
@@ -57,7 +58,7 @@ async function findByScope(scope: AllocationRuleScope, activeOnly = true): Promi
 }
 
 async function findByPool(poolId: string, activeOnly = true): Promise<InventoryAllocationRule[]> {
-  let sql = `SELECT * FROM "inventoryAllocationRule" WHERE "scope" = 'pool' AND "poolId" = $1`;
+  let sql = `SELECT ${INVENTORY_ALLOCATION_RULE_COLUMNS} FROM "inventoryAllocationRule" WHERE "scope" = 'pool' AND "poolId" = $1`;
   const params: unknown[] = [poolId];
   if (activeOnly) {
     sql += ` AND "isActive" = true`;
@@ -67,7 +68,7 @@ async function findByPool(poolId: string, activeOnly = true): Promise<InventoryA
 }
 
 async function findByProduct(productId: string, activeOnly = true): Promise<InventoryAllocationRule[]> {
-  let sql = `SELECT * FROM "inventoryAllocationRule" WHERE "scope" = 'product' AND "productId" = $1`;
+  let sql = `SELECT ${INVENTORY_ALLOCATION_RULE_COLUMNS} FROM "inventoryAllocationRule" WHERE "scope" = 'product' AND "productId" = $1`;
   const params: unknown[] = [productId];
   if (activeOnly) {
     sql += ` AND "isActive" = true`;
@@ -77,9 +78,10 @@ async function findByProduct(productId: string, activeOnly = true): Promise<Inve
 }
 
 async function findById(inventoryAllocationRuleId: string): Promise<InventoryAllocationRule | null> {
-  const row = await queryOne<DbInventoryAllocationRule>(`SELECT * FROM "inventoryAllocationRule" WHERE "inventoryAllocationRuleId" = $1`, [
-    inventoryAllocationRuleId,
-  ]);
+  const row = await queryOne<DbInventoryAllocationRule>(
+    `SELECT ${INVENTORY_ALLOCATION_RULE_COLUMNS} FROM "inventoryAllocationRule" WHERE "inventoryAllocationRuleId" = $1`,
+    [inventoryAllocationRuleId],
+  );
   return row ? mapToEntity(row) : null;
 }
 

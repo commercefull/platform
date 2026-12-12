@@ -37,25 +37,39 @@ describe('OutboxDispatcher module', () => {
 
   describe('stale-lock recovery', () => {
     const savedHost = process.env.POSTGRES_HOST;
+    const savedUrl = process.env.DATABASE_URL;
 
     afterEach(() => {
       if (savedHost === undefined) delete process.env.POSTGRES_HOST;
       else process.env.POSTGRES_HOST = savedHost;
+      if (savedUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = savedUrl;
     });
 
     it('should re-queue processing rows whose lock is stale before claiming', async () => {
       process.env.POSTGRES_HOST = 'unit-test';
-      const query = jest.fn().mockResolvedValue({ rows: [] });
-      const release = jest.fn();
-      (getActivePool as jest.Mock).mockReturnValue({ connect: jest.fn().mockResolvedValue({ query, release }) });
+      const poolQuery = jest.fn().mockResolvedValue({ rows: [] });
+      (getActivePool as jest.Mock).mockReturnValue({ query: poolQuery });
 
       startOutboxDispatcher(60000, jest.fn());
       await new Promise(resolve => setTimeout(resolve, 20));
       await stopOutboxDispatcher();
 
-      expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining(`"status" = 'processing'`), [expect.any(String)]);
-      expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining('FOR UPDATE SKIP LOCKED'), expect.any(Array));
-      expect(release).toHaveBeenCalled();
+      expect(poolQuery).toHaveBeenNthCalledWith(1, expect.stringContaining(`"status" = 'processing'`), [expect.any(String)]);
+      expect(poolQuery).toHaveBeenNthCalledWith(2, expect.stringContaining('FOR UPDATE SKIP LOCKED'), expect.any(Array));
+    });
+
+    it('should treat DATABASE_URL as a configured database (Azure/GCP deployments)', async () => {
+      delete process.env.POSTGRES_HOST;
+      process.env.DATABASE_URL = 'postgres://unit-test';
+      const poolQuery = jest.fn().mockResolvedValue({ rows: [] });
+      (getActivePool as jest.Mock).mockReturnValue({ query: poolQuery });
+
+      startOutboxDispatcher(60000, jest.fn());
+      await new Promise(resolve => setTimeout(resolve, 20));
+      await stopOutboxDispatcher();
+
+      expect(poolQuery).toHaveBeenCalledWith(expect.stringContaining('FOR UPDATE SKIP LOCKED'), expect.any(Array));
     });
   });
 

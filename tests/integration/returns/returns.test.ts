@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Returns Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -18,7 +19,6 @@ describe('Returns Module Integration Tests', () => {
 
   describe('Return request listing', () => {
     it('GET /business/returns returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/returns', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -29,7 +29,6 @@ describe('Returns Module Integration Tests', () => {
     });
 
     it('GET /business/returns/:returnId with unknown id → 404', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/returns/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -39,7 +38,6 @@ describe('Returns Module Integration Tests', () => {
 
   describe('Return creation', () => {
     it('POST /business/returns creates a return request', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/returns',
         {
@@ -80,7 +78,6 @@ describe('Returns Module Integration Tests', () => {
 
   describe('Store credit', () => {
     it('GET /business/store-credit/balance returns balance', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/store-credit/balance', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -88,7 +85,6 @@ describe('Returns Module Integration Tests', () => {
     });
 
     it('GET /business/store-credit/ledger returns ledger', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/store-credit/ledger', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

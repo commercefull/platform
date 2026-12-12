@@ -14,17 +14,20 @@ import {
 import { getSubscriptionPlan } from './subscriptionPlanQueries';
 import type { CustomerSubscription as DbCustomerSubscription, SubscriptionPause as DbSubscriptionPause } from '../../../../libs/db/types';
 
+import { CUSTOMER_SUBSCRIPTION_COLUMNS } from 'libs/db/columns';
 export async function getCustomerSubscription(customerSubscriptionId: string): Promise<CustomerSubscription | null> {
-  const row = await queryOne<DbCustomerSubscription>('SELECT * FROM "customerSubscription" WHERE "customerSubscriptionId" = $1', [
-    customerSubscriptionId,
-  ]);
+  const row = await queryOne<DbCustomerSubscription>(
+    'SELECT "customerSubscriptionId", "subscriptionNumber", "customerId", "storeId", "salesChannelId", "subscriptionPlanId", "subscriptionProductId", "productVariantId", "status", "quantity", "unitPriceCents", "discountAmountCents", "taxAmountCents", "totalPriceCents", "currencyCode", "billingInterval", "billingIntervalCount", "trialStartAt", "trialEndAt", "currentPeriodStart", "currentPeriodEnd", "nextBillingAt", "cancelledAt", "cancellationReason", "cancelledBy", "cancelAtPeriodEnd", "pausedAt", "resumeAt", "pauseReason", "pauseCount", "skipCount", "billingCycleCount", "contractCyclesRemaining", "shippingAddressId", "billingAddressId", "paymentMethodId", "externalSubscriptionId", "lifetimeValueCents", "failedPaymentCount", "lastPaymentAt", "lastPaymentFailedAt", "customizations", "metadata", "createdAt", "updatedAt" FROM "customerSubscription" WHERE "customerSubscriptionId" = $1',
+    [customerSubscriptionId],
+  );
   return row ? mapToCustomerSubscription(row) : null;
 }
 
 export async function getCustomerSubscriptionByNumber(subscriptionNumber: string): Promise<CustomerSubscription | null> {
-  const row = await queryOne<DbCustomerSubscription>('SELECT * FROM "customerSubscription" WHERE "subscriptionNumber" = $1', [
-    subscriptionNumber,
-  ]);
+  const row = await queryOne<DbCustomerSubscription>(
+    'SELECT "customerSubscriptionId", "subscriptionNumber", "customerId", "storeId", "salesChannelId", "subscriptionPlanId", "subscriptionProductId", "productVariantId", "status", "quantity", "unitPriceCents", "discountAmountCents", "taxAmountCents", "totalPriceCents", "currencyCode", "billingInterval", "billingIntervalCount", "trialStartAt", "trialEndAt", "currentPeriodStart", "currentPeriodEnd", "nextBillingAt", "cancelledAt", "cancellationReason", "cancelledBy", "cancelAtPeriodEnd", "pausedAt", "resumeAt", "pauseReason", "pauseCount", "skipCount", "billingCycleCount", "contractCyclesRemaining", "shippingAddressId", "billingAddressId", "paymentMethodId", "externalSubscriptionId", "lifetimeValueCents", "failedPaymentCount", "lastPaymentAt", "lastPaymentFailedAt", "customizations", "metadata", "createdAt", "updatedAt" FROM "customerSubscription" WHERE "subscriptionNumber" = $1',
+    [subscriptionNumber],
+  );
   return row ? mapToCustomerSubscription(row) : null;
 }
 
@@ -54,7 +57,7 @@ export async function getCustomerSubscriptions(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbCustomerSubscription[]>(
-    `SELECT * FROM "customerSubscription" WHERE ${whereClause} 
+    `SELECT ${CUSTOMER_SUBSCRIPTION_COLUMNS} FROM "customerSubscription" WHERE ${whereClause} 
      ORDER BY "createdAt" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
   );
@@ -67,8 +70,7 @@ export async function getCustomerSubscriptions(
 
 export async function getSubscriptionsDueBilling(beforeDate: Date): Promise<CustomerSubscription[]> {
   const rows = await query<DbCustomerSubscription[]>(
-    `SELECT * FROM "customerSubscription" 
-     WHERE "status" IN ('active', 'trialing') 
+    `SELECT ${CUSTOMER_SUBSCRIPTION_COLUMNS} FROM "customerSubscription" WHERE "status" IN ('active', 'trialing') 
      AND "nextBillingAt" <= $1 
      ORDER BY "nextBillingAt" ASC`,
     [beforeDate.toISOString()],

@@ -5,6 +5,7 @@ import 'winston-daily-rotate-file';
 import path from 'path';
 import { stringify } from './strings';
 import { getCorrelationId } from './correlationId';
+import { trace, context as otelContext } from '@opentelemetry/api';
 
 // Custom TransformableInfo interface
 interface TransformableInfo {
@@ -37,13 +38,53 @@ const correlationFormat = format((info: TransformableInfo) => {
   if (correlationId) {
     info.correlationId = correlationId;
   }
+  // Populate traceId/spanId when an OTel SDK is registered — the API package
+  // alone is a no-op facade, so this costs nothing until tracing lands.
+  const span = trace.getSpan(otelContext.active());
+  const spanContext = span?.spanContext();
+  if (spanContext) {
+    info.traceId = spanContext.traceId;
+    info.spanId = spanContext.spanId;
+  }
+  return info;
+})();
+
+// Keys whose values are scrubbed wherever they appear in a logged context —
+// matches are case-insensitive and cover suffixes (e.g. `accessToken`,
+// `api_key`, `set-cookie`). Query strings inside logged URLs are stripped
+// separately since `?token=…`/`?signature=…` leaks via `req.url` logging.
+const SENSITIVE_KEY_PATTERN = /(password|token|authorization|cookie|secret|api_?key|credit_?card|cvv|ssn)/i;
+const QUERY_STRING_PATTERN = /\?[^\s"']*/g;
+const REDACTED = '[REDACTED]';
+
+const redactValue = (value: unknown, depth: number): unknown => {
+  if (depth > 6 || value === null || value === undefined) return value;
+  if (typeof value === 'string') return value.includes('?') ? value.replace(QUERY_STRING_PATTERN, '?…') : value;
+  if (Array.isArray(value)) return value.map(item => redactValue(item, depth + 1));
+  if (typeof value === 'object') {
+    if (value instanceof Error || value instanceof Date || Buffer.isBuffer(value)) return value;
+    const out: Record<string, unknown> = {};
+    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = SENSITIVE_KEY_PATTERN.test(key) ? REDACTED : redactValue(nested, depth + 1);
+    }
+    return out;
+  }
+  return value;
+};
+
+const redactionFormat = format((info: TransformableInfo) => {
+  for (const key of Object.keys(info)) {
+    if (key === 'level' || key === 'message' || key === 'timestamp' || key === 'stack') continue;
+    info[key] = SENSITIVE_KEY_PATTERN.test(key) ? REDACTED : redactValue(info[key], 0);
+  }
   return info;
 })();
 
 const logDir = './logs';
 const isDevelopment = process.env.NODE_ENV !== 'production';
 const isTestEnv = process.env.JEST_WORKER_ID !== undefined || process.env.NODE_ENV === 'test';
-const fileLoggingEnabled = process.env.LOG_FILE_ENABLED !== '0';
+// 12-factor: stdout-only in containers; opt in to file rotation for bare-metal.
+const fileLoggingEnabled = isDevelopment ? process.env.LOG_FILE_ENABLED !== '0' : process.env.LOG_FILE_ENABLED === '1';
 
 // Define log levels similar to Monolog.
 const levels = {
@@ -127,7 +168,7 @@ if (!isDevelopment && fileLoggingEnabled) {
 const logger: winston.Logger & Record<LogLevel, winston.LeveledLogMethod> = winston.createLogger({
   levels,
   level: process.env.LOG_LEVEL || defaultLevel,
-  format: combine(correlationFormat, timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), errors({ stack: true }), jsonFormatter),
+  format: combine(correlationFormat, redactionFormat, timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), errors({ stack: true }), jsonFormatter),
   defaultMeta: { service: 'commercefull' }, // Add service name to all logs
   transports,
   exitOnError: false, // Do not exit on handled exceptions
@@ -137,7 +178,7 @@ const logger: winston.Logger & Record<LogLevel, winston.LeveledLogMethod> = wins
 const httpAccessLogger = winston.createLogger({
   levels,
   level: 'http', // Accept all levels up to http
-  format: combine(timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), jsonFormatter),
+  format: combine(correlationFormat, redactionFormat, timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }), jsonFormatter),
   defaultMeta: { service: 'commercefull' },
   transports: [
     new winston.transports.Console({
@@ -158,13 +199,23 @@ const expressHttpLogger: HttpHandler = (req, res, next) => {
   }
   const start = Date.now();
   res.on('finish', () => {
-    const responseTime = Date.now() - start;
-    const isAjax =
-      req.headers['x-requested-with'] === 'XMLHttpRequest' ||
-      req.path.startsWith('/api/') ||
-      req.headers.accept?.includes('application/json');
-    const requestType = isAjax ? '[AJAX]' : '[PAGE]';
-    httpAccessLogger.http(`| ${res.statusCode} | ${requestType} ${req.method} ${req.url} ${responseTime}ms`);
+    const user = (req as HttpRequest & { user?: { userId?: string; id?: string; type?: string } }).user;
+    // Structured access log — `req.path` (no query string) so signed URLs,
+    // tokens, and search terms never reach the log stream.
+    httpAccessLogger.http('http_request', {
+      method: req.method,
+      path: req.path,
+      statusCode: res.statusCode,
+      durationMs: Date.now() - start,
+      correlationId: getCorrelationId(),
+      userId: user?.userId ?? user?.id,
+      surface:
+        req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+        req.path.startsWith('/api/') ||
+        req.headers.accept?.includes('application/json')
+          ? 'ajax'
+          : 'page',
+    });
   });
   next();
 };

@@ -16,7 +16,10 @@ import { JobScheduler } from '../../../libs/jobs/cronScheduler';
 import type { OrderRepository } from '../../order/domain/repositories/OrderRepository';
 import type { Order } from '../../order/domain/entities/Order';
 import type { OrderItem } from '../../order/domain/entities/OrderItem';
-import { OrderStatus } from '../../order/domain/valueObjects/OrderStatus';
+import type { OrderStatus } from '../../order/domain/valueObjects/OrderStatus';
+
+/** Order status literals used by the injected `orders` port — kept in sync with order's `OrderStatus` enum. */
+const ORDER_STATUS = { SHIPPED: 'shipped' as OrderStatus, DELIVERED: 'delivered' as OrderStatus };
 import type { IFulfillmentRepository } from '../domain/repositories/FulfillmentRepository';
 import { CreateFulfillmentUseCase } from './useCases/CreateFulfillment';
 import { CancelFulfillmentUseCase, CancelFulfillmentCommand } from './useCases/CancelFulfillment';
@@ -276,7 +279,7 @@ async function handleFulfillmentShipped(payload: EventPayload, orders: Fulfillme
     const order = await orders.findById(orderId);
     if (order) {
       await query('UPDATE "order" SET status = \'shipped\', "updatedAt" = now() WHERE "orderId" = $1', [orderId]);
-      await orders.recordStatusChange(orderId, OrderStatus.SHIPPED, undefined, order.status);
+      await orders.recordStatusChange(orderId, ORDER_STATUS.SHIPPED, undefined, order.status);
     }
 
     // Notify customer
@@ -308,7 +311,7 @@ async function handleFulfillmentDelivered(payload: EventPayload, orders: Fulfill
     const order = await orders.findById(orderId);
     if (order) {
       await query('UPDATE "order" SET status = \'delivered\', "updatedAt" = now() WHERE "orderId" = $1', [orderId]);
-      await orders.recordStatusChange(orderId, OrderStatus.DELIVERED, undefined, order.status);
+      await orders.recordStatusChange(orderId, ORDER_STATUS.DELIVERED, undefined, order.status);
     }
 
     // Notify customer

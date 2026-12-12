@@ -6,12 +6,11 @@
 import { query, queryOne } from '../../../../libs/db';
 
 import { unixTimestamp } from '../../../../libs/date';
-import { FailedToCreateSupplierEntityError, PurchaseOrderItemNotFoundError } from '../../domain/errors/SupplierErrors';
-import type {
-  SupplierPurchaseOrder as DbSupplierPurchaseOrder,
-  SupplierPurchaseOrderItem as DbSupplierPurchaseOrderItem,
-} from '../../../../libs/db/types';
+import { FailedToCreateSupplierEntityError } from '../../domain/errors/SupplierErrors';
+import type { SupplierPurchaseOrder as DbSupplierPurchaseOrder } from '../../../../libs/db/types';
 
+import { SUPPLIER_PURCHASE_ORDER_COLUMNS } from 'libs/db/columns';
+import purchaseOrderItemRepo from './purchaseOrderItemRepo';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -27,11 +26,18 @@ import type {
 
 export type SupplierPurchaseOrderStatus = 'draft' | 'pending' | 'approved' | 'sent' | 'confirmed' | 'partial' | 'completed' | 'cancelled';
 
-type SupplierPurchaseOrderItemStatus = 'pending' | 'partial' | 'received' | 'cancelled' | 'backOrdered';
-
 export type SupplierPurchaseOrder = DbSupplierPurchaseOrder;
 
-export type SupplierPurchaseOrderItem = DbSupplierPurchaseOrderItem;
+export type {
+  SupplierPurchaseOrderItem,
+  SupplierPurchaseOrderItemCreateParams,
+  SupplierPurchaseOrderItemUpdateParams,
+} from './purchaseOrderItemRepo';
+import type {
+  SupplierPurchaseOrderItem,
+  SupplierPurchaseOrderItemCreateParams,
+  SupplierPurchaseOrderItemUpdateParams,
+} from './purchaseOrderItemRepo';
 
 export type SupplierPurchaseOrderCreateParams = Omit<
   SupplierPurchaseOrder,
@@ -63,25 +69,6 @@ export type SupplierPurchaseOrderUpdateParams = Partial<
     | 'notes'
     | 'supplierNotes'
     | 'attachments'
-  >
->;
-
-export type SupplierPurchaseOrderItemCreateParams = Omit<
-  SupplierPurchaseOrderItem,
-  'supplierPurchaseOrderItemId' | 'createdAt' | 'updatedAt' | 'receivedAt'
->;
-export type SupplierPurchaseOrderItemUpdateParams = Partial<
-  Pick<
-    SupplierPurchaseOrderItem,
-    | 'quantity'
-    | 'receivedQuantity'
-    | 'unitCostCents'
-    | 'taxCents'
-    | 'discountCents'
-    | 'totalCents'
-    | 'status'
-    | 'expectedDeliveryDate'
-    | 'notes'
   >
 >;
 
@@ -119,93 +106,86 @@ function purchaseOrderInsertValues(poNumber: string, params: SupplierPurchaseOrd
   ];
 }
 
+/** Tenant scope — POs reach an org through their destination warehouse; NULL-org warehouses are platform-shared (SEC-02). */
+const poScopeClause = (organizationId: string | undefined, paramIndex: number): string =>
+  organizationId
+    ? `AND EXISTS (SELECT 1 FROM "distributionWarehouse" w WHERE w."distributionWarehouseId" = "supplierPurchaseOrder"."distributionWarehouseId" AND (w."organizationId" IS NULL OR w."organizationId" = $${paramIndex}))`
+    : '';
+
 export class SupplierPurchaseOrderRepo {
-  /**
-   * Generate unique PO number
-   */
+  /** Generate unique PO number */
   private async generatePONumber(): Promise<string> {
     const timestamp = Date.now().toString(36).toUpperCase();
     const random = Math.random().toString(36).substring(2, 8).toUpperCase();
     return `PO-${timestamp}-${random}`;
   }
 
-  /**
-   * Find purchase order by ID
-   */
-  async findById(supplierPurchaseOrderId: string): Promise<SupplierPurchaseOrder | null> {
-    return await queryOne<DbSupplierPurchaseOrder>(`SELECT * FROM "supplierPurchaseOrder" WHERE "supplierPurchaseOrderId" = $1`, [
-      supplierPurchaseOrderId,
-    ]);
+  /** Find purchase order by ID */
+  async findById(supplierPurchaseOrderId: string, organizationId?: string): Promise<SupplierPurchaseOrder | null> {
+    const scope = organizationId
+      ? ` AND EXISTS (SELECT 1 FROM "distributionWarehouse" w WHERE w."distributionWarehouseId" = "supplierPurchaseOrder"."distributionWarehouseId" AND (w."organizationId" IS NULL OR w."organizationId" = $2))`
+      : '';
+    return await queryOne<DbSupplierPurchaseOrder>(
+      `SELECT ${SUPPLIER_PURCHASE_ORDER_COLUMNS} FROM "supplierPurchaseOrder" WHERE "supplierPurchaseOrderId" = $1${scope}`,
+      organizationId ? [supplierPurchaseOrderId, organizationId] : [supplierPurchaseOrderId],
+    );
   }
 
-  /**
-   * Find purchase order by PO number
-   */
+  /** Find purchase order by PO number */
   async findByPONumber(poNumber: string): Promise<SupplierPurchaseOrder | null> {
-    return await queryOne<DbSupplierPurchaseOrder>(`SELECT * FROM "supplierPurchaseOrder" WHERE "poNumber" = $1`, [poNumber]);
+    return await queryOne<DbSupplierPurchaseOrder>(
+      `SELECT ${SUPPLIER_PURCHASE_ORDER_COLUMNS} FROM "supplierPurchaseOrder" WHERE "poNumber" = $1`,
+      [poNumber],
+    );
   }
 
-  /**
-   * Find purchase orders by supplier
-   */
-  async findBySupplierId(supplierId: string, limit: number = 50, offset: number = 0): Promise<SupplierPurchaseOrder[]> {
+  async findBySupplierId(supplierId: string, limit = 50, offset = 0, organizationId?: string): Promise<SupplierPurchaseOrder[]> {
+    return this.findByColumn('supplierId', supplierId, limit, offset, organizationId);
+  }
+
+  async findByWarehouseId(warehouseId: string, limit = 50, offset = 0, organizationId?: string): Promise<SupplierPurchaseOrder[]> {
+    return this.findByColumn('distributionWarehouseId', warehouseId, limit, offset, organizationId);
+  }
+
+  async findByStatus(
+    status: SupplierPurchaseOrderStatus,
+    limit = 50,
+    offset = 0,
+    organizationId?: string,
+  ): Promise<SupplierPurchaseOrder[]> {
+    return this.findByColumn('status', status, limit, offset, organizationId);
+  }
+
+  /** Shared single-column filter — `column` is a compile-time literal union, never user input. */
+  private async findByColumn(
+    column: 'supplierId' | 'distributionWarehouseId' | 'status',
+    value: string,
+    limit: number,
+    offset: number,
+    organizationId?: string,
+  ): Promise<SupplierPurchaseOrder[]> {
     const results = await query<DbSupplierPurchaseOrder[]>(
-      `SELECT * FROM "supplierPurchaseOrder" 
-       WHERE "supplierId" = $1 
-       ORDER BY "createdAt" DESC 
-       LIMIT $2 OFFSET $3`,
-      [supplierId, limit, offset],
+      `SELECT ${SUPPLIER_PURCHASE_ORDER_COLUMNS} FROM "supplierPurchaseOrder" WHERE "${column}" = $1 ${poScopeClause(organizationId, 4)} ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
+      organizationId ? [value, limit, offset, organizationId] : [value, limit, offset],
     );
     return results || [];
   }
 
-  /**
-   * Find purchase orders by warehouse
-   */
-  async findByWarehouseId(warehouseId: string, limit: number = 50, offset: number = 0): Promise<SupplierPurchaseOrder[]> {
+  /** Find all purchase orders with pagination */
+  async findAll(limit: number = 50, offset: number = 0, organizationId?: string): Promise<SupplierPurchaseOrder[]> {
+    const scope = organizationId ? `WHERE ${poScopeClause(organizationId, 3).slice(4)}` : '';
     const results = await query<DbSupplierPurchaseOrder[]>(
-      `SELECT * FROM "supplierPurchaseOrder" 
-       WHERE "distributionWarehouseId" = $1 
-       ORDER BY "createdAt" DESC 
-       LIMIT $2 OFFSET $3`,
-      [warehouseId, limit, offset],
+      `SELECT ${SUPPLIER_PURCHASE_ORDER_COLUMNS} FROM "supplierPurchaseOrder" ${scope} ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2`,
+      organizationId ? [limit, offset, organizationId] : [limit, offset],
     );
     return results || [];
   }
 
-  /**
-   * Find purchase orders by status
-   */
-  async findByStatus(status: SupplierPurchaseOrderStatus, limit: number = 50, offset: number = 0): Promise<SupplierPurchaseOrder[]> {
-    const results = await query<DbSupplierPurchaseOrder[]>(
-      `SELECT * FROM "supplierPurchaseOrder" 
-       WHERE "status" = $1 
-       ORDER BY "createdAt" DESC 
-       LIMIT $2 OFFSET $3`,
-      [status, limit, offset],
-    );
-    return results || [];
-  }
-
-  /**
-   * Find all purchase orders with pagination
-   */
-  async findAll(limit: number = 50, offset: number = 0): Promise<SupplierPurchaseOrder[]> {
-    const results = await query<DbSupplierPurchaseOrder[]>(
-      `SELECT * FROM "supplierPurchaseOrder" ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2`,
-      [limit, offset],
-    );
-    return results || [];
-  }
-
-  /**
-   * Find overdue purchase orders
-   */
+  /** Find overdue purchase orders */
   async findOverdue(): Promise<SupplierPurchaseOrder[]> {
     const now = unixTimestamp();
     const results = await query<DbSupplierPurchaseOrder[]>(
-      `SELECT * FROM "supplierPurchaseOrder" 
-       WHERE "status" NOT IN ('completed', 'cancelled') 
+      `SELECT ${SUPPLIER_PURCHASE_ORDER_COLUMNS} FROM "supplierPurchaseOrder" WHERE "status" NOT IN ('completed', 'cancelled') 
        AND "expectedDeliveryDate" IS NOT NULL 
        AND "expectedDeliveryDate" < $1
        ORDER BY "expectedDeliveryDate" ASC`,
@@ -214,9 +194,7 @@ export class SupplierPurchaseOrderRepo {
     return results || [];
   }
 
-  /**
-   * Create purchase order
-   */
+  /** Create purchase order */
   async create(params: SupplierPurchaseOrderCreateParams): Promise<SupplierPurchaseOrder> {
     const now = unixTimestamp();
     const poNumber = await this.generatePONumber();
@@ -243,9 +221,7 @@ export class SupplierPurchaseOrderRepo {
     return result;
   }
 
-  /**
-   * Update purchase order
-   */
+  /** Update purchase order */
   async update(supplierPurchaseOrderId: string, params: SupplierPurchaseOrderUpdateParams): Promise<SupplierPurchaseOrder | null> {
     const updateFields: string[] = [];
     const values: unknown[] = [];
@@ -277,9 +253,7 @@ export class SupplierPurchaseOrderRepo {
     return result;
   }
 
-  /**
-   * Update status with timestamp
-   */
+  /** Update status with timestamp */
   async updateStatus(supplierPurchaseOrderId: string, status: SupplierPurchaseOrderStatus): Promise<SupplierPurchaseOrder | null> {
     const updates: Record<string, string> = { status };
     const now = String(unixTimestamp());
@@ -328,44 +302,32 @@ export class SupplierPurchaseOrderRepo {
     return result;
   }
 
-  /**
-   * Approve purchase order
-   */
+  /** Approve purchase order */
   async approve(supplierPurchaseOrderId: string): Promise<SupplierPurchaseOrder | null> {
     return this.updateStatus(supplierPurchaseOrderId, 'approved');
   }
 
-  /**
-   * Send purchase order to supplier
-   */
+  /** Send purchase order to supplier */
   async send(supplierPurchaseOrderId: string): Promise<SupplierPurchaseOrder | null> {
     return this.updateStatus(supplierPurchaseOrderId, 'sent');
   }
 
-  /**
-   * Confirm purchase order
-   */
+  /** Confirm purchase order */
   async confirm(supplierPurchaseOrderId: string): Promise<SupplierPurchaseOrder | null> {
     return this.updateStatus(supplierPurchaseOrderId, 'confirmed');
   }
 
-  /**
-   * Complete purchase order
-   */
+  /** Complete purchase order */
   async complete(supplierPurchaseOrderId: string): Promise<SupplierPurchaseOrder | null> {
     return this.updateStatus(supplierPurchaseOrderId, 'completed');
   }
 
-  /**
-   * Cancel purchase order
-   */
+  /** Cancel purchase order */
   async cancel(supplierPurchaseOrderId: string): Promise<SupplierPurchaseOrder | null> {
     return this.updateStatus(supplierPurchaseOrderId, 'cancelled');
   }
 
-  /**
-   * Delete purchase order
-   */
+  /** Delete purchase order */
   async delete(supplierPurchaseOrderId: string): Promise<boolean> {
     const result = await queryOne<{ supplierPurchaseOrderId: string }>(
       `DELETE FROM "supplierPurchaseOrder" WHERE "supplierPurchaseOrderId" = $1 RETURNING "supplierPurchaseOrderId"`,
@@ -375,161 +337,42 @@ export class SupplierPurchaseOrderRepo {
     return !!result;
   }
 
-  // ============= Purchase Order Items =============
+  // ============= Purchase Order Items (delegated to SupplierPurchaseOrderItemRepo) =============
 
-  /**
-   * Find item by ID
-   */
+  /** Find item by ID */
   async findItemById(supplierPurchaseOrderItemId: string): Promise<SupplierPurchaseOrderItem | null> {
-    return await queryOne<DbSupplierPurchaseOrderItem>(
-      `SELECT * FROM "supplierPurchaseOrderItem" WHERE "supplierPurchaseOrderItemId" = $1`,
-      [supplierPurchaseOrderItemId],
-    );
+    return purchaseOrderItemRepo.findItemById(supplierPurchaseOrderItemId);
   }
 
-  /**
-   * Find all items for purchase order
-   */
+  /** Find all items for purchase order */
   async findItemsByOrderId(supplierPurchaseOrderId: string): Promise<SupplierPurchaseOrderItem[]> {
-    const results = await query<DbSupplierPurchaseOrderItem[]>(
-      `SELECT * FROM "supplierPurchaseOrderItem" 
-       WHERE "supplierPurchaseOrderId" = $1 
-       ORDER BY "createdAt" ASC`,
-      [supplierPurchaseOrderId],
-    );
-    return results || [];
+    return purchaseOrderItemRepo.findItemsByOrderId(supplierPurchaseOrderId);
   }
 
-  /**
-   * Create purchase order item
-   */
+  /** Create purchase order item */
   async createItem(params: SupplierPurchaseOrderItemCreateParams): Promise<SupplierPurchaseOrderItem> {
-    const now = unixTimestamp();
-    const quantity = params.quantity;
-    const unitCostCents = params.unitCostCents;
-    const taxCents = params.taxCents || 0;
-    const discountCents = params.discountCents || 0;
-    const totalCents = params.totalCents ?? quantity * unitCostCents + taxCents - discountCents;
-
-    const result = await queryOne<DbSupplierPurchaseOrderItem>(
-      `INSERT INTO "supplierPurchaseOrderItem" (
-        "supplierPurchaseOrderId", "supplierProductId", "productId", "productVariantId",
-        "sku", "supplierSku", "name", "description",
-        "quantity", "receivedQuantity", "unitCostCents", "taxCents", "discountCents", "totalCents",
-        "status", "expectedDeliveryDate", "notes",
-        "createdAt", "updatedAt"
-      ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
-      )
-      RETURNING *`,
-      [
-        params.supplierPurchaseOrderId,
-        params.supplierProductId || null,
-        params.productId,
-        params.productVariantId || null,
-        params.sku,
-        params.supplierSku || null,
-        params.name,
-        params.description || null,
-        quantity,
-        params.receivedQuantity || 0,
-        unitCostCents,
-        taxCents,
-        discountCents,
-        totalCents,
-        params.status || 'pending',
-        params.expectedDeliveryDate || null,
-        params.notes || null,
-        now,
-        now,
-      ],
-    );
-
-    if (!result) {
-      throw new FailedToCreateSupplierEntityError('Failed to create purchase order item');
-    }
-
-    return result;
+    return purchaseOrderItemRepo.createItem(params);
   }
 
-  /**
-   * Update purchase order item
-   */
+  /** Update purchase order item */
   async updateItem(
     supplierPurchaseOrderItemId: string,
     params: SupplierPurchaseOrderItemUpdateParams,
   ): Promise<SupplierPurchaseOrderItem | null> {
-    const updateFields: string[] = [];
-    const values: unknown[] = [];
-    let paramIndex = 1;
-
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined) {
-        updateFields.push(`"${key}" = $${paramIndex++}`);
-        values.push(value);
-      }
-    });
-
-    if (updateFields.length === 0) {
-      return this.findItemById(supplierPurchaseOrderItemId);
-    }
-
-    updateFields.push(`"updatedAt" = $${paramIndex++}`);
-    values.push(unixTimestamp());
-    values.push(supplierPurchaseOrderItemId);
-
-    const result = await queryOne<DbSupplierPurchaseOrderItem>(
-      `UPDATE "supplierPurchaseOrderItem" 
-       SET ${updateFields.join(', ')}
-       WHERE "supplierPurchaseOrderItemId" = $${paramIndex}
-       RETURNING *`,
-      values,
-    );
-
-    return result;
+    return purchaseOrderItemRepo.updateItem(supplierPurchaseOrderItemId, params);
   }
 
-  /**
-   * Receive purchase order item
-   */
+  /** Receive purchase order item */
   async receiveItem(supplierPurchaseOrderItemId: string, quantityReceived: number): Promise<SupplierPurchaseOrderItem | null> {
-    const item = await this.findItemById(supplierPurchaseOrderItemId);
-
-    if (!item) {
-      throw new PurchaseOrderItemNotFoundError(supplierPurchaseOrderItemId);
-    }
-
-    const newReceivedQuantity = item.receivedQuantity + quantityReceived;
-    let newStatus: SupplierPurchaseOrderItemStatus = 'pending';
-
-    if (newReceivedQuantity >= item.quantity) {
-      newStatus = 'received';
-    } else if (newReceivedQuantity > 0) {
-      newStatus = 'partial';
-    }
-
-    return this.updateItem(supplierPurchaseOrderItemId, {
-      receivedQuantity: newReceivedQuantity,
-      status: newStatus,
-      ...(newStatus === 'received' ? { receivedAt: unixTimestamp() as unknown } : {}),
-    });
+    return purchaseOrderItemRepo.receiveItem(supplierPurchaseOrderItemId, quantityReceived);
   }
 
-  /**
-   * Delete purchase order item
-   */
+  /** Delete purchase order item */
   async deleteItem(supplierPurchaseOrderItemId: string): Promise<boolean> {
-    const result = await queryOne<{ supplierPurchaseOrderItemId: string }>(
-      `DELETE FROM "supplierPurchaseOrderItem" WHERE "supplierPurchaseOrderItemId" = $1 RETURNING "supplierPurchaseOrderItemId"`,
-      [supplierPurchaseOrderItemId],
-    );
-
-    return !!result;
+    return purchaseOrderItemRepo.deleteItem(supplierPurchaseOrderItemId);
   }
 
-  /**
-   * Get purchase order statistics
-   */
+  /** Get purchase order statistics */
   async getStatistics(): Promise<{
     total: number;
     draft: number;

@@ -1,4 +1,5 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { type AxiosInstance } from 'axios';
+import { createInProcessClient } from './appClient';
 
 // Global type for per-test-file database isolation
 declare global {
@@ -22,24 +23,31 @@ const getTestDbHeaders = (): Record<string, string> => {
 };
 
 /**
- * Create a configured API client for testing
+ * Create a configured API client for testing.
+ *
+ * Default: an in-process supertest-backed client (TEST-01) — requests are
+ * dispatched against `createApp()` in the same jest worker, so no server
+ * needs to be running. Set `API_URL` to force the legacy axios-over-HTTP
+ * client against a live server.
  */
-export const createTestClient = (baseURL: string = 'http://localhost:3000'): AxiosInstance => {
+export const createTestClient = (baseURL?: string): AxiosInstance => {
+  const target = baseURL ?? process.env.API_URL;
+  const commonHeaders = {
+    ...getTestDbHeaders(),
+    Accept: 'application/json',
+    'X-Test-Request': 'true',
+    Origin: 'http://localhost',
+    'Sec-Fetch-Site': 'same-origin',
+  };
+  if (!target) {
+    const client = createInProcessClient();
+    client.defaults.headers.common = commonHeaders;
+    return client;
+  }
   return axios.create({
-    baseURL,
-    validateStatus: () => true, // Don't throw HTTP errors so we can test them
-    timeout: 10000, // 10 second timeout to prevent hanging
-    headers: {
-      ...getTestDbHeaders(),
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true', // Skip rate limiting for test requests
-      // Same-origin browser metadata — axios omits these, but real browsers
-      // always send them on form posts, and the CSRF layers require them on
-      // cookie-authenticated unsafe requests.
-      Origin: new URL(baseURL).origin,
-      'Sec-Fetch-Site': 'same-origin',
-    },
+    baseURL: target,
+    headers: commonHeaders,
+    validateStatus: () => true,
   });
 };
 
@@ -70,8 +78,7 @@ export const loginTestUser = async (
     );
 
     if (response.status !== 200 || !response.data?.accessToken) {
-      // Return empty string instead of throwing to prevent cascade failures
-      return '';
+      throw new Error(`Customer login failed: HTTP ${response.status} — no accessToken (check server is up and seed user ${email} exists)`);
     }
 
     cachedCustomerToken = response.data.accessToken;
@@ -79,8 +86,8 @@ export const loginTestUser = async (
 
     return response.data.accessToken;
   } catch (error: unknown) {
-    console.error('❌ Customer login error (server may not be running):', (error as Error).message);
-    return '';
+    if (error instanceof Error && error.message.startsWith('Customer login failed')) throw error;
+    throw new Error(`Customer login request failed: ${(error as Error).message} — is the app under test running?`, { cause: error });
   }
 };
 
@@ -107,7 +114,9 @@ export const loginTestAdmin = async (client: AxiosInstance): Promise<string> => 
     );
 
     if (response.status !== 200 || !response.data?.accessToken) {
-      return '';
+      throw new Error(
+        `Organization login failed: HTTP ${response.status} — no accessToken (check server is up and seed user merchant@example.com exists)`,
+      );
     }
 
     cachedAdminToken = response.data.accessToken;
@@ -115,8 +124,8 @@ export const loginTestAdmin = async (client: AxiosInstance): Promise<string> => 
 
     return response.data.accessToken;
   } catch (error: unknown) {
-    console.error('❌ Organization login error (server may not be running):', (error as Error).message);
-    return '';
+    if (error instanceof Error && error.message.startsWith('Organization login failed')) throw error;
+    throw new Error(`Organization login request failed: ${(error as Error).message} — is the app under test running?`, { cause: error });
   }
 };
 

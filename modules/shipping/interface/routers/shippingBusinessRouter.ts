@@ -6,6 +6,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   calculateRates,
   createCarrier,
@@ -46,7 +47,15 @@ import {
 } from '../controllers/shippingController';
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use(
+  ['/carriers', '/methods', '/zones', '/rates', '/packaging-types', '/calculate-rates', '/labels', '/track', '/surcharges'],
+  isOrganizationLoggedIn,
+);
+router.use(
+  ['/carriers', '/methods', '/zones', '/rates', '/packaging-types', '/calculate-rates', '/labels', '/track', '/surcharges'],
+  requireResourceAccess('shipping'),
+  requireStoreAccess(),
+);
 
 // ============================================================================
 // Carriers
@@ -111,7 +120,7 @@ router.post('/calculate-rates', asyncHandler(calculateRates));
 router.post('/labels', asyncHandler(createLabel));
 router.get('/labels/:id', asyncHandler(getLabel));
 router.get('/labels/order/:orderId', asyncHandler(getLabelsByOrder));
-router.post('/labels/:id/void', asyncHandler(voidLabel));
+router.post('/labels/:id/void', requirePermission('shipping', 'manage'), asyncHandler(voidLabel));
 
 // ============================================================================
 // Tracking

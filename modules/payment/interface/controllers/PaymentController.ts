@@ -24,6 +24,7 @@ import type {
 } from '../../domain/repositories/PaymentGatewayRepository';
 import { TransactionStatus } from '../../domain/valueObjects/PaymentStatus';
 import { isUuid } from '../../../../libs/uuid';
+import { parsePagination } from 'libs/validation';
 
 function respond(req: HttpRequest, res: HttpResponse, data: unknown, statusCode: number = 200): void {
   jsonResponse(res, statusCode, { success: true, data });
@@ -44,10 +45,11 @@ export const getMyTransactions = async (req: HttpRequest, res: HttpResponse): Pr
     return;
   }
 
-  const { limit, offset } = req.query;
+  const { limit, offset, cursor } = req.query;
   const result = await managePaymentRecordsUseCase.findTransactionsByCustomerId(customerId, {
-    limit: parseInt(limit as string) || 20,
-    offset: parseInt(offset as string) || 0,
+    limit: parsePagination({ limit }, 20).limit,
+    offset: parsePagination({ offset }).offset,
+    cursor: cursor as string | undefined,
   });
 
   respond(req, res, result);
@@ -70,7 +72,7 @@ export const getPaymentMethods = async (req: HttpRequest, res: HttpResponse): Pr
 // ============================================================================
 
 export const listTransactions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { orderId, customerId, status, gatewayId, startDate, endDate, limit, offset, orderBy, orderDirection } = req.query;
+  const { orderId, customerId, status, gatewayId, startDate, endDate, limit, offset, orderBy, orderDirection, cursor } = req.query;
 
   const filters: {
     orderId?: string;
@@ -87,13 +89,13 @@ export const listTransactions = async (req: HttpRequest, res: HttpResponse): Pro
   if (startDate) filters.startDate = new Date(startDate as string);
   if (endDate) filters.endDate = new Date(endDate as string);
 
-  const command = new ListTransactionsCommand(
-    Object.keys(filters).length > 0 ? filters : undefined,
-    parseInt(limit as string) || 50,
-    parseInt(offset as string) || 0,
-    (orderBy as string) || 'createdAt',
-    (orderDirection as 'asc' | 'desc') || 'desc',
-  );
+  const command = new ListTransactionsCommand(Object.keys(filters).length > 0 ? filters : undefined, {
+    limit: parsePagination({ limit }, 50).limit,
+    offset: parsePagination({ offset }).offset,
+    orderBy: (orderBy as string) || 'createdAt',
+    orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
+    cursor: cursor as string | undefined,
+  });
 
   const result = await listTransactionsUseCase.execute(command);
 

@@ -4,6 +4,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { PricingValidationError, FailedToCreatePricingError } from '../../domain/errors/PricingErrors';
 import type { CurrencyExchangeRate as DbCurrencyExchangeRate } from '../../../../libs/db/types';
 
+import { CURRENCY_EXCHANGE_RATE_COLUMNS } from 'libs/db/columns';
 export type CurrencyExchangeRateCreateParams = Omit<
   CurrencyExchangeRate,
   'currencyExchangeRateId' | 'createdAt' | 'updatedAt' | 'inverseRate' | 'lastUpdated'
@@ -18,9 +19,10 @@ class CurrencyExchangeRateRepo {
    * Find exchange rate by ID
    */
   async findById(currencyExchangeRateId: string): Promise<CurrencyExchangeRate | null> {
-    return await queryOne<DbCurrencyExchangeRate>(`SELECT * FROM "${Table.CurrencyExchangeRate}" WHERE "currencyExchangeRateId" = $1`, [
-      currencyExchangeRateId,
-    ]);
+    return await queryOne<DbCurrencyExchangeRate>(
+      `SELECT ${CURRENCY_EXCHANGE_RATE_COLUMNS} FROM "${Table.CurrencyExchangeRate}" WHERE "currencyExchangeRateId" = $1`,
+      [currencyExchangeRateId],
+    );
   }
 
   /**
@@ -30,7 +32,7 @@ class CurrencyExchangeRateRepo {
     const now = unixTimestamp();
 
     return await queryOne<DbCurrencyExchangeRate>(
-      `SELECT * FROM "${Table.CurrencyExchangeRate}" 
+      `SELECT ${CURRENCY_EXCHANGE_RATE_COLUMNS} FROM "${Table.CurrencyExchangeRate}" 
        WHERE "sourceCurrencyId" = $1 
        AND "targetCurrencyId" = $2 
        AND "isActive" = true
@@ -46,7 +48,7 @@ class CurrencyExchangeRateRepo {
    * Find all rates for source currency
    */
   async findBySourceCurrency(sourceCurrencyId: string, activeOnly: boolean = true): Promise<CurrencyExchangeRate[]> {
-    let sql = `SELECT * FROM "${Table.CurrencyExchangeRate}" WHERE "sourceCurrencyId" = $1`;
+    let sql = `SELECT ${CURRENCY_EXCHANGE_RATE_COLUMNS} FROM "${Table.CurrencyExchangeRate}" WHERE "sourceCurrencyId" = $1`;
     const params: unknown[] = [sourceCurrencyId];
 
     if (activeOnly) {
@@ -63,7 +65,7 @@ class CurrencyExchangeRateRepo {
    * Find all rates for target currency
    */
   async findByTargetCurrency(targetCurrencyId: string, activeOnly: boolean = true): Promise<CurrencyExchangeRate[]> {
-    let sql = `SELECT * FROM "${Table.CurrencyExchangeRate}" WHERE "targetCurrencyId" = $1`;
+    let sql = `SELECT ${CURRENCY_EXCHANGE_RATE_COLUMNS} FROM "${Table.CurrencyExchangeRate}" WHERE "targetCurrencyId" = $1`;
     const params: unknown[] = [targetCurrencyId];
 
     if (activeOnly) {
@@ -80,7 +82,7 @@ class CurrencyExchangeRateRepo {
    * Find rates by provider
    */
   async findByProvider(provider: string, activeOnly: boolean = true): Promise<CurrencyExchangeRate[]> {
-    let sql = `SELECT * FROM "${Table.CurrencyExchangeRate}" WHERE "provider" = $1`;
+    let sql = `SELECT ${CURRENCY_EXCHANGE_RATE_COLUMNS} FROM "${Table.CurrencyExchangeRate}" WHERE "provider" = $1`;
     const params: unknown[] = [provider];
 
     if (activeOnly) {
@@ -100,7 +102,7 @@ class CurrencyExchangeRateRepo {
     const now = unixTimestamp();
 
     const results = await query<DbCurrencyExchangeRate[]>(
-      `SELECT * FROM "${Table.CurrencyExchangeRate}" 
+      `SELECT ${CURRENCY_EXCHANGE_RATE_COLUMNS} FROM "${Table.CurrencyExchangeRate}" 
        WHERE "effectiveTo" IS NOT NULL 
        AND "effectiveTo" < $1
        AND "isActive" = true
@@ -115,7 +117,7 @@ class CurrencyExchangeRateRepo {
    */
   async findEffectiveAt(effectiveDate: string): Promise<CurrencyExchangeRate[]> {
     const results = await query<DbCurrencyExchangeRate[]>(
-      `SELECT * FROM "${Table.CurrencyExchangeRate}" 
+      `SELECT ${CURRENCY_EXCHANGE_RATE_COLUMNS} FROM "${Table.CurrencyExchangeRate}" 
        WHERE "effectiveFrom" <= $1
        AND ("effectiveTo" IS NULL OR "effectiveTo" >= $1)
        AND "isActive" = true

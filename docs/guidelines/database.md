@@ -159,6 +159,38 @@ Runtime facts to keep in mind when mapping:
 
 Always use parameterized queries (`$1`, `$2`, …). Never interpolate user input into SQL strings.
 
+**`ORDER BY` is the one place placeholders can't help** — column names and sort direction can't be `$N` parameters. Any `orderBy` / `orderDirection` arriving from a request must go through `buildOrderClause()` / `sanitizeOrderBy()` / `sanitizeSortDirection()` from `libs/db/searchHelpers` with a compile-time allowlist of sortable columns:
+
+```typescript
+const SORTABLE = ['name', 'createdAt', 'updatedAt'] as const;
+const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, SORTABLE, 'createdAt');
+// `... ORDER BY ${orderClause} LIMIT $1 OFFSET $2`
+```
+
+TypeScript unions like `orderDirection?: 'asc' | 'desc'` are **not** a defense — request input bypasses the type system at runtime. `yarn lint:sql` fails on any `ORDER BY` clause that interpolates an unsanitized expression.
+
+## Transactions (`withTransaction`)
+
+Wrap multi-statement writes in `withTransaction()` from `libs/db`:
+
+```typescript
+import { withTransaction } from '../../libs/db';
+
+await withTransaction(async (tx) => {
+  await tx.query(`INSERT INTO "order" ...`, [...]);
+  await orderRepository.saveItems(items); // joins the same transaction
+});
+```
+
+The transaction's dedicated `PoolClient` is propagated through `AsyncLocalStorage` (`libs/db/transactionContext.ts`), so **every** `query()` / `queryOne()` call inside the callback — in any helper or repository, whether or not it receives the `TxClient` — runs on the same connection and commits or rolls back atomically.
+
+Rules:
+
+- **Prefer passing `tx` explicitly** at use-case boundaries where transaction scope should be visible; it also fails loudly if a `TxClient` is accidentally used after the callback returns.
+- **Never start a parallel transaction on a second connection inside `fn`** — nested `withTransaction()` calls reuse the same connection and isolate via `SAVEPOINT` / `RELEASE SAVEPOINT` (`ROLLBACK TO SAVEPOINT` on failure), so partial rollback works as expected.
+- `getTransactionClient()` (exported from `libs/db`) returns the active transaction client when infrastructure code needs the raw connection.
+- Statements issued before `fn` returns are committed together; **do not `await` work inside `fn` that must outlive the transaction** (e.g. fire-and-forget side effects) — emit events instead.
+
 ## Generated Types & Schema Checks
 
 `libs/db/types.ts` is generated from the live database by `yarn db:types`

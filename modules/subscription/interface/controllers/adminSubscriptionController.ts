@@ -9,6 +9,7 @@ import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { buildFormObject, FieldConfig } from '../../../../libs/formParsing';
 import { manageAdminSubscriptionsUseCase as manageSubscriptionsUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Helper Functions
@@ -44,8 +45,8 @@ function calculateNextBillingDate(fromDate: Date, interval: string, count: numbe
 export const listSubscriptionPlans = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const productId = req.query.productId as string;
   const activeOnly = req.query.activeOnly !== 'false';
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   // For now, get all plans (would need to filter by product in a real implementation)
   const plans = await manageSubscriptionsUseCase.getSubscriptionPlans(productId || 'any', activeOnly);
@@ -210,8 +211,8 @@ export const deleteSubscriptionPlan = async (req: HttpRequest, res: HttpResponse
 export const listCustomerSubscriptions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const customerId = req.query.customerId as string;
   const status = req.query.status as string;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const result = await manageSubscriptionsUseCase.getCustomerSubscriptions(
     {

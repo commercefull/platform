@@ -6,13 +6,16 @@ import type { PaymentRefund as DbPaymentRefund } from '../../../../libs/db/types
 
 class PaymentRefundRepo implements PaymentRefundRepository {
   async findRefundById(refundId: string): Promise<PaymentRefund | null> {
-    const row = await queryOne<DbPaymentRefund>('SELECT * FROM "paymentRefund" WHERE "paymentRefundId" = $1', [refundId]);
+    const row = await queryOne<DbPaymentRefund>(
+      'SELECT "paymentRefundId", "createdAt", "updatedAt", "orderPaymentId", "orderId", "transactionId", "amountCents", "currencyCode", "reason", "status", "refundId", "paymentTransactionId", "externalRefundId", "gatewayResponse", "errorCode", "errorMessage", "processedAt", "metadata" FROM "paymentRefund" WHERE "paymentRefundId" = $1',
+      [refundId],
+    );
     return row ? this.mapToRefund(row) : null;
   }
 
   async findRefundsByTransactionId(transactionId: string): Promise<PaymentRefund[]> {
     const rows = await query<DbPaymentRefund[]>(
-      'SELECT * FROM "paymentRefund" WHERE "paymentTransactionId" = $1 ORDER BY "createdAt" DESC',
+      'SELECT "paymentRefundId", "createdAt", "updatedAt", "orderPaymentId", "orderId", "transactionId", "amountCents", "currencyCode", "reason", "status", "refundId", "paymentTransactionId", "externalRefundId", "gatewayResponse", "errorCode", "errorMessage", "processedAt", "metadata" FROM "paymentRefund" WHERE "paymentTransactionId" = $1 ORDER BY "createdAt" DESC',
       [transactionId],
     );
     return (rows || []).map(row => this.mapToRefund(row));

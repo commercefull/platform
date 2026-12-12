@@ -8,8 +8,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { SEEDED_PRODUCT_ID, SEEDED_STORE_WAREHOUSE_ID } from './testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Inventory Reservation Concurrency Tests', () => {
   let client: AxiosInstance;

@@ -8,6 +8,7 @@ import {
   calculateCouponDiscountUseCase,
   manageCouponsUseCase,
 } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 interface ValidateCouponBody {
   code: string;
@@ -30,8 +31,8 @@ export const getActiveCoupons = async (req: HttpRequest, res: HttpResponse): Pro
   const { organizationId, limit, offset, orderBy, direction } = req.query;
 
   const coupons = await manageCouponsUseCase.findActiveCoupons(organizationId as string | undefined, {
-    limit: limit ? parseInt(limit as string) : undefined,
-    offset: offset ? parseInt(offset as string) : undefined,
+    limit: limit ? parsePagination({ limit }).limit : undefined,
+    offset: offset ? parsePagination({ offset }).offset : undefined,
     orderBy: orderBy as string | undefined,
     direction: direction as 'ASC' | 'DESC' | undefined,
   });
@@ -40,8 +41,8 @@ export const getActiveCoupons = async (req: HttpRequest, res: HttpResponse): Pro
     success: true,
     data: coupons || [],
     pagination: {
-      limit: limit ? parseInt(limit as string) : 50,
-      offset: offset ? parseInt(offset as string) : 0,
+      limit: limit ? parsePagination({ limit }).limit : 50,
+      offset: offset ? parsePagination({ offset }).offset : 0,
     },
   });
 };

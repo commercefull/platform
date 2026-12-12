@@ -1,4 +1,5 @@
 import { eventBus, EventPayload } from './eventBus';
+import { setEventTransport } from './transportRegistry';
 
 describe('EventBus error boundaries', () => {
   afterEach(() => {
@@ -90,5 +91,34 @@ describe('EventBus error boundaries', () => {
     await eventBus.emit('customer.registered', { customerId: 'c1' });
     expect(handler).toHaveBeenCalledTimes(1);
     eventBus.unregisterHandler('customer.registered', handler);
+  });
+
+  it('should not trigger unhandledRejection on fire-and-forget emit() when transport publish rejects', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    setEventTransport({
+      provider: 'postgres',
+      publisher: { publish: jest.fn().mockRejectedValue(new Error('db write failed')) },
+    });
+    try {
+      // Fire-and-forget: returned promise rejects, must already be marked handled
+      void eventBus.emit('order.created', { orderId: 'o-unawaited' });
+      await new Promise(resolve => setImmediate(resolve));
+      expect(unhandled).toHaveLength(0);
+
+      // Awaiting callers still observe the rejection
+      await expect(eventBus.emit('order.created', { orderId: 'o-awaited' })).rejects.toThrow('db write failed');
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      setEventTransport({
+        provider: 'memory',
+        publisher: {
+          publish: async payload => {
+            await eventBus.dispatch(payload).catch(() => {});
+          },
+        },
+      });
+    }
   });
 });

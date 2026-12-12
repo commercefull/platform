@@ -171,7 +171,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
+<script nonce="<%= cspNonce %>">
   const forecastCtx = document.getElementById('forecastChart').getContext('2d');
   new Chart(forecastCtx, {
     type: 'line',

@@ -2,13 +2,12 @@ import { redirectResponse } from 'libs/apiResponse';
 import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { storefrontRespond } from '../../../../libs/storefrontRespond';
-import { listProductsUseCase } from '../../../product/application/useCases/wired';
-import { ListProductsCommand } from '../../../product/application/useCases/ListProducts';
+import { listProductsUseCase, ListProductsCommand } from '../../../product/application/useCases/wired';
 
 // GET: home page
 export const getHomePage = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   // Get featured/latest products
-  const productCommand = new ListProductsCommand({ isFeatured: true }, 9, 0);
+  const productCommand = new ListProductsCommand({ isFeatured: true }, { limit: 9 });
   const productResult = await listProductsUseCase.execute(productCommand);
 
   storefrontRespond(req, res, 'page/home', {

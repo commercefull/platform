@@ -4,6 +4,7 @@ import type { StoreAssortmentRepository } from '../../domain/repositories/Assort
 import { StoreAssortment, type AssortmentMode } from '../../domain/entities/StoreAssortment';
 import { StoreAssortmentEntry, type AssortmentTargetType, type AssortmentEffect } from '../../domain/entities/StoreAssortmentEntry';
 
+import { ASSORTMENT_STORE_COLUMNS, ASSORTMENT_STORE_ENTRY_COLUMNS } from 'libs/db/columns';
 function mapToStoreAssortment(row: DbAssortmentStore): StoreAssortment {
   return StoreAssortment.reconstitute({
     storeId: row.storeId,
@@ -29,7 +30,9 @@ function mapToEntry(row: DbAssortmentStoreEntry): StoreAssortmentEntry {
 
 class StoreAssortmentRepositoryImpl implements StoreAssortmentRepository {
   async findByStoreId(storeId: string): Promise<StoreAssortment | null> {
-    const row = await queryOne<DbAssortmentStore>(`SELECT * FROM "assortmentStore" WHERE "storeId" = $1`, [storeId]);
+    const row = await queryOne<DbAssortmentStore>(`SELECT ${ASSORTMENT_STORE_COLUMNS} FROM "assortmentStore" WHERE "storeId" = $1`, [
+      storeId,
+    ]);
     return row ? mapToStoreAssortment(row) : null;
   }
 
@@ -48,7 +51,7 @@ class StoreAssortmentRepositoryImpl implements StoreAssortmentRepository {
 
   async findEntriesByStoreId(storeId: string): Promise<StoreAssortmentEntry[]> {
     const rows = await query<DbAssortmentStoreEntry[]>(
-      `SELECT * FROM "assortmentStoreEntry" WHERE "storeId" = $1 ORDER BY "position" ASC, "createdAt" ASC`,
+      `SELECT ${ASSORTMENT_STORE_ENTRY_COLUMNS} FROM "assortmentStoreEntry" WHERE "storeId" = $1 ORDER BY "position" ASC, "createdAt" ASC`,
       [storeId],
     );
     return (rows ?? []).map(mapToEntry);
@@ -59,8 +62,7 @@ class StoreAssortmentRepositoryImpl implements StoreAssortmentRepository {
     // Channel-aware uniqueness is expressed with partial indexes that ON
     // CONFLICT cannot infer, so resolve the existing row explicitly.
     const existing = await queryOne<DbAssortmentStoreEntry>(
-      `SELECT * FROM "assortmentStoreEntry"
-       WHERE "storeId" = $1 AND "targetType" = $2 AND "targetId" = $3 AND "channelId" IS NOT DISTINCT FROM $4`,
+      `SELECT ${ASSORTMENT_STORE_ENTRY_COLUMNS} FROM "assortmentStoreEntry" WHERE "storeId" = $1 AND "targetType" = $2 AND "targetId" = $3 AND "channelId" IS NOT DISTINCT FROM $4`,
       [p.storeId, p.targetType, p.targetId, p.channelId ?? null],
     );
 

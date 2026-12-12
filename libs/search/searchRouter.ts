@@ -19,6 +19,7 @@
 import { createHttpRouter } from '../http';
 import { asyncHandler } from '../asyncHandler';
 import { isOrganizationLoggedIn } from '../auth';
+import { requireResourceAccess } from '../rbac/middleware';
 import searchController from './searchController';
 
 // Customer router (public)
@@ -29,6 +30,7 @@ searchCustomerRouter.get('/search/autocomplete', asyncHandler(searchController.a
 
 // Business router (auth required)
 export const searchBusinessRouter = createHttpRouter();
+searchBusinessRouter.use(isOrganizationLoggedIn, requireResourceAccess('product'));
 
 searchBusinessRouter.get('/search/health', isOrganizationLoggedIn, asyncHandler(searchController.health.bind(searchController)));
 

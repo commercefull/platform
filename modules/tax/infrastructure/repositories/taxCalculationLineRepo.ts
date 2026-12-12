@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateTaxError } from '../../domain/errors/TaxErrors';
 import type { TaxCalculationLine as DbTaxCalculationLine } from '../../../../libs/db/types';
 
+import { TAX_CALCULATION_LINE_COLUMNS } from 'libs/db/columns';
 type TaxCalculationLine = DbTaxCalculationLine;
 
 type TaxCalculationLineCreateParams = Omit<TaxCalculationLine, 'taxCalculationLineId' | 'createdAt' | 'updatedAt'>;
@@ -17,22 +18,27 @@ type TaxCalculationLineUpdateParams = Partial<
 
 class TaxCalculationLineRepo {
   async findById(id: string): Promise<TaxCalculationLine | null> {
-    return await queryOne<DbTaxCalculationLine>(`SELECT * FROM "taxCalculationLine" WHERE "taxCalculationLineId" = $1`, [id]);
+    return await queryOne<DbTaxCalculationLine>(
+      `SELECT ${TAX_CALCULATION_LINE_COLUMNS} FROM "taxCalculationLine" WHERE "taxCalculationLineId" = $1`,
+      [id],
+    );
   }
 
   async findByCalculation(calculationId: string): Promise<TaxCalculationLine[]> {
     return (
-      (await query<DbTaxCalculationLine[]>(`SELECT * FROM "taxCalculationLine" WHERE "calculationId" = $1 ORDER BY "createdAt" ASC`, [
-        calculationId,
-      ])) || []
+      (await query<DbTaxCalculationLine[]>(
+        `SELECT ${TAX_CALCULATION_LINE_COLUMNS} FROM "taxCalculationLine" WHERE "calculationId" = $1 ORDER BY "createdAt" ASC`,
+        [calculationId],
+      )) || []
     );
   }
 
   async findByLineItem(lineItemId: string): Promise<TaxCalculationLine[]> {
     return (
-      (await query<DbTaxCalculationLine[]>(`SELECT * FROM "taxCalculationLine" WHERE "lineItemId" = $1 ORDER BY "createdAt" DESC`, [
-        lineItemId,
-      ])) || []
+      (await query<DbTaxCalculationLine[]>(
+        `SELECT ${TAX_CALCULATION_LINE_COLUMNS} FROM "taxCalculationLine" WHERE "lineItemId" = $1 ORDER BY "createdAt" DESC`,
+        [lineItemId],
+      )) || []
     );
   }
 

@@ -3,6 +3,7 @@ import { Table, ProductVariant } from '../../../../libs/db/types';
 import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductVariant as DbProductVariant } from '../../../../libs/db/types';
 
+import { PRODUCT_VARIANT_COLUMNS } from 'libs/db/columns';
 // Use ProductVariant type directly from libs/db/types.ts
 export type { ProductVariant };
 
@@ -11,23 +12,35 @@ type UpdateProps = Partial<Omit<CreateProps, 'productId'>>;
 
 export class VariantRepo {
   async findOne(id: string): Promise<ProductVariant | null> {
-    return queryOne<DbProductVariant>(`SELECT * FROM "${Table.ProductVariant}" WHERE "productVariantId" = $1`, [id]);
+    return queryOne<DbProductVariant>(`SELECT ${PRODUCT_VARIANT_COLUMNS} FROM "${Table.ProductVariant}" WHERE "productVariantId" = $1`, [
+      id,
+    ]);
   }
 
   async findBySku(sku: string): Promise<ProductVariant | null> {
-    return queryOne<DbProductVariant>(`SELECT * FROM "${Table.ProductVariant}" WHERE "sku" = $1`, [sku]);
+    return queryOne<DbProductVariant>(`SELECT ${PRODUCT_VARIANT_COLUMNS} FROM "${Table.ProductVariant}" WHERE "sku" = $1`, [sku]);
   }
 
   async findByProduct(productId: string): Promise<ProductVariant[]> {
-    return (await query<DbProductVariant[]>(`SELECT * FROM "${Table.ProductVariant}" WHERE "productId" = $1`, [productId])) || [];
+    return (
+      (await query<DbProductVariant[]>(`SELECT ${PRODUCT_VARIANT_COLUMNS} FROM "${Table.ProductVariant}" WHERE "productId" = $1`, [
+        productId,
+      ])) || []
+    );
   }
 
   async findDefaultVariant(productId: string): Promise<ProductVariant | null> {
-    return queryOne<DbProductVariant>(`SELECT * FROM "${Table.ProductVariant}" WHERE "productId" = $1 AND "isDefault" = true`, [productId]);
+    return queryOne<DbProductVariant>(
+      `SELECT ${PRODUCT_VARIANT_COLUMNS} FROM "${Table.ProductVariant}" WHERE "productId" = $1 AND "isDefault" = true`,
+      [productId],
+    );
   }
 
   async findInStock(_minQuantity = 1): Promise<ProductVariant[]> {
-    return (await query<DbProductVariant[]>(`SELECT * FROM "${Table.ProductVariant}" WHERE "status" = 'active'`, [])) || [];
+    return (
+      (await query<DbProductVariant[]>(`SELECT ${PRODUCT_VARIANT_COLUMNS} FROM "${Table.ProductVariant}" WHERE "status" = 'active'`, [])) ||
+      []
+    );
   }
 
   async create(props: CreateProps): Promise<ProductVariant> {

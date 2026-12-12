@@ -247,7 +247,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function editCompany(id) { window.location.href = `/admin/programs/b2b/companies/${id}/edit`; }
   async function approveCompany(id) {
     if (!confirm('<%= t('b2b:b2bProgram.confirmApproveCompany') %>')) return;

@@ -17,7 +17,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, loginTestUser, expectStatus } from '../testUtils';
+import { loginTestAdmin, loginTestUser, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Seeded fixtures
 const SEEDED_ORDER_ID = '00000000-0000-0000-0000-000000000200';

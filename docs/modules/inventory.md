@@ -55,59 +55,59 @@ The Inventory feature manages product stock levels, reservations, and availabili
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                     | Controller                               | Description                             |
-| ------ | ------------------------------------------------------------ | ---------------------------------------- | --------------------------------------- |
-| GET    | `/admin/dispatches`                                          | `asyncHandler(listDispatches)`           | —                                       |
-| POST   | `/admin/dispatches`                                          | `asyncHandler(createDispatch)`           | —                                       |
-| GET    | `/admin/dispatches/:dispatchId`                              | `asyncHandler(viewDispatch)`             | —                                       |
-| POST   | `/admin/dispatches/:dispatchId/approve`                      | `asyncHandler(approveDispatch)`          | —                                       |
-| POST   | `/admin/dispatches/:dispatchId/cancel`                       | `asyncHandler(cancelDispatch)`           | —                                       |
-| POST   | `/admin/dispatches/:dispatchId/dispatch`                     | `asyncHandler(markDispatched)`           | —                                       |
-| POST   | `/admin/dispatches/:dispatchId/receive`                      | `asyncHandler(receiveDispatch)`          | —                                       |
-| GET    | `/admin/dispatches/create`                                   | `asyncHandler(createDispatchForm)`       | —                                       |
-| GET    | `/admin/inventory`                                           | `asyncHandler(listInventory)`            | —                                       |
-| GET    | `/admin/inventory/:inventoryLevelId/history`                 | `asyncHandler(viewInventoryHistory)`     | —                                       |
-| POST   | `/admin/inventory/adjust`                                    | `asyncHandler(adjustStock)`              | —                                       |
-| GET    | `/admin/inventory/allocation-rules`                          | `asyncHandler(listAllocationRules)`      | —                                       |
-| POST   | `/admin/inventory/allocation-rules`                          | `asyncHandler(createAllocationRule)`     | —                                       |
-| DELETE | `/admin/inventory/allocation-rules/:allocationRuleId`        | `asyncHandler(deleteAllocationRule)`     | —                                       |
-| GET    | `/admin/inventory/locations`                                 | `asyncHandler(listLocations)`            | —                                       |
-| GET    | `/admin/inventory/low-stock`                                 | `asyncHandler(lowStockReport)`           | —                                       |
-| GET    | `/business/inventory`                                        | `asyncHandler(listInventoryLocations)`   | —                                       |
-| GET    | `/business/inventory/:inventoryId`                           | `asyncHandler(getInventoryLocation)`     | —                                       |
-| POST   | `/business/inventory/:inventoryId/adjust`                    | `asyncHandler(adjustStock)`              | —                                       |
-| POST   | `/business/inventory/:inventoryId/reserve`                   | `asyncHandler(reserveStock)`             | —                                       |
-| POST   | `/business/inventory/:inventoryId/restock`                   | `asyncHandler(adjustStock)`              | —                                       |
-| POST   | `/business/inventory/items`                                  | `asyncHandler(createInventoryItem)`      | —                                       |
-| GET    | `/business/inventory/items`                                  | `asyncHandler(listInventoryItems)`       | —                                       |
-| GET    | `/business/inventory/items/lookup`                           | `asyncHandler(getInventoryItem)`         | —                                       |
-| GET    | `/business/inventory/locations`                              | `asyncHandler(listInventoryLocations)`   | —                                       |
-| POST   | `/business/inventory/locations`                              | `asyncHandler(createInventoryLocation)`  | —                                       |
-| GET    | `/business/inventory/locations/:inventoryLocationId`         | `asyncHandler(getInventoryLocation)`     | —                                       |
-| PUT    | `/business/inventory/locations/:inventoryLocationId`         | `asyncHandler(updateInventoryLocation)`  | —                                       |
-| DELETE | `/business/inventory/locations/:inventoryLocationId`         | `asyncHandler(deleteInventoryLocation)`  | —                                       |
-| POST   | `/business/inventory/locations/:inventoryLocationId/adjust`  | `asyncHandler(adjustStock)`              | —                                       |
-| POST   | `/business/inventory/locations/:inventoryLocationId/release` | `asyncHandler(releaseReservation)`       | —                                       |
-| POST   | `/business/inventory/locations/:inventoryLocationId/reserve` | `asyncHandler(reserveStock)`             | —                                       |
-| GET    | `/business/inventory/locations/low-stock`                    | `asyncHandler(getLowStock)`              | —                                       |
-| GET    | `/business/inventory/locations/out-of-stock`                 | `asyncHandler(getOutOfStock)`            | —                                       |
-| GET    | `/business/inventory/low-stock`                              | `asyncHandler(getLowStock)`              | —                                       |
-| POST   | `/business/inventory/pools`                                  | `asyncHandler(createInventoryPool)`      | —                                       |
-| POST   | `/business/inventory/pools/allocate`                         | `asyncHandler(allocateFromPool)`         | —                                       |
-| PUT    | `/business/inventory/products/:productId/threshold`          | `asyncHandler(setLowStockThreshold)`     | —                                       |
-| POST   | `/business/inventory/reservations/:reservationId/confirm`    | `asyncHandler(confirmReservation)`       | —                                       |
-| GET    | `/business/inventory/transactions/product/:productId`        | `asyncHandler(getTransactionHistory)`    | —                                       |
-| GET    | `/business/inventory/transactions/types`                     | `asyncHandler(getTransactionTypes)`      | —                                       |
-| POST   | `/business/inventory/transfer`                               | `asyncHandler(transferStock)`            | —                                       |
-| POST   | `/business/inventory/transfer-between-stores`                | `asyncHandler(transferBetweenStores)`    | —                                       |
-| GET    | `/customer/inventory/availability/:sku`                      | `asyncHandler(checkAvailability)`        | Check product availability by SKU       |
-| GET    | `/customer/inventory/availability/product/:productId`        | `asyncHandler(checkProductAvailability)` | Check product availability by productId |
-| POST   | `/dispatches`                                                | `asyncHandler(createStoreDispatch)`      | —                                       |
-| GET    | `/dispatches`                                                | `asyncHandler(listStoreDispatches)`      | —                                       |
-| GET    | `/dispatches/:dispatchId`                                    | `asyncHandler(getStoreDispatch)`         | —                                       |
-| PUT    | `/dispatches/:dispatchId/approve`                            | `asyncHandler(approveStoreDispatch)`     | —                                       |
-| PUT    | `/dispatches/:dispatchId/cancel`                             | `asyncHandler(cancelStoreDispatch)`      | —                                       |
-| PUT    | `/dispatches/:dispatchId/dispatch`                           | `asyncHandler(dispatchFromStore)`        | —                                       |
-| PUT    | `/dispatches/:dispatchId/receive`                            | `asyncHandler(receiveStoreDispatch)`     | —                                       |
+| Method | Endpoint                                                     | Controller                                 | Description                             |
+| ------ | ------------------------------------------------------------ | ------------------------------------------ | --------------------------------------- |
+| GET    | `/admin/dispatches`                                          | `asyncHandler(listDispatches)`             | —                                       |
+| POST   | `/admin/dispatches`                                          | `asyncHandler(createDispatch)`             | —                                       |
+| GET    | `/admin/dispatches/:dispatchId`                              | `asyncHandler(viewDispatch)`               | —                                       |
+| POST   | `/admin/dispatches/:dispatchId/approve`                      | `asyncHandler(approveDispatch)`            | —                                       |
+| POST   | `/admin/dispatches/:dispatchId/cancel`                       | `asyncHandler(cancelDispatch)`             | —                                       |
+| POST   | `/admin/dispatches/:dispatchId/dispatch`                     | `asyncHandler(markDispatched)`             | —                                       |
+| POST   | `/admin/dispatches/:dispatchId/receive`                      | `asyncHandler(receiveDispatch)`            | —                                       |
+| GET    | `/admin/dispatches/create`                                   | `asyncHandler(createDispatchForm)`         | —                                       |
+| GET    | `/admin/inventory`                                           | `asyncHandler(listInventory)`              | —                                       |
+| GET    | `/admin/inventory/:inventoryLevelId/history`                 | `asyncHandler(viewInventoryHistory)`       | —                                       |
+| POST   | `/admin/inventory/adjust`                                    | `asyncHandler(adjustStock)`                | —                                       |
+| GET    | `/admin/inventory/allocation-rules`                          | `asyncHandler(listAllocationRules)`        | —                                       |
+| POST   | `/admin/inventory/allocation-rules`                          | `asyncHandler(createAllocationRule)`       | —                                       |
+| DELETE | `/admin/inventory/allocation-rules/:allocationRuleId`        | `asyncHandler(deleteAllocationRule)`       | —                                       |
+| GET    | `/admin/inventory/locations`                                 | `asyncHandler(listLocations)`              | —                                       |
+| GET    | `/admin/inventory/low-stock`                                 | `asyncHandler(lowStockReport)`             | —                                       |
+| GET    | `/business/inventory`                                        | `asyncHandler(listInventoryLocations)`     | —                                       |
+| GET    | `/business/inventory/:inventoryId`                           | `asyncHandler(getInventoryLocation)`       | —                                       |
+| POST   | `/business/inventory/:inventoryId/adjust`                    | `asyncHandler(adjustStock)`                | —                                       |
+| POST   | `/business/inventory/:inventoryId/reserve`                   | `asyncHandler(reserveStock)`               | —                                       |
+| POST   | `/business/inventory/:inventoryId/restock`                   | `asyncHandler(adjustStock)`                | —                                       |
+| POST   | `/business/inventory/items`                                  | `asyncHandler(createInventoryItem)`        | —                                       |
+| GET    | `/business/inventory/items`                                  | `asyncHandler(listInventoryItems)`         | —                                       |
+| GET    | `/business/inventory/items/lookup`                           | `asyncHandler(getInventoryItem)`           | —                                       |
+| GET    | `/business/inventory/locations`                              | `asyncHandler(listInventoryLocations)`     | —                                       |
+| POST   | `/business/inventory/locations`                              | `asyncHandler(createInventoryLocation)`    | —                                       |
+| GET    | `/business/inventory/locations/:inventoryLocationId`         | `asyncHandler(getInventoryLocation)`       | —                                       |
+| PUT    | `/business/inventory/locations/:inventoryLocationId`         | `asyncHandler(updateInventoryLocation)`    | —                                       |
+| DELETE | `/business/inventory/locations/:inventoryLocationId`         | `asyncHandler(deleteInventoryLocation)`    | —                                       |
+| POST   | `/business/inventory/locations/:inventoryLocationId/adjust`  | `asyncHandler(adjustStock)`                | —                                       |
+| POST   | `/business/inventory/locations/:inventoryLocationId/release` | `asyncHandler(releaseReservation)`         | —                                       |
+| POST   | `/business/inventory/locations/:inventoryLocationId/reserve` | `asyncHandler(reserveStock)`               | —                                       |
+| GET    | `/business/inventory/locations/low-stock`                    | `asyncHandler(getLowStock)`                | —                                       |
+| GET    | `/business/inventory/locations/out-of-stock`                 | `asyncHandler(getOutOfStock)`              | —                                       |
+| GET    | `/business/inventory/low-stock`                              | `asyncHandler(getLowStock)`                | —                                       |
+| POST   | `/business/inventory/pools`                                  | `asyncHandler(createInventoryPool)`        | —                                       |
+| POST   | `/business/inventory/pools/allocate`                         | `requirePermission('inventory', 'update')` | —                                       |
+| PUT    | `/business/inventory/products/:productId/threshold`          | `asyncHandler(setLowStockThreshold)`       | —                                       |
+| POST   | `/business/inventory/reservations/:reservationId/confirm`    | `requirePermission('inventory', 'update')` | —                                       |
+| GET    | `/business/inventory/transactions/product/:productId`        | `asyncHandler(getTransactionHistory)`      | —                                       |
+| GET    | `/business/inventory/transactions/types`                     | `asyncHandler(getTransactionTypes)`        | —                                       |
+| POST   | `/business/inventory/transfer`                               | `requirePermission('inventory', 'update')` | —                                       |
+| POST   | `/business/inventory/transfer-between-stores`                | `requirePermission('inventory', 'update')` | —                                       |
+| GET    | `/customer/inventory/availability/:sku`                      | `asyncHandler(checkAvailability)`          | Check product availability by SKU       |
+| GET    | `/customer/inventory/availability/product/:productId`        | `asyncHandler(checkProductAvailability)`   | Check product availability by productId |
+| POST   | `/dispatches`                                                | `requirePermission('dispatch', 'update')`  | —                                       |
+| GET    | `/dispatches`                                                | `requirePermission('dispatch', 'update')`  | —                                       |
+| GET    | `/dispatches/:dispatchId`                                    | `requirePermission('dispatch', 'update')`  | —                                       |
+| PUT    | `/dispatches/:dispatchId/approve`                            | `requirePermission('dispatch', 'approve')` | —                                       |
+| PUT    | `/dispatches/:dispatchId/cancel`                             | `requirePermission('dispatch', 'update')`  | —                                       |
+| PUT    | `/dispatches/:dispatchId/dispatch`                           | `requirePermission('dispatch', 'update')`  | —                                       |
+| PUT    | `/dispatches/:dispatchId/receive`                            | `requirePermission('dispatch', 'update')`  | —                                       |
 
 <!-- GENERATED:ENDPOINTS:END -->

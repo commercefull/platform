@@ -1,17 +1,9 @@
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { loginTestUser, expectStatus } from '../testUtils';
 import { TEST_CHECKOUT_ID, TEST_SHIPPING_ADDRESS, TEST_BILLING_ADDRESS, ADMIN_CREDENTIALS } from '../testConstants';
 
 // Create axios client for tests
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = () => createTestClient();
 
 // Pool of seeded single-use baskets (one item each, owned by testcustomer@example.com)
 // Provisioned by seeds/20240805002001_seedIntegrationTestData.js — checkout consumes
@@ -431,7 +423,11 @@ describe('Checkout Feature Tests', () => {
       }
       const customerToken = await loginTestUser(client);
 
-      const response = await client.put(`/customer/checkout/${checkoutId}/shipping-method`, {}, { headers: { Authorization: `Bearer ${customerToken}` } });
+      const response = await client.put(
+        `/customer/checkout/${checkoutId}/shipping-method`,
+        {},
+        { headers: { Authorization: `Bearer ${customerToken}` } },
+      );
       expect(response.status).toBe(400);
     });
 
@@ -441,7 +437,11 @@ describe('Checkout Feature Tests', () => {
       }
       const customerToken = await loginTestUser(client);
 
-      const response = await client.put(`/customer/checkout/${checkoutId}/payment-method`, {}, { headers: { Authorization: `Bearer ${customerToken}` } });
+      const response = await client.put(
+        `/customer/checkout/${checkoutId}/payment-method`,
+        {},
+        { headers: { Authorization: `Bearer ${customerToken}` } },
+      );
       expect(response.status).toBe(400);
     });
   });
@@ -452,6 +452,7 @@ describe('Checkout Feature Tests', () => {
 // ============================================================================
 
 import { loginTestUser as loginCheckoutTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Checkout Gap Tests', () => {
   let client: AxiosInstance;
@@ -468,16 +469,11 @@ describe('Checkout Gap Tests', () => {
   };
 
   beforeAll(async () => {
-    client = axios.create({
-      baseURL: process.env.API_URL || 'http://localhost:3000',
-      validateStatus: () => true,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    });
+    client = createTestClient();
     customerToken = await loginCheckoutTestUser(client);
   });
 
   it('REQ 2.1.2 — re-initiating with same basketId returns existing session, expiresAt extended', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
 
@@ -495,7 +491,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.3.4 — set shipping address → subsequent GET returns the address', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -522,7 +517,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.3.5 — set billing address → GET returns it, sameAsShipping = false', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -550,7 +544,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.4.6 — GET /shipping-methods returns non-empty array when shipping address is set', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -579,7 +572,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.4.7 — set shipping method → shippingAmount and total update', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -621,7 +613,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.6.10 — apply coupon → discountAmount > 0, total decreases', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -642,7 +633,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.6.11 — remove coupon → discountAmount = 0, total restores', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -666,7 +656,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.7.12 — POST /payment-intent on ready session → 201, orderId present, order in PAYMENT_PENDING', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -718,7 +707,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.7.13 — second POST /payment-intent on pending_payment session → same orderId (idempotent)', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -765,7 +753,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 2.10.18 — POST /abandon on pending_payment session → session abandoned, linked order CANCELLED', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -825,7 +812,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 3.3 / 5.4.7 — mutating address on completed session → invalid-state error', async () => {
-    if (!customerToken) return;
     // Use the pre-seeded checkout that is already completed (or create one)
     // We test by trying to set address on a non-active session
     const basketId = await createBasketWithItem(client, customerToken);
@@ -853,7 +839,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 5.1.1 — GET /customer/checkout/:id for another customer session → 404', async () => {
-    if (!customerToken) return;
     // Use a valid UUID that belongs to no session for this customer
     const resp = await client.get('/customer/checkout/00000000-0000-0000-0000-000000000000', {
       headers: { Authorization: `Bearer ${customerToken}` },
@@ -862,7 +847,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 5.2.3 — POST /customer/checkout with non-existent basketId → 404', async () => {
-    if (!customerToken) return;
     const resp = await client.post(
       '/customer/checkout',
       { basketId: '00000000-0000-0000-0000-000000000000' },
@@ -872,7 +856,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 5.2.4 — POST /customer/checkout with empty basket → 400', async () => {
-    if (!customerToken) return;
     const resp = await client.post(
       '/customer/checkout',
       { basketId: EMPTY_BASKET_ID },
@@ -885,7 +868,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('REQ 5.3.5 — POST /complete on session missing shipping address → 400 with literal message', async () => {
-    if (!customerToken) return;
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const checkoutId = await createCheckout(client, customerToken, basketId);
@@ -900,8 +882,6 @@ describe('Checkout Gap Tests', () => {
   });
 
   it('Event spies — checkout.started emitted with correct payload shape', async () => {
-    if (!customerToken) return;
-
     const basketId = await createBasketWithItem(client, customerToken);
     if (!basketId) return;
     const r = await client.post('/customer/checkout', { basketId }, { headers: { Authorization: `Bearer ${customerToken}` } });

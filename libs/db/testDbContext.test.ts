@@ -1,32 +1,30 @@
-import { resolveTestDatabase } from './testDbContext';
+import { getTestDbName, resolveTestDatabase, runWithTestDb } from './testDbContext';
+
+describe('runWithTestDb / getTestDbName', () => {
+  it('returns undefined outside a test-db context', () => {
+    expect(getTestDbName()).toBeUndefined();
+  });
+
+  it('exposes the database name inside the context', () => {
+    const result = runWithTestDb('test_platform_abc', () => getTestDbName());
+    expect(result).toBe('test_platform_abc');
+  });
+});
 
 describe('resolveTestDatabase', () => {
-  it('should return the database name when env is development and name matches the test pattern', () => {
-    expect(resolveTestDatabase('test_commercefull_dev_abc123def456', 'development')).toBe('test_commercefull_dev_abc123def456');
+  it('returns undefined when nodeEnv is unset or outside dev/test', () => {
+    expect(resolveTestDatabase('test_platform_abc', '')).toBeUndefined();
+    expect(resolveTestDatabase('test_platform_abc', 'production')).toBeUndefined();
   });
 
-  it('should return the database name when env is test', () => {
-    expect(resolveTestDatabase('test_db_1', 'test')).toBe('test_db_1');
+  it('returns undefined for non-string or malformed header values', () => {
+    expect(resolveTestDatabase(42, 'test')).toBeUndefined();
+    expect(resolveTestDatabase('platform', 'test')).toBeUndefined();
+    expect(resolveTestDatabase('test_' + 'x'.repeat(60), 'test')).toBeUndefined();
   });
 
-  it('should ignore the header when env is production', () => {
-    expect(resolveTestDatabase('test_commercefull_dev_abc', 'production')).toBeUndefined();
-  });
-
-  it('should ignore the header when env is staging or unset', () => {
-    expect(resolveTestDatabase('test_db', 'staging')).toBeUndefined();
-    expect(resolveTestDatabase('test_db', '')).toBeUndefined();
-  });
-
-  it('should ignore the header when the name does not follow the test naming scheme', () => {
-    expect(resolveTestDatabase('postgres', 'development')).toBeUndefined();
-    expect(resolveTestDatabase('commercefull_prod', 'development')).toBeUndefined();
-    expect(resolveTestDatabase('test_db;DROP', 'development')).toBeUndefined();
-    expect(resolveTestDatabase(`test_${'a'.repeat(100)}`, 'development')).toBeUndefined();
-  });
-
-  it('should ignore non-string header values', () => {
-    expect(resolveTestDatabase(['test_a', 'test_b'], 'development')).toBeUndefined();
-    expect(resolveTestDatabase(undefined, 'development')).toBeUndefined();
+  it('returns the database name for a valid test db header in dev/test', () => {
+    expect(resolveTestDatabase('test_platform_abc', 'test')).toBe('test_platform_abc');
+    expect(resolveTestDatabase('test_platform_abc', 'development')).toBe('test_platform_abc');
   });
 });

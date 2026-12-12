@@ -5,8 +5,8 @@ import type { ReturnRequestRepository } from '../../domain/repositories/ReturnRe
 export class GetReturnRequestUseCase {
   constructor(private returnRepo: ReturnRequestRepository) {}
 
-  async execute(returnId: string): Promise<ReturnRequest> {
-    const returnRequest = await this.returnRepo.findById(returnId);
+  async execute(returnId: string, organizationId?: string): Promise<ReturnRequest> {
+    const returnRequest = await this.returnRepo.findById(returnId, organizationId);
     if (!returnRequest) throw new ReturnNotFoundError(returnId);
     return returnRequest;
   }

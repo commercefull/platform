@@ -4,6 +4,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { LocaleCodeAlreadyExistsError, FailedToCreateLocaleError } from '../../domain/errors/LocalizationErrors';
 import type { Locale as DbLocale } from '../../../../libs/db/types';
 
+import { LOCALE_COLUMNS } from 'libs/db/columns';
 // Use Locale type directly from libs/db/types.ts
 export type {};
 
@@ -19,28 +20,30 @@ class LocaleRepo {
    * Find locale by ID
    */
   async findById(localeId: string): Promise<Locale | null> {
-    return await queryOne<DbLocale>(`SELECT * FROM "${Table.Locale}" WHERE "localeId" = $1`, [localeId]);
+    return await queryOne<DbLocale>(`SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE "localeId" = $1`, [localeId]);
   }
 
   /**
    * Find locale by code
    */
   async findByCode(code: string): Promise<Locale | null> {
-    return await queryOne<DbLocale>(`SELECT * FROM "${Table.Locale}" WHERE "code" = $1`, [code]);
+    return await queryOne<DbLocale>(`SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE "code" = $1`, [code]);
   }
 
   /**
    * Find default locale
    */
   async findDefault(): Promise<Locale | null> {
-    return await queryOne<DbLocale>(`SELECT * FROM "${Table.Locale}" WHERE "isDefault" = true AND "isActive" = true LIMIT 1`);
+    return await queryOne<DbLocale>(
+      `SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE "isDefault" = true AND "isActive" = true LIMIT 1`,
+    );
   }
 
   /**
    * Find all locales
    */
   async findAll(activeOnly: boolean = false): Promise<Locale[]> {
-    let sql = `SELECT * FROM "${Table.Locale}"`;
+    let sql = `SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}"`;
 
     if (activeOnly) {
       sql += ` WHERE "isActive" = true`;
@@ -56,7 +59,7 @@ class LocaleRepo {
    * Find locales by language
    */
   async findByLanguage(language: string, activeOnly: boolean = true): Promise<Locale[]> {
-    let sql = `SELECT * FROM "${Table.Locale}" WHERE "language" = $1`;
+    let sql = `SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE "language" = $1`;
     const params: unknown[] = [language.toLowerCase()];
 
     if (activeOnly) {
@@ -73,7 +76,7 @@ class LocaleRepo {
    * Find locales by country code
    */
   async findByCountryCode(countryCode: string, activeOnly: boolean = true): Promise<Locale[]> {
-    let sql = `SELECT * FROM "${Table.Locale}" WHERE "countryCode" = $1`;
+    let sql = `SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE "countryCode" = $1`;
     const params: unknown[] = [countryCode.toUpperCase()];
 
     if (activeOnly) {
@@ -90,7 +93,7 @@ class LocaleRepo {
    * Find locales by currency
    */
   async findByCurrency(currencyId: string, activeOnly: boolean = true): Promise<Locale[]> {
-    let sql = `SELECT * FROM "${Table.Locale}" WHERE "defaultCurrencyId" = $1`;
+    let sql = `SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE "defaultCurrencyId" = $1`;
     const params: unknown[] = [currencyId];
 
     if (activeOnly) {
@@ -107,7 +110,7 @@ class LocaleRepo {
    * Find locales by text direction
    */
   async findByTextDirection(textDirection: TextDirection, activeOnly: boolean = true): Promise<Locale[]> {
-    let sql = `SELECT * FROM "${Table.Locale}" WHERE "textDirection" = $1`;
+    let sql = `SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE "textDirection" = $1`;
     const params: unknown[] = [textDirection];
 
     if (activeOnly) {
@@ -124,7 +127,7 @@ class LocaleRepo {
    * Search locales by name
    */
   async search(searchTerm: string, activeOnly: boolean = true): Promise<Locale[]> {
-    let sql = `SELECT * FROM "${Table.Locale}" WHERE ("name" ILIKE $1 OR "code" ILIKE $1)`;
+    let sql = `SELECT ${LOCALE_COLUMNS} FROM "${Table.Locale}" WHERE ("name" ILIKE $1 OR "code" ILIKE $1)`;
     const params: unknown[] = [`%${searchTerm}%`];
 
     if (activeOnly) {

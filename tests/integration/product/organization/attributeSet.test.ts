@@ -8,7 +8,7 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../../testUtils';
+import { loginTestAdmin, expectStatus } from '../../testUtils';
 import {
   SEEDED_ATTRIBUTE_COLOR_ID,
   SEEDED_ATTRIBUTE_SET_APPAREL_ID,
@@ -19,6 +19,7 @@ import {
   SEEDED_PRODUCT_TYPE_SIMPLE_ID,
   SEEDED_PRODUCT_1_ID,
 } from '../testUtils';
+import { createTestClient } from '../../testUtils';
 
 describe('Attribute Set Tests', () => {
   let client: AxiosInstance;

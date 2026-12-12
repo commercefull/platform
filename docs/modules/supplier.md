@@ -70,20 +70,20 @@ The Supplier feature manages supplier/vendor relationships for inventory sourcin
 | GET    | `/business/purchase-orders/:id`           | `asyncHandler(getPurchaseOrderById)`          | —                          |
 | PUT    | `/business/purchase-orders/:id`           | `asyncHandler(updatePurchaseOrder)`           | —                          |
 | DELETE | `/business/purchase-orders/:id`           | `asyncHandler(deletePurchaseOrder)`           | —                          |
-| POST   | `/business/purchase-orders/:id/approve`   | `asyncHandler(approvePurchaseOrder)`          | Purchase order workflow    |
-| POST   | `/business/purchase-orders/:id/cancel`    | `asyncHandler(cancelPurchaseOrder)`           | —                          |
+| POST   | `/business/purchase-orders/:id/approve`   | `requirePermission('supplier', 'approve')`    | Purchase order workflow    |
+| POST   | `/business/purchase-orders/:id/cancel`    | `requirePermission('supplier', 'update')`     | —                          |
 | GET    | `/business/purchase-orders/:id/items`     | `asyncHandler(getPurchaseOrderItems)`         | Purchase order items       |
 | POST   | `/business/purchase-orders/:id/items`     | `asyncHandler(addPurchaseOrderItem)`          | —                          |
 | GET    | `/business/purchase-orders/:id/receiving` | `asyncHandler(getReceivingByPurchaseOrder)`   | —                          |
-| POST   | `/business/purchase-orders/:id/send`      | `asyncHandler(sendPurchaseOrder)`             | —                          |
+| POST   | `/business/purchase-orders/:id/send`      | `requirePermission('supplier', 'update')`     | —                          |
 | GET    | `/business/receiving`                     | `asyncHandler(getReceivingRecords)`           | Receiving record CRUD      |
 | POST   | `/business/receiving`                     | `asyncHandler(createReceivingRecord)`         | —                          |
 | PUT    | `/business/receiving-items/:id`           | `asyncHandler(updateReceivingItem)`           | —                          |
 | POST   | `/business/receiving-items/:id/accept`    | `asyncHandler(acceptReceivingItem)`           | —                          |
-| POST   | `/business/receiving-items/:id/reject`    | `asyncHandler(rejectReceivingItem)`           | —                          |
+| POST   | `/business/receiving-items/:id/reject`    | `requirePermission('supplier', 'approve')`    | —                          |
 | GET    | `/business/receiving/:id`                 | `asyncHandler(getReceivingRecordById)`        | —                          |
 | PUT    | `/business/receiving/:id`                 | `asyncHandler(updateReceivingRecord)`         | —                          |
-| POST   | `/business/receiving/:id/complete`        | `asyncHandler(completeReceiving)`             | —                          |
+| POST   | `/business/receiving/:id/complete`        | `requirePermission('supplier', 'update')`     | —                          |
 | GET    | `/business/receiving/:id/items`           | `asyncHandler(getReceivingItems)`             | Receiving items            |
 | POST   | `/business/receiving/:id/items`           | `asyncHandler(createReceivingItem)`           | —                          |
 | PUT    | `/business/supplier-addresses/:id`        | `asyncHandler(updateSupplierAddress)`         | —                          |
@@ -97,12 +97,12 @@ The Supplier feature manages supplier/vendor relationships for inventory sourcin
 | DELETE | `/business/suppliers/:id`                 | `asyncHandler(deleteSupplier)`                | —                          |
 | GET    | `/business/suppliers/:id/addresses`       | `asyncHandler(getSupplierAddresses)`          | Supplier addresses         |
 | POST   | `/business/suppliers/:id/addresses`       | `asyncHandler(createSupplierAddress)`         | —                          |
-| POST   | `/business/suppliers/:id/approve`         | `asyncHandler(approveSupplier)`               | —                          |
+| POST   | `/business/suppliers/:id/approve`         | `requirePermission('supplier', 'approve')`    | —                          |
 | GET    | `/business/suppliers/:id/products`        | `asyncHandler(getSupplierProducts)`           | Supplier products          |
 | POST   | `/business/suppliers/:id/products`        | `asyncHandler(addProductToSupplier)`          | —                          |
 | GET    | `/business/suppliers/:id/purchase-orders` | `asyncHandler(getPurchaseOrdersBySupplierId)` | —                          |
 | PATCH  | `/business/suppliers/:id/status`          | `asyncHandler(updateSupplierStatus)`          | Supplier status management |
-| POST   | `/business/suppliers/:id/suspend`         | `asyncHandler(suspendSupplier)`               | —                          |
+| POST   | `/business/suppliers/:id/suspend`         | `requirePermission('supplier', 'update')`     | —                          |
 | PATCH  | `/business/suppliers/:id/visibility`      | `asyncHandler(updateSupplierVisibility)`      | —                          |
 | GET    | `/business/suppliers/code/:code`          | `asyncHandler(getSupplierByCode)`             | —                          |
 | GET    | `/business/suppliers/statistics`          | `asyncHandler(getSupplierStatistics)`         | —                          |

@@ -10,6 +10,7 @@
 import { query, queryOne } from '../../../../libs/db';
 import { OrderRepository as IOrderRepository, OrderFilters } from '../../domain/repositories/OrderRepository';
 import { PaginationOptions, PaginatedResult } from 'libs/types/pagination';
+import { keysetPredicate, nextCursorFor } from 'libs/db/pagination';
 import { Order } from '../../domain/entities/Order';
 import { OrderItem } from '../../domain/entities/OrderItem';
 import { OrderAddress } from '../../domain/entities/OrderAddress';
@@ -41,39 +42,108 @@ import {
 import { insertOrderRow, updateOrderRow } from './orderWriteQueries';
 import { buildOrderWhereClause, mapToOrderAddress, mapToOrderItem } from './orderRowMappers';
 import { mapOrderRow } from './orderFromRowProjections';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+import { ORDER_COLUMNS } from 'libs/db/columns';
+// User-controlled sort keys are validated against this allowlist — ORDER BY
+// cannot be parameterized, so raw input is never interpolated (SEC-01).
+const ORDER_SORTABLE_COLUMNS = [
+  'orderNumber',
+  'status',
+  'paymentStatus',
+  'fulfillmentStatus',
+  'totalAmountCents',
+  'orderDate',
+  'createdAt',
+  'updatedAt',
+] as const;
+
+// Tenant scope: "order" reaches an org through its store (SEC-02).
+const orgScopeClause = (organizationId: string | undefined, paramIndex: number): string =>
+  organizationId
+    ? ` AND EXISTS (SELECT 1 FROM "store" s WHERE s."storeId" = "order"."storeId" AND s."organizationId" = $${paramIndex})`
+    : '';
+
+const orgScopeParams = (lookup: string, organizationId: string | undefined): unknown[] =>
+  organizationId ? [lookup, organizationId] : [lookup];
 
 export class OrderRepo implements IOrderRepository {
-  async findById(orderId: string): Promise<Order | null> {
-    const row = await queryOne<DbOrder>('SELECT * FROM "order" WHERE "orderId" = $1 AND "deletedAt" IS NULL', [orderId]);
+  async findById(orderId: string, organizationId?: string): Promise<Order | null> {
+    const row = await queryOne<DbOrder>(
+      `SELECT ${ORDER_COLUMNS} FROM "order" WHERE "orderId" = $1 AND "deletedAt" IS NULL${orgScopeClause(organizationId, 2)}`,
+      orgScopeParams(orderId, organizationId),
+    );
     if (!row) return null;
 
-    const items = await this.getOrderItems(orderId);
-    const shippingAddress = await this.getShippingAddress(orderId);
-    const billingAddress = await this.getBillingAddress(orderId);
+    const [items, shippingAddress, billingAddress] = await Promise.all([
+      this.getOrderItems(orderId),
+      this.getShippingAddress(orderId),
+      this.getBillingAddress(orderId),
+    ]);
 
     return mapOrderRow(row, items, shippingAddress, billingAddress);
   }
 
-  async findByOrderNumber(orderNumber: string): Promise<Order | null> {
-    const row = await queryOne<DbOrder>('SELECT * FROM "order" WHERE "orderNumber" = $1 AND "deletedAt" IS NULL', [orderNumber]);
+  /** Row-locked read — only inside `withTransaction`; serializes read-modify-write transitions (INT-04). */
+  async findByIdForUpdate(orderId: string, organizationId?: string): Promise<Order | null> {
+    const row = await queryOne<DbOrder>(
+      `SELECT ${ORDER_COLUMNS} FROM "order" WHERE "orderId" = $1 AND "deletedAt" IS NULL${orgScopeClause(organizationId, 2)} FOR UPDATE`,
+      orgScopeParams(orderId, organizationId),
+    );
     if (!row) return null;
 
-    const items = await this.getOrderItems(row.orderId);
-    const shippingAddress = await this.getShippingAddress(row.orderId);
-    const billingAddress = await this.getBillingAddress(row.orderId);
+    const [items, shippingAddress, billingAddress] = await Promise.all([
+      this.getOrderItems(orderId),
+      this.getShippingAddress(orderId),
+      this.getBillingAddress(orderId),
+    ]);
+
+    return mapOrderRow(row, items, shippingAddress, billingAddress);
+  }
+
+  async findByOrderNumber(orderNumber: string, organizationId?: string): Promise<Order | null> {
+    const row = await queryOne<DbOrder>(
+      `SELECT ${ORDER_COLUMNS} FROM "order" WHERE "orderNumber" = $1 AND "deletedAt" IS NULL${orgScopeClause(organizationId, 2)}`,
+      orgScopeParams(orderNumber, organizationId),
+    );
+    if (!row) return null;
+
+    const [items, shippingAddress, billingAddress] = await Promise.all([
+      this.getOrderItems(row.orderId),
+      this.getShippingAddress(row.orderId),
+      this.getBillingAddress(row.orderId),
+    ]);
 
     return mapOrderRow(row, items, shippingAddress, billingAddress);
   }
 
   async findByCustomerId(customerId: string, pagination?: PaginationOptions): Promise<PaginatedResult<Order>> {
     const limit = pagination?.limit || 20;
+
+    if (pagination?.cursor) {
+      const rows = await query<DbOrder[]>(
+        `SELECT ${ORDER_COLUMNS} FROM "order" WHERE "customerId" = $1 AND "deletedAt" IS NULL${keysetPredicate('orderId', 2)}
+         ORDER BY "orderId" DESC LIMIT $3`,
+        [customerId, pagination.cursor, limit],
+      );
+      const orders = await this.hydrateOrders(rows || []);
+      return {
+        data: orders,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: orders.length === limit,
+        length: orders.length,
+        nextCursor: nextCursorFor(orders, o => o.orderId, limit),
+      };
+    }
+
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, ORDER_SORTABLE_COLUMNS, 'createdAt');
 
     const rows = await query<DbOrder[]>(
-      `SELECT * FROM "order" WHERE "customerId" = $1 AND "deletedAt" IS NULL
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()} LIMIT $2 OFFSET $3`,
+      `SELECT ${ORDER_COLUMNS} FROM "order" WHERE "customerId" = $1 AND "deletedAt" IS NULL
+       ORDER BY ${orderClause} LIMIT $2 OFFSET $3`,
       [customerId, limit, offset],
     );
 
@@ -92,15 +162,34 @@ export class OrderRepo implements IOrderRepository {
 
   async findAll(filters?: OrderFilters, pagination?: PaginationOptions): Promise<PaginatedResult<Order>> {
     const limit = pagination?.limit || 50;
-    const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
 
     const { whereClause, params } = buildOrderWhereClause(filters);
 
+    if (pagination?.cursor) {
+      const rows = await query<DbOrder[]>(
+        `SELECT ${ORDER_COLUMNS} FROM "order" ${whereClause}${keysetPredicate('orderId', params.length + 1)}
+         ORDER BY "orderId" DESC
+         LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const orders = await this.hydrateOrders(rows || []);
+      return {
+        data: orders,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: orders.length === limit,
+        length: orders.length,
+        nextCursor: nextCursorFor(orders, o => o.orderId, limit),
+      };
+    }
+
+    const offset = pagination?.offset || 0;
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, ORDER_SORTABLE_COLUMNS, 'createdAt');
+
     const rows = await query<DbOrder[]>(
-      `SELECT * FROM "order" ${whereClause}
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+      `SELECT ${ORDER_COLUMNS} FROM "order" ${whereClause}
+       ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );
@@ -265,8 +354,14 @@ export class OrderRepo implements IOrderRepository {
 
     const orderIds = rows.map(row => row.orderId);
     const [itemRows, addressRows] = await Promise.all([
-      query<DbOrderItem[]>('SELECT * FROM "orderItem" WHERE "orderId" = ANY($1) ORDER BY "createdAt" ASC', [orderIds]),
-      query<DbOrderAddress[]>('SELECT * FROM "orderAddress" WHERE "orderId" = ANY($1)', [orderIds]),
+      query<DbOrderItem[]>(
+        'SELECT "orderItemId", "createdAt", "updatedAt", "orderId", "productId", "productVariantId", "basketItemId", "sku", "name", "description", "quantity", "unitPriceCents", "unitCostCents", "discountedUnitPriceCents", "lineTotalCents", "discountTotalCents", "taxTotalCents", "taxRate", "taxExempt", "options", "attributes", "fulfillmentStatus", "giftWrapped", "giftMessage", "weight", "dimensions", "isDigital", "downloadLink", "downloadExpiryDate", "downloadLimit", "subscriptionInfo", "metadata", "sellerId" FROM "orderItem" WHERE "orderId" = ANY($1) ORDER BY "createdAt" ASC',
+        [orderIds],
+      ),
+      query<DbOrderAddress[]>(
+        'SELECT "orderAddressId", "createdAt", "updatedAt", "orderId", "customerAddressId", "addressType", "firstName", "lastName", "company", "addressLine1", "addressLine2", "city", "state", "postalCode", "dependentLocality", "sortingCode", "addressLines", "country", "phoneNumber", "email", "isDefault", "validatedAt", "additionalInfo" FROM "orderAddress" WHERE "orderId" = ANY($1)',
+        [orderIds],
+      ),
     ]);
 
     const itemsByOrderId = new Map<string, OrderItem[]>();

@@ -48,36 +48,36 @@ Customer identity is decoupled from market: a customer record carries `preferred
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                               | Controller                           | Description                                                          |
-| ------ | ------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------- |
-| GET    | `/admin/customers`                                     | `asyncHandler(listCustomers)`        | —                                                                    |
-| GET    | `/admin/customers/:customerId`                         | `asyncHandler(viewCustomer)`         | —                                                                    |
-| POST   | `/admin/customers/:customerId`                         | `asyncHandler(updateCustomer)`       | —                                                                    |
-| PUT    | `/admin/customers/:customerId`                         | `asyncHandler(updateCustomer)`       | —                                                                    |
-| GET    | `/admin/customers/:customerId/addresses`               | `asyncHandler(customerAddresses)`    | —                                                                    |
-| POST   | `/admin/customers/:customerId/addresses`               | `asyncHandler(addCustomerAddress)`   | —                                                                    |
-| POST   | `/admin/customers/:customerId/deactivate`              | `asyncHandler(deactivateCustomer)`   | —                                                                    |
-| GET    | `/admin/customers/:customerId/edit`                    | `asyncHandler(editCustomerForm)`     | —                                                                    |
-| POST   | `/admin/customers/:customerId/reactivate`              | `asyncHandler(reactivateCustomer)`   | —                                                                    |
-| POST   | `/admin/customers/:customerId/verify`                  | `asyncHandler(verifyCustomer)`       | —                                                                    |
-| GET    | `/business/customer-groups/:customerGroupId`           | `asyncHandler(getCustomerGroup)`     | —                                                                    |
-| GET    | `/business/customer-groups/:customerGroupId/customers` | `asyncHandler(getCustomersInGroup)`  | —                                                                    |
-| GET    | `/business/customers`                                  | `asyncHandler(listCustomers)`        | List all customers GET /business/customers                           |
-| POST   | `/business/customers`                                  | `asyncHandler(createCustomer)`       | Create a new customer POST /business/customers                       |
-| GET    | `/business/customers/:customerId`                      | `asyncHandler(getCustomer)`          | Get customer by ID GET /business/customers/:customerId               |
-| PUT    | `/business/customers/:customerId`                      | `asyncHandler(updateCustomer)`       | Update customer PUT /business/customers/:customerId                  |
-| DELETE | `/business/customers/:customerId`                      | `asyncHandler(deleteCustomer)`       | Delete customer DELETE /business/customers/:customerId               |
-| GET    | `/business/customers/:customerId/addresses`            | `asyncHandler(getCustomerAddresses)` | Get customer addresses GET /business/customers/:customerId/addresses |
-| POST   | `/business/customers/:customerId/addresses`            | `asyncHandler(addCustomerAddress)`   | Add customer address POST /business/customers/:customerId/addresses  |
-| POST   | `/business/customers/:customerId/deactivate`           | `asyncHandler(deactivateCustomer)`   | Deactivate customer POST /business/customers/:customerId/deactivate  |
-| POST   | `/business/customers/:customerId/reactivate`           | `asyncHandler(reactivateCustomer)`   | Reactivate customer POST /business/customers/:customerId/reactivate  |
-| POST   | `/business/customers/:customerId/verify`               | `asyncHandler(verifyCustomer)`       | Verify customer POST /business/customers/:customerId/verify          |
-| GET    | `/customer/me`                                         | `asyncHandler(getMyProfile)`         | Get my profile GET /customers/me                                     |
-| PUT    | `/customer/me`                                         | `asyncHandler(updateMyProfile)`      | Update my profile PUT /customers/me                                  |
-| GET    | `/customer/me/addresses`                               | `asyncHandler(getAddresses)`         | Get my addresses GET /customers/me/addresses                         |
-| POST   | `/customer/me/addresses`                               | `asyncHandler(addAddress)`           | Add a new address POST /customers/me/addresses                       |
-| PUT    | `/customer/me/addresses/:addressId`                    | `asyncHandler(updateAddress)`        | Update an address PUT /customers/me/addresses/:addressId             |
-| DELETE | `/customer/me/addresses/:addressId`                    | `asyncHandler(deleteAddress)`        | Delete an address DELETE /customers/me/addresses/:addressId          |
-| POST   | `/customer/me/addresses/:addressId/default`            | `asyncHandler(setDefaultAddress)`    | Set default address POST /customers/me/addresses/:addressId/default  |
+| Method | Endpoint                                               | Controller                                | Description                                                          |
+| ------ | ------------------------------------------------------ | ----------------------------------------- | -------------------------------------------------------------------- |
+| GET    | `/admin/customers`                                     | `asyncHandler(listCustomers)`             | —                                                                    |
+| GET    | `/admin/customers/:customerId`                         | `asyncHandler(viewCustomer)`              | —                                                                    |
+| POST   | `/admin/customers/:customerId`                         | `asyncHandler(updateCustomer)`            | —                                                                    |
+| PUT    | `/admin/customers/:customerId`                         | `asyncHandler(updateCustomer)`            | —                                                                    |
+| GET    | `/admin/customers/:customerId/addresses`               | `asyncHandler(customerAddresses)`         | —                                                                    |
+| POST   | `/admin/customers/:customerId/addresses`               | `asyncHandler(addCustomerAddress)`        | —                                                                    |
+| POST   | `/admin/customers/:customerId/deactivate`              | `asyncHandler(deactivateCustomer)`        | —                                                                    |
+| GET    | `/admin/customers/:customerId/edit`                    | `asyncHandler(editCustomerForm)`          | —                                                                    |
+| POST   | `/admin/customers/:customerId/reactivate`              | `asyncHandler(reactivateCustomer)`        | —                                                                    |
+| POST   | `/admin/customers/:customerId/verify`                  | `asyncHandler(verifyCustomer)`            | —                                                                    |
+| GET    | `/business/customer-groups/:customerGroupId`           | `asyncHandler(getCustomerGroup)`          | —                                                                    |
+| GET    | `/business/customer-groups/:customerGroupId/customers` | `asyncHandler(getCustomersInGroup)`       | —                                                                    |
+| GET    | `/business/customers`                                  | `asyncHandler(listCustomers)`             | List all customers GET /business/customers                           |
+| POST   | `/business/customers`                                  | `asyncHandler(createCustomer)`            | Create a new customer POST /business/customers                       |
+| GET    | `/business/customers/:customerId`                      | `asyncHandler(getCustomer)`               | Get customer by ID GET /business/customers/:customerId               |
+| PUT    | `/business/customers/:customerId`                      | `asyncHandler(updateCustomer)`            | Update customer PUT /business/customers/:customerId                  |
+| DELETE | `/business/customers/:customerId`                      | `asyncHandler(deleteCustomer)`            | Delete customer DELETE /business/customers/:customerId               |
+| GET    | `/business/customers/:customerId/addresses`            | `asyncHandler(getCustomerAddresses)`      | Get customer addresses GET /business/customers/:customerId/addresses |
+| POST   | `/business/customers/:customerId/addresses`            | `asyncHandler(addCustomerAddress)`        | Add customer address POST /business/customers/:customerId/addresses  |
+| POST   | `/business/customers/:customerId/deactivate`           | `requirePermission('customer', 'update')` | Deactivate customer POST /business/customers/:customerId/deactivate  |
+| POST   | `/business/customers/:customerId/reactivate`           | `requirePermission('customer', 'update')` | Reactivate customer POST /business/customers/:customerId/reactivate  |
+| POST   | `/business/customers/:customerId/verify`               | `requirePermission('customer', 'update')` | Verify customer POST /business/customers/:customerId/verify          |
+| GET    | `/customer/me`                                         | `asyncHandler(getMyProfile)`              | Get my profile GET /customers/me                                     |
+| PUT    | `/customer/me`                                         | `asyncHandler(updateMyProfile)`           | Update my profile PUT /customers/me                                  |
+| GET    | `/customer/me/addresses`                               | `asyncHandler(getAddresses)`              | Get my addresses GET /customers/me/addresses                         |
+| POST   | `/customer/me/addresses`                               | `asyncHandler(addAddress)`                | Add a new address POST /customers/me/addresses                       |
+| PUT    | `/customer/me/addresses/:addressId`                    | `asyncHandler(updateAddress)`             | Update an address PUT /customers/me/addresses/:addressId             |
+| DELETE | `/customer/me/addresses/:addressId`                    | `asyncHandler(deleteAddress)`             | Delete an address DELETE /customers/me/addresses/:addressId          |
+| POST   | `/customer/me/addresses/:addressId/default`            | `asyncHandler(setDefaultAddress)`         | Set default address POST /customers/me/addresses/:addressId/default  |
 
 <!-- GENERATED:ENDPOINTS:END -->

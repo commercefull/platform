@@ -2,6 +2,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductAttributeToGroup as DbProductAttributeToGroup } from '../../../../libs/db/types';
 
+import { PRODUCT_ATTRIBUTE_TO_GROUP_COLUMNS } from 'libs/db/columns';
 interface ProductAttributeToGroup {
   productAttributeToGroupId: string;
   createdAt: Date;
@@ -25,9 +26,10 @@ type ProductAttributeToGroupCreateParams = Omit<ProductAttributeToGroup, 'produc
 class ProductAttributeToGroupRepo {
   async findByGroup(attributeGroupId: string): Promise<ProductAttributeToGroup[]> {
     return (
-      (await query<DbProductAttributeToGroup[]>(`SELECT * FROM "productAttributeToGroup" WHERE "groupId" = $1 ORDER BY "position" ASC`, [
-        attributeGroupId,
-      ])) || []
+      (await query<DbProductAttributeToGroup[]>(
+        `SELECT ${PRODUCT_ATTRIBUTE_TO_GROUP_COLUMNS} FROM "productAttributeToGroup" WHERE "groupId" = $1 ORDER BY "position" ASC`,
+        [attributeGroupId],
+      )) || []
     ).map(rowToAttributeToGroup);
   }
 

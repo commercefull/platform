@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Page Builder Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -19,7 +20,6 @@ describe('Page Builder Module Integration Tests', () => {
 
   describe('Block types', () => {
     it('GET /business/page-builder/block-types returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/page-builder/block-types', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -30,7 +30,6 @@ describe('Page Builder Module Integration Tests', () => {
     });
 
     it('GET /business/page-builder/block-types/:category filters by category', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/page-builder/block-types/content', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -40,7 +39,6 @@ describe('Page Builder Module Integration Tests', () => {
 
   describe('Draft CRUD', () => {
     it('POST /business/page-builder/drafts creates a draft', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/page-builder/drafts',
         {
@@ -55,7 +53,6 @@ describe('Page Builder Module Integration Tests', () => {
     });
 
     it('GET /business/page-builder/drafts returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/page-builder/drafts', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

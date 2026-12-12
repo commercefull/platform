@@ -47,6 +47,7 @@ import { getGraphQLValidationRules } from '../libs/graphqlSecurity';
 import { persistedQueryStore, initPersistedQueries } from '../libs/persistedQueries';
 
 import { getSecret } from '../libs/secrets';
+import jwt from 'jsonwebtoken';
 
 const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
@@ -67,26 +68,51 @@ async function buildContext({ req }: ExpressContextFunctionArgument): Promise<Gr
     sessionId: req.sessionID,
   };
 
-  // Try JWT from Authorization header
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  /** jti + epoch revocation check for a verified payload. */
+  const isRevoked = (token: string, decoded: GraphQLContext['user'], realm: string): Promise<boolean> => {
+    const payload = decoded as Record<string, unknown>;
+    return isAccessTokenBlacklisted(
+      token,
+      payload.jti as string | undefined,
+      payload.iat as number | undefined,
+      realm,
+      (payload.id ?? payload.userId ?? payload.sub) as string | undefined,
+    );
+  };
 
-  if (token) {
-    for (const { secret, realm } of JWT_REALMS) {
+  /**
+   * Verify a bearer token against the realm secrets and return the context user,
+   * or undefined when invalid/revoked. PERF-01: tokens minted after the realm
+   * claim declare their realm — verify with that secret first instead of
+   * trial-verifying every realm secret. Legacy tokens fall through the loop.
+   */
+  const resolveJwtUser = async (token: string): Promise<GraphQLContext['user'] | undefined> => {
+    const hint = (jwt.decode(token) as { realm?: string } | null)?.realm;
+    const realms = hint ? [...JWT_REALMS.filter(r => r.realm === hint), ...JWT_REALMS.filter(r => r.realm !== hint)] : JWT_REALMS;
+    for (const { secret, realm } of realms) {
       try {
         const decoded = verifyAccessJwt(token, secret) as GraphQLContext['user'];
-        if (decoded && !(await isAccessTokenBlacklisted(token))) {
-          context.user = {
+        if (decoded && !(await isRevoked(token, decoded, realm))) {
+          return {
             ...decoded,
             type: realm,
             organizationId: decoded.organizationId ?? (realm === 'organization' ? decoded.id : undefined),
           };
         }
-        break;
+        return undefined;
       } catch {
         // Continue to next realm secret
       }
     }
+    return undefined;
+  };
+
+  // Try JWT from Authorization header
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (token) {
+    context.user = await resolveJwtUser(token);
   }
 
   // Fall back to session-based auth

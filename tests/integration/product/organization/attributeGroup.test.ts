@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { testAttributeGroup, SEEDED_ATTRIBUTE_GROUP_BASIC_ID } from '../testUtils';
-import { createTestClient, loginTestAdmin } from '../../testUtils';
+import { loginTestAdmin } from '../../testUtils';
+import { createTestClient } from '../../testUtils';
 
 describe('Attribute Group Tests', () => {
   let client: AxiosInstance;

@@ -16,6 +16,7 @@ import {
 import { ResolveCollectionProductsCommand } from '../../application/useCases/ResolveCollectionProducts';
 import { ResolveStoreCatalogCommand } from '../../application/useCases/ResolveStoreCatalog';
 import type { CollectionInput } from '../../application/useCases/ManageCollections';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Collections
@@ -143,7 +144,7 @@ export const getStoreCatalog = async (req: HttpRequest, res: HttpResponse): Prom
 function pagination(req: HttpRequest): { limit: number; offset: number } {
   const query = req.query as Record<string, string | undefined>;
   return {
-    limit: Math.min(Math.max(parseInt(query.limit ?? '50', 10) || 50, 1), 500),
-    offset: Math.max(parseInt(query.offset ?? '0', 10) || 0, 0),
+    limit: parsePagination({ limit: query.limit }, 50).limit,
+    offset: parsePagination({ offset: query.offset }).offset,
   };
 }

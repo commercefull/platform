@@ -18,6 +18,7 @@ import {
   manageCustomersUseCase,
 } from '../../application/useCases/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // List Customers
@@ -29,8 +30,8 @@ export const listCustomers = async (req: HttpRequest, res: HttpResponse): Promis
   // For now, using direct repo query until we create ListCustomersUseCase
   // TODO: Create ListCustomersUseCase in modules/customer/useCases
   const queryOptions = {
-    limit: parseInt(limit as string) || 50,
-    offset: parseInt(offset as string) || 0,
+    limit: parsePagination({ limit }, 50).limit,
+    offset: parsePagination({ offset }).offset,
     orderBy: (orderBy as string) || 'createdAt',
     orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
     search: search as string | undefined,

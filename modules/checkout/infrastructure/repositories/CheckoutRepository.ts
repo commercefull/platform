@@ -16,17 +16,29 @@ import { Address } from '../../domain/valueObjects/Address';
 import { Money } from '../../../../libs/money';
 import { getCountryAddressMetadata } from '../../../../libs/address';
 
+import { CHECKOUT_SESSION_COLUMNS } from 'libs/db/columns';
 export class CheckoutRepo implements CheckoutRepository {
   async findById(id: string): Promise<CheckoutSession | null> {
-    const row = await queryOne<DbCheckoutSession>('SELECT * FROM "checkoutSession" WHERE "checkoutSessionId" = $1', [id]);
+    const row = await queryOne<DbCheckoutSession>(
+      'SELECT "checkoutSessionId", "sessionId", "basketId", "customerId", "storeId", "channelId", "marketId", "localeCode", "email", "phoneNumber", "status", "step", "shippingAddressId", "billingAddressId", "sameBillingAsShipping", "selectedShippingMethodId", "shippingCalculated", "taxesCalculated", "agreeToTerms", "agreeToMarketing", "notes", "ipAddress", "userAgent", "referrer", "convertedToOrderId", "expiresAt", "paymentIntentId", "metadata", "appliedPromotions", "promotionDiscountCents", "createdAt", "updatedAt", "lastActivityAt" FROM "checkoutSession" WHERE "checkoutSessionId" = $1',
+      [id],
+    );
+    if (!row) return null;
+    return this.mapToCheckoutSession(row);
+  }
+
+  async findByIdForUpdate(id: string): Promise<CheckoutSession | null> {
+    const row = await queryOne<DbCheckoutSession>(
+      'SELECT "checkoutSessionId", "sessionId", "basketId", "customerId", "storeId", "channelId", "marketId", "localeCode", "email", "phoneNumber", "status", "step", "shippingAddressId", "billingAddressId", "sameBillingAsShipping", "selectedShippingMethodId", "shippingCalculated", "taxesCalculated", "agreeToTerms", "agreeToMarketing", "notes", "ipAddress", "userAgent", "referrer", "convertedToOrderId", "expiresAt", "paymentIntentId", "metadata", "appliedPromotions", "promotionDiscountCents", "createdAt", "updatedAt", "lastActivityAt" FROM "checkoutSession" WHERE "checkoutSessionId" = $1 FOR UPDATE',
+      [id],
+    );
     if (!row) return null;
     return this.mapToCheckoutSession(row);
   }
 
   async findByBasketId(basketId: string): Promise<CheckoutSession | null> {
     const row = await queryOne<DbCheckoutSession>(
-      `SELECT * FROM "checkoutSession" 
-       WHERE "basketId" = $1 AND status IN ('active', 'pending_payment')
+      `SELECT ${CHECKOUT_SESSION_COLUMNS} FROM "checkoutSession" WHERE "basketId" = $1 AND status IN ('active', 'pending_payment')
        ORDER BY "updatedAt" DESC LIMIT 1`,
       [basketId],
     );
@@ -36,8 +48,7 @@ export class CheckoutRepo implements CheckoutRepository {
 
   async findActiveByCustomerId(customerId: string): Promise<CheckoutSession | null> {
     const row = await queryOne<DbCheckoutSession>(
-      `SELECT * FROM "checkoutSession" 
-       WHERE "customerId" = $1 AND status IN ('active', 'pending_payment')
+      `SELECT ${CHECKOUT_SESSION_COLUMNS} FROM "checkoutSession" WHERE "customerId" = $1 AND status IN ('active', 'pending_payment')
        ORDER BY "updatedAt" DESC LIMIT 1`,
       [customerId],
     );
@@ -203,7 +214,10 @@ export class CheckoutRepo implements CheckoutRepository {
   }
 
   async findByPaymentIntentId(paymentIntentId: string): Promise<CheckoutSession | null> {
-    const row = await queryOne<DbCheckoutSession>('SELECT * FROM "checkoutSession" WHERE "paymentIntentId" = $1', [paymentIntentId]);
+    const row = await queryOne<DbCheckoutSession>(
+      'SELECT "checkoutSessionId", "sessionId", "basketId", "customerId", "storeId", "channelId", "marketId", "localeCode", "email", "phoneNumber", "status", "step", "shippingAddressId", "billingAddressId", "sameBillingAsShipping", "selectedShippingMethodId", "shippingCalculated", "taxesCalculated", "agreeToTerms", "agreeToMarketing", "notes", "ipAddress", "userAgent", "referrer", "convertedToOrderId", "expiresAt", "paymentIntentId", "metadata", "appliedPromotions", "promotionDiscountCents", "createdAt", "updatedAt", "lastActivityAt" FROM "checkoutSession" WHERE "paymentIntentId" = $1',
+      [paymentIntentId],
+    );
     if (!row) return null;
     return this.mapToCheckoutSession(row);
   }
@@ -215,8 +229,7 @@ export class CheckoutRepo implements CheckoutRepository {
   async findExpiredSessions(): Promise<CheckoutSession[]> {
     const now = new Date().toISOString();
     const rows = await query<DbCheckoutSession[]>(
-      `SELECT * FROM "checkoutSession" 
-       WHERE status IN ('active', 'pending_payment') AND "expiresAt" < $1`,
+      `SELECT ${CHECKOUT_SESSION_COLUMNS} FROM "checkoutSession" WHERE status IN ('active', 'pending_payment') AND "expiresAt" < $1`,
       [now],
     );
     return (rows || []).map(row => this.mapToCheckoutSession(row));
@@ -284,7 +297,7 @@ export class CheckoutRepo implements CheckoutRepository {
     let rows: Pick<DbPaymentMethod, 'paymentMethodId' | 'provider' | 'type' | 'isDefault'>[] | null = null;
     try {
       rows = await query<Pick<DbPaymentMethod, 'paymentMethodId' | 'provider' | 'type' | 'isDefault'>[]>(
-        'SELECT * FROM "paymentMethod" WHERE "isDefault" = true LIMIT 5',
+        'SELECT "paymentMethodId", "createdAt", "updatedAt", "customerId", "type", "provider", "token", "gatewayCustomerId", "gatewayPaymentMethodId", "maskedNumber", "cardType", "expiryMonth", "expiryYear", "cardholderName", "isDefault", "billingAddressId" FROM "paymentMethod" WHERE "isDefault" = true LIMIT 5',
       );
     } catch {
       // Table may not have expected columns; fall back to defaults

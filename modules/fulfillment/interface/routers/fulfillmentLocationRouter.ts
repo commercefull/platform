@@ -7,6 +7,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   activateLocation,
   createLocation,
@@ -23,6 +24,7 @@ import {
   updatePartner,
 } from '../controllers/FulfillmentLocationController';
 const router = createHttpRouter();
+router.use('/fulfillment', isOrganizationLoggedIn, requireResourceAccess('fulfillment'), requireStoreAccess());
 
 // ============================================================================
 // Fulfillment Locations
@@ -34,8 +36,18 @@ router.get('/fulfillment/locations/:locationId', isOrganizationLoggedIn, asyncHa
 router.post('/fulfillment/locations', isOrganizationLoggedIn, asyncHandler(createLocation));
 router.put('/fulfillment/locations/:locationId', isOrganizationLoggedIn, asyncHandler(updateLocation));
 router.delete('/fulfillment/locations/:locationId', isOrganizationLoggedIn, asyncHandler(deleteLocation));
-router.post('/fulfillment/locations/:locationId/activate', isOrganizationLoggedIn, asyncHandler(activateLocation));
-router.post('/fulfillment/locations/:locationId/deactivate', isOrganizationLoggedIn, asyncHandler(deactivateLocation));
+router.post(
+  '/fulfillment/locations/:locationId/activate',
+  requirePermission('fulfillment', 'update'),
+  isOrganizationLoggedIn,
+  asyncHandler(activateLocation),
+);
+router.post(
+  '/fulfillment/locations/:locationId/deactivate',
+  requirePermission('fulfillment', 'update'),
+  isOrganizationLoggedIn,
+  asyncHandler(deactivateLocation),
+);
 
 // ============================================================================
 // Fulfillment Partners

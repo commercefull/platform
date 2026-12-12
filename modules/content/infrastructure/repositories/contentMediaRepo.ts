@@ -9,6 +9,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateContentError, ContentValidationError } from '../../domain/errors/ContentErrors';
 import type { ContentMedia as DbContentMedia, ContentMediaFolder as DbContentMediaFolder } from '../../../../libs/db/types';
 
+import { CONTENT_MEDIA_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Types
 // ============================================================================
@@ -64,11 +65,15 @@ function mediaInsertValues(params: ContentMediaCreateParams): unknown[] {
 export class ContentMediaRepo {
   // Media methods
   async findMediaById(id: string): Promise<ContentMedia | null> {
-    return queryOne<DbContentMedia>('SELECT * FROM "contentMedia" WHERE "contentMediaId" = $1', [id]);
+    return queryOne<DbContentMedia>(
+      'SELECT "contentMediaId", "title", "fileName", "filePath", "fileType", "fileSize", "width", "height", "duration", "altText", "caption", "description", "contentMediaFolderId", "url", "thumbnailUrl", "sortOrder", "tags", "isExternal", "externalService", "externalId", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentMedia" WHERE "contentMediaId" = $1',
+      [id],
+    );
   }
 
   async findAllMedia(folderId?: string, fileType?: string, limit: number = 50, offset: number = 0): Promise<ContentMedia[]> {
-    let sql = 'SELECT * FROM "contentMedia"';
+    let sql =
+      'SELECT "contentMediaId", "title", "fileName", "filePath", "fileType", "fileSize", "width", "height", "duration", "altText", "caption", "description", "contentMediaFolderId", "url", "thumbnailUrl", "sortOrder", "tags", "isExternal", "externalService", "externalId", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentMedia"';
     const conditions: string[] = [];
     const params: unknown[] = [];
     let paramIndex = 1;
@@ -96,8 +101,7 @@ export class ContentMediaRepo {
 
   async searchMedia(searchTerm: string, limit: number = 50): Promise<ContentMedia[]> {
     const sql = `
-      SELECT * FROM "contentMedia" 
-      WHERE "title" ILIKE $1 OR "fileName" ILIKE $1 OR "altText" ILIKE $1
+      SELECT ${CONTENT_MEDIA_COLUMNS} FROM "contentMedia" WHERE "title" ILIKE $1 OR "fileName" ILIKE $1 OR "altText" ILIKE $1
       ORDER BY "createdAt" DESC 
       LIMIT $2
     `;
@@ -184,11 +188,15 @@ export class ContentMediaRepo {
 
   // Folder methods
   async findFolderById(id: string): Promise<ContentMediaFolder | null> {
-    return queryOne<DbContentMediaFolder>('SELECT * FROM "contentMediaFolder" WHERE "contentMediaFolderId" = $1', [id]);
+    return queryOne<DbContentMediaFolder>(
+      'SELECT "contentMediaFolderId", "name", "parentId", "path", "depth", "sortOrder", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentMediaFolder" WHERE "contentMediaFolderId" = $1',
+      [id],
+    );
   }
 
   async findAllFolders(parentId?: string): Promise<ContentMediaFolder[]> {
-    let sql = 'SELECT * FROM "contentMediaFolder"';
+    let sql =
+      'SELECT "contentMediaFolderId", "name", "parentId", "path", "depth", "sortOrder", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentMediaFolder"';
     const params: unknown[] = [];
 
     if (parentId) {

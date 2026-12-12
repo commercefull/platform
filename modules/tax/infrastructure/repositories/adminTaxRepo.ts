@@ -12,6 +12,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { TaxCommandRepo } from './taxCommandRepo';
 import type { TaxZone as DbTaxZone } from '../../../../libs/db/types';
 
+import { TAX_ZONE_COLUMNS } from 'libs/db/columns';
 const commands = new TaxCommandRepo();
 
 // ============================================================================
@@ -164,7 +165,7 @@ export async function softDeleteTaxRate(taxRateId: string): Promise<void> {
 // ============================================================================
 
 export async function findAllTaxZones(): Promise<AdminTaxZone[]> {
-  const rows = (await query<DbTaxZone[]>(`SELECT * FROM "taxZone" ORDER BY "name"`)) as DbTaxZone[] | null;
+  const rows = (await query<DbTaxZone[]>(`SELECT ${TAX_ZONE_COLUMNS} FROM "taxZone" ORDER BY "name"`)) as DbTaxZone[] | null;
   return (rows || []).map(row => ({
     taxZoneId: row.taxZoneId,
     name: row.name,

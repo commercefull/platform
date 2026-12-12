@@ -10,17 +10,18 @@ import type { LoyaltyReward as DbLoyaltyReward, LoyaltyRedemption as DbLoyaltyRe
 import { LoyaltyRewardNotFoundError, RedemptionNotFoundError, FailedToCreateLoyaltyError } from '../../domain/errors/LoyaltyErrors';
 import type { CreateLoyaltyRewardInput, LoyaltyRedemption, LoyaltyReward, UpdateLoyaltyRewardInput } from './loyaltyRepoTypes';
 
+import { LOYALTY_REDEMPTION_COLUMNS, LOYALTY_REWARD_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Reward Queries
 // ============================================================================
 
 export async function findRewardById(rewardId: string): Promise<LoyaltyReward | null> {
-  const sql = `SELECT * FROM "loyaltyReward" WHERE "rewardId" = $1`;
+  const sql = `SELECT ${LOYALTY_REWARD_COLUMNS} FROM "loyaltyReward" WHERE "rewardId" = $1`;
   return await queryOne<DbLoyaltyReward>(sql, [rewardId]);
 }
 
 export async function findAllRewards(includeInactive: boolean = false): Promise<LoyaltyReward[]> {
-  let sql = `SELECT * FROM "loyaltyReward"`;
+  let sql = `SELECT ${LOYALTY_REWARD_COLUMNS} FROM "loyaltyReward"`;
   if (!includeInactive) {
     sql += ` WHERE "isActive" = true`;
   }
@@ -31,8 +32,7 @@ export async function findAllRewards(includeInactive: boolean = false): Promise<
 
 export async function findAvailableRewards(currentPoints: number): Promise<LoyaltyReward[]> {
   const sql = `
-    SELECT * FROM "loyaltyReward"
-    WHERE "isActive" = true AND "pointsCost" <= $1
+    SELECT ${LOYALTY_REWARD_COLUMNS} FROM "loyaltyReward" WHERE "isActive" = true AND "pointsCost" <= $1
     ORDER BY "pointsCost" DESC
   `;
   const results = await query<DbLoyaltyReward[]>(sql, [currentPoints]);
@@ -111,19 +111,18 @@ export async function deleteReward(rewardId: string): Promise<boolean> {
 // ============================================================================
 
 export async function findRedemptionById(loyaltyRedemptionId: string): Promise<LoyaltyRedemption | null> {
-  const sql = `SELECT * FROM "loyaltyRedemption" WHERE "redemptionId" = $1`;
+  const sql = `SELECT ${LOYALTY_REDEMPTION_COLUMNS} FROM "loyaltyRedemption" WHERE "redemptionId" = $1`;
   return await queryOne<DbLoyaltyRedemption>(sql, [loyaltyRedemptionId]);
 }
 
 export async function findRedemptionByCode(redemptionCode: string): Promise<LoyaltyRedemption | null> {
-  const sql = `SELECT * FROM "loyaltyRedemption" WHERE "couponCode" = $1`;
+  const sql = `SELECT ${LOYALTY_REDEMPTION_COLUMNS} FROM "loyaltyRedemption" WHERE "couponCode" = $1`;
   return await queryOne<DbLoyaltyRedemption>(sql, [redemptionCode]);
 }
 
 export async function findCustomerRedemptions(customerId: string, limit: number = 50): Promise<LoyaltyRedemption[]> {
   const sql = `
-    SELECT * FROM "loyaltyRedemption"
-    WHERE "customerId" = $1
+    SELECT ${LOYALTY_REDEMPTION_COLUMNS} FROM "loyaltyRedemption" WHERE "customerId" = $1
     ORDER BY "redeemedAt" DESC
     LIMIT $2
   `;

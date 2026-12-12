@@ -11,7 +11,7 @@ beforeEach(() => {
 
 describe('UpdateOrderStatusUseCase', () => {
   let useCase: UpdateOrderStatusUseCase;
-  let mockRepo: jest.Mocked<Pick<OrderRepository, 'findById' | 'save' | 'recordStatusChange'>>;
+  let mockRepo: jest.Mocked<Pick<OrderRepository, 'findById' | 'save' | 'recordStatusChange' | 'findByIdForUpdate'>>;
   let order: Order;
   let updateStatusSpy: jest.SpyInstance;
 
@@ -20,9 +20,11 @@ describe('UpdateOrderStatusUseCase', () => {
     updateStatusSpy = jest.spyOn(order, 'updateStatus');
     mockRepo = {
       findById: jest.fn().mockResolvedValue(order),
+      findByIdForUpdate: jest.fn().mockResolvedValue(order),
       save: jest.fn().mockResolvedValue(undefined as unknown as Order),
       recordStatusChange: jest.fn().mockResolvedValue(undefined),
     };
+    mockRepo.findByIdForUpdate = mockRepo.findById as jest.Mock;
     useCase = new UpdateOrderStatusUseCase(mockRepo as unknown as OrderRepository);
   });
 

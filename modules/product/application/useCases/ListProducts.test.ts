@@ -31,7 +31,7 @@ describe('ListProductsUseCase', () => {
   });
 
   it('should pass filters and pagination to repository', async () => {
-    await useCase.execute(new ListProductsCommand({ isFeatured: true }, 10, 5, 'name', 'asc'));
+    await useCase.execute(new ListProductsCommand({ isFeatured: true }, { limit: 10, offset: 5, orderBy: 'name', orderDirection: 'asc' }));
 
     expect(mockRepo.findAll).toHaveBeenCalledWith(
       expect.objectContaining({ isFeatured: true }),

@@ -11,6 +11,9 @@ import { observeCache } from '../runtimeMetrics';
 export class RedisCache<T = unknown> implements Cache<T> {
   readonly kind = 'redis' as const;
   private readonly prefix: string;
+  // Per-process single-flight on misses: concurrent getOrSet calls for the
+  // same key share one loader call instead of all hitting Redis + the DB.
+  private readonly inflight = new Map<string, Promise<T>>();
 
   constructor(
     private readonly client: Redis,
@@ -43,9 +46,19 @@ export class RedisCache<T = unknown> implements Cache<T> {
   async getOrSet(key: string, loader: () => Promise<T>, ttlMs?: number): Promise<T> {
     const cached = await this.get(key);
     if (cached !== undefined) return cached;
-    const value = await loader();
-    await this.set(key, value, ttlMs);
-    return value;
+    const pending = this.inflight.get(key);
+    if (pending) return pending;
+    const promise = (async () => {
+      const value = await loader();
+      await this.set(key, value, ttlMs);
+      return value;
+    })();
+    this.inflight.set(key, promise);
+    try {
+      return await promise;
+    } finally {
+      this.inflight.delete(key);
+    }
   }
 
   async del(key: string): Promise<void> {

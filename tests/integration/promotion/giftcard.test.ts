@@ -1,5 +1,6 @@
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Gift Card Business API Tests', () => {
   let client: AxiosInstance;
@@ -19,8 +20,6 @@ describe('Gift Card Business API Tests', () => {
 
   describe('Gift Card CRUD', () => {
     it('UC-PRO-008: should create a gift card', async () => {
-      if (!adminToken) return;
-
       const giftCardData = {
         type: 'standard',
         initialBalanceCents: 10000,
@@ -45,16 +44,12 @@ describe('Gift Card Business API Tests', () => {
     });
 
     it('UC-PRO-008: should reject gift card creation without initialBalance', async () => {
-      if (!adminToken) return;
-
       const response = await client.post('/business/gift-cards', { type: 'standard' }, { headers: authHeaders() });
 
       expect(response.status).toBe(400);
     });
 
     it('UC-PRO-009: should list gift cards', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/gift-cards', {
         headers: authHeaders(),
       });
@@ -66,8 +61,6 @@ describe('Gift Card Business API Tests', () => {
     });
 
     it('UC-PRO-009: should filter gift cards by status', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/gift-cards?status=pending', {
         headers: authHeaders(),
       });
@@ -95,8 +88,6 @@ describe('Gift Card Business API Tests', () => {
     });
 
     it('UC-PRO-010: should return 404 for non-existent gift card', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/gift-cards/00000000-0000-0000-0000-000000000000', {
         headers: authHeaders(),
       });
@@ -129,8 +120,6 @@ describe('Gift Card Business API Tests', () => {
     });
 
     it('UC-PRO-013: should cancel a gift card', async () => {
-      if (!adminToken) return;
-
       // Create a new gift card to cancel
       const createResponse = await client.post(
         '/business/gift-cards',

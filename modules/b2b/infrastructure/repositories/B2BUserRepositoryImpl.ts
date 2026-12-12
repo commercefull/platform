@@ -3,6 +3,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { B2BUser, B2BUserProps } from '../../domain/entities/B2BUser';
 import type { B2BUserRepository } from '../../domain/repositories/B2BRepository';
 
+import { B2B_USER_COLUMNS } from 'libs/db/columns';
 function rowToProps(row: DbB2bUser): B2BUserProps {
   return {
     ...row,
@@ -20,24 +21,30 @@ function rowToProps(row: DbB2bUser): B2BUserProps {
 
 export class B2BUserRepositoryImpl implements B2BUserRepository {
   async findById(userId: string): Promise<B2BUser | null> {
-    const row = await queryOne<DbB2bUser>(`SELECT * FROM "b2bUser" WHERE "userId" = $1`, [userId]);
+    const row = await queryOne<DbB2bUser>(`SELECT ${B2B_USER_COLUMNS} FROM "b2bUser" WHERE "userId" = $1`, [userId]);
     return row ? B2BUser.reconstitute(rowToProps(row)) : null;
   }
 
   async findByEmail(email: string, companyId: string): Promise<B2BUser | null> {
-    const row = await queryOne<DbB2bUser>(`SELECT * FROM "b2bUser" WHERE "email" = $1 AND "companyId" = $2`, [email, companyId]);
+    const row = await queryOne<DbB2bUser>(`SELECT ${B2B_USER_COLUMNS} FROM "b2bUser" WHERE "email" = $1 AND "companyId" = $2`, [
+      email,
+      companyId,
+    ]);
     return row ? B2BUser.reconstitute(rowToProps(row)) : null;
   }
 
   async findByCompanyId(companyId: string): Promise<B2BUser[]> {
-    const rows = await query<DbB2bUser[]>(`SELECT * FROM "b2bUser" WHERE "companyId" = $1 ORDER BY "createdAt" DESC`, [companyId]);
+    const rows = await query<DbB2bUser[]>(`SELECT ${B2B_USER_COLUMNS} FROM "b2bUser" WHERE "companyId" = $1 ORDER BY "createdAt" DESC`, [
+      companyId,
+    ]);
     return (rows ?? []).map(r => B2BUser.reconstitute(rowToProps(r)));
   }
 
   async findByOrganizationId(organizationId: string): Promise<B2BUser[]> {
-    const rows = await query<DbB2bUser[]>(`SELECT * FROM "b2bUser" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`, [
-      organizationId,
-    ]);
+    const rows = await query<DbB2bUser[]>(
+      `SELECT ${B2B_USER_COLUMNS} FROM "b2bUser" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
+      [organizationId],
+    );
     return (rows ?? []).map(r => B2BUser.reconstitute(rowToProps(r)));
   }
 

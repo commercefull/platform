@@ -6,6 +6,7 @@ import { jsonResponse } from 'libs/apiResponse';
 
 import type { HttpNext, HttpRequest, HttpResponse } from 'libs/http';
 import { manageGiftCardsUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 interface RedeemOrReloadBody {
   code: string;
@@ -66,7 +67,7 @@ export const getMyGiftCards: AsyncHandler = async (req, res, _next) => {
 
   const result = await manageGiftCardsUseCase.getGiftCards(
     { assignedTo: customerId },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
 
   jsonResponse(res, 200, { success: true, ...result });

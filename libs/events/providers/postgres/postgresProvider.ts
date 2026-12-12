@@ -6,13 +6,15 @@
  * - subscriber is the claim-based outbox dispatcher (FOR UPDATE SKIP LOCKED,
  *   exponential backoff, dead-letter on max attempts)
  *
- * For transactional atomicity with a business write, use
- * writeToOutbox(tx, ...) inside withTransaction() instead of emit().
+ * Inside withTransaction(), publish() defers the insert to the commit
+ * boundary on the same connection (deferStatementInTx) — emit() commits
+ * atomically with the business write with no extra API.
  */
 
 import { getActivePool } from '../../../db/pool';
+import { deferStatementInTx } from '../../../db/transactionContext';
 import { startOutboxDispatcher, stopOutboxDispatcher } from './outboxDispatcher';
-import { OUTBOX_INSERT_SQL } from './outboxWriter';
+import { OUTBOX_INSERT_SQL, currentTraceContextParams } from './outboxWriter';
 import type { EventTransport } from '../../eventTransport';
 import { logger } from '../../../logger';
 
@@ -21,13 +23,25 @@ export function createPostgresTransport(): EventTransport {
     provider: 'postgres',
     publisher: {
       async publish(payload) {
-        const pool = getActivePool();
-        await pool.query(OUTBOX_INSERT_SQL, [
+        const params = [
           payload.type,
           JSON.stringify(payload.data),
           payload.correlationId ?? null,
           payload.source ?? null,
-        ]);
+          ...currentTraceContextParams(),
+        ];
+
+        // Inside withTransaction(): defer the insert to the commit boundary
+        // so the event row commits atomically with the business write.
+        // This makes emit() safe even when callers fire-and-forget — a
+        // floating emit can never outlive the transaction and auto-commit
+        // an outbox row for rolled-back work.
+        if (deferStatementInTx(OUTBOX_INSERT_SQL, params)) {
+          logger.debug('Event deferred to transaction commit boundary', { type: payload.type, correlationId: payload.correlationId });
+          return;
+        }
+
+        await getActivePool().query(OUTBOX_INSERT_SQL, params);
         logger.debug('Event published to outbox transport', {
           type: payload.type,
           correlationId: payload.correlationId,

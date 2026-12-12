@@ -30,10 +30,12 @@ import {
   updateInventoryLocation,
 } from '../controllers/inventoryController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import { storeDispatchRouter } from './storeDispatchRouter';
 
 const router = createHttpRouter();
-router.use(isOrganizationLoggedIn);
+router.use('/inventory', isOrganizationLoggedIn);
+router.use('/inventory', requireResourceAccess('inventory'), requireStoreAccess());
 
 // ============================================================================
 // Inventory Location Routes
@@ -66,7 +68,7 @@ router.get('/inventory/transactions/product/:productId', asyncHandler(getTransac
 // Stock Transfer
 // ============================================================================
 
-router.post('/inventory/transfer', asyncHandler(transferStock));
+router.post('/inventory/transfer', requirePermission('inventory', 'update'), asyncHandler(transferStock));
 
 // ============================================================================
 // Inventory Item Management
@@ -79,7 +81,7 @@ router.post('/inventory/items', asyncHandler(createInventoryItem));
 // ============================================================================
 
 router.post('/inventory/pools', asyncHandler(createInventoryPool));
-router.post('/inventory/pools/allocate', asyncHandler(allocateFromPool));
+router.post('/inventory/pools/allocate', requirePermission('inventory', 'update'), asyncHandler(allocateFromPool));
 
 // ============================================================================
 // Inventory Item Queries & Store Transfers
@@ -87,13 +89,13 @@ router.post('/inventory/pools/allocate', asyncHandler(allocateFromPool));
 
 router.get('/inventory/items', asyncHandler(listInventoryItems));
 router.get('/inventory/items/lookup', asyncHandler(getInventoryItem));
-router.post('/inventory/transfer-between-stores', asyncHandler(transferBetweenStores));
+router.post('/inventory/transfer-between-stores', requirePermission('inventory', 'update'), asyncHandler(transferBetweenStores));
 
 // ============================================================================
 // Reservation Management
 // ============================================================================
 
-router.post('/inventory/reservations/:reservationId/confirm', asyncHandler(confirmReservation));
+router.post('/inventory/reservations/:reservationId/confirm', requirePermission('inventory', 'update'), asyncHandler(confirmReservation));
 
 // ============================================================================
 // Low Stock Threshold

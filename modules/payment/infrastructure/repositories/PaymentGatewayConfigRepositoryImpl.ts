@@ -38,7 +38,7 @@ class PaymentGatewayConfigRepo implements PaymentGatewayConfigRepository {
     const orgGateway =
       organizationId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizationId)
         ? await queryOne<DbPaymentGateway>(
-            'SELECT * FROM "paymentGateway" WHERE "organizationId" = $1 AND "isDefault" = true AND "isActive" = true AND "deletedAt" IS NULL',
+            'SELECT "paymentGatewayId", "createdAt", "updatedAt", "organizationId", "name", "provider", "isActive", "isDefault", "isTestMode", "apiKey", "apiSecret", "publicKey", "webhookSecret", "apiEndpoint", "supportedPaymentMethods", "supportedCurrencies", "processingFees", "checkoutSettings", "metadata", "deletedAt" FROM "paymentGateway" WHERE "organizationId" = $1 AND "isDefault" = true AND "isActive" = true AND "deletedAt" IS NULL',
             [organizationId],
           )
         : null;
@@ -46,10 +46,10 @@ class PaymentGatewayConfigRepo implements PaymentGatewayConfigRepository {
     const row =
       orgGateway ??
       (await queryOne<DbPaymentGateway>(
-        'SELECT * FROM "paymentGateway" WHERE "isDefault" = true AND "isActive" = true AND "deletedAt" IS NULL ORDER BY "createdAt" ASC LIMIT 1',
+        'SELECT "paymentGatewayId", "createdAt", "updatedAt", "organizationId", "name", "provider", "isActive", "isDefault", "isTestMode", "apiKey", "apiSecret", "publicKey", "webhookSecret", "apiEndpoint", "supportedPaymentMethods", "supportedCurrencies", "processingFees", "checkoutSettings", "metadata", "deletedAt" FROM "paymentGateway" WHERE "isDefault" = true AND "isActive" = true AND "deletedAt" IS NULL ORDER BY "createdAt" ASC LIMIT 1',
       )) ??
       (await queryOne<DbPaymentGateway>(
-        'SELECT * FROM "paymentGateway" WHERE "isActive" = true AND "deletedAt" IS NULL ORDER BY "createdAt" ASC LIMIT 1',
+        'SELECT "paymentGatewayId", "createdAt", "updatedAt", "organizationId", "name", "provider", "isActive", "isDefault", "isTestMode", "apiKey", "apiSecret", "publicKey", "webhookSecret", "apiEndpoint", "supportedPaymentMethods", "supportedCurrencies", "processingFees", "checkoutSettings", "metadata", "deletedAt" FROM "paymentGateway" WHERE "isActive" = true AND "deletedAt" IS NULL ORDER BY "createdAt" ASC LIMIT 1',
       ));
 
     if (!row) return null;

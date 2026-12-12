@@ -19,10 +19,8 @@ import {
   removeItemUseCase,
   clearBasketUseCase,
 } from '../../application/useCases/wired';
-import { GetProductCommand } from '../../../product/application/useCases/GetProduct';
-import { getProductUseCase } from '../../../product/application/useCases/wired';
-import { CalculateOrderTaxCommand } from '../../../tax/application/useCases/CalculateOrderTax';
-import { calculateOrderTaxUseCase } from '../../../tax/application/wired';
+import { getProductUseCase, GetProductCommand } from '../../../product/application/useCases/wired';
+import { calculateOrderTaxUseCase, CalculateOrderTaxCommand } from '../../../tax/application/wired';
 
 // ============================================================================
 // View Basket/Cart
@@ -123,7 +121,7 @@ export const updateBasketItem = async (req: HttpRequest, res: HttpResponse): Pro
   );
   const basket = await getOrCreateBasketUseCase.execute(getCmd);
 
-  const updCmd = new UpdateItemQuantityCommand(basket.basketId, basketItemId, parseInt(quantity as string));
+  const updCmd = new UpdateItemQuantityCommand(basket.basketId, basketItemId!, parseInt(quantity as string));
 
   await updateItemQuantityUseCase.execute(updCmd);
 
@@ -152,7 +150,7 @@ export const removeFromBasket = async (req: HttpRequest, res: HttpResponse): Pro
   );
   const basket = await getOrCreateBasketUseCase.execute(getCmd);
 
-  const remCmd = new RemoveItemCommand(basket.basketId, basketItemId);
+  const remCmd = new RemoveItemCommand(basket.basketId, basketItemId!);
   await removeItemUseCase.execute(remCmd);
 
   if (req.xhr || req.headers.accept?.includes('application/json')) {

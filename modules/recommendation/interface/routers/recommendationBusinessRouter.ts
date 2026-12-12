@@ -7,6 +7,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   acceptSuggestion,
   createExclusion,
@@ -24,7 +25,8 @@ import {
 } from '../controllers/RecommendationBusinessController';
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/recommendation', isOrganizationLoggedIn);
+router.use('/recommendation', requireResourceAccess('product'), requireStoreAccess());
 
 router.get('/recommendation/products/:productId/suggestions', asyncHandler(listSuggestions));
 router.post('/recommendation/products/:productId/suggestions/accept', asyncHandler(acceptSuggestion));

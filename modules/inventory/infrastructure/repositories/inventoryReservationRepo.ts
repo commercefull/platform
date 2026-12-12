@@ -115,19 +115,23 @@ async function createAtomic(params: CreateReservationParams): Promise<InventoryR
 }
 
 async function findById(reservationId: string): Promise<InventoryReservation | null> {
-  return queryOne<DbInventoryReservation>('SELECT * FROM "inventoryReservation" WHERE "inventoryReservationId" = $1', [reservationId]);
+  return queryOne<DbInventoryReservation>(
+    'SELECT "inventoryReservationId", "inventoryItemId", "productId", "variantId", "sku", "orderId", "orderItemId", "basketId", "locationId", "quantity", "status", "expiresAt", "releasedReason", "releasedAt", "createdAt", "updatedAt" FROM "inventoryReservation" WHERE "inventoryReservationId" = $1',
+    [reservationId],
+  );
 }
 
 async function findByOrder(orderId: string): Promise<InventoryReservation[]> {
   const result = await query<DbInventoryReservation[]>(
-    'SELECT * FROM "inventoryReservation" WHERE "orderId" = $1 ORDER BY "createdAt" ASC',
+    'SELECT "inventoryReservationId", "inventoryItemId", "productId", "variantId", "sku", "orderId", "orderItemId", "basketId", "locationId", "quantity", "status", "expiresAt", "releasedReason", "releasedAt", "createdAt", "updatedAt" FROM "inventoryReservation" WHERE "orderId" = $1 ORDER BY "createdAt" ASC',
     [orderId],
   );
   return result ?? [];
 }
 
 async function findByLocation(locationId: string, productId?: string, variantId?: string): Promise<InventoryReservation[]> {
-  let sql = 'SELECT * FROM "inventoryReservation" WHERE "locationId" = $1 AND "status" = \'reserved\'';
+  let sql =
+    'SELECT "inventoryReservationId", "inventoryItemId", "productId", "variantId", "sku", "orderId", "orderItemId", "basketId", "locationId", "quantity", "status", "expiresAt", "releasedReason", "releasedAt", "createdAt", "updatedAt" FROM "inventoryReservation" WHERE "locationId" = $1 AND "status" = \'reserved\'';
   const params: unknown[] = [locationId];
 
   if (productId) {
@@ -240,7 +244,7 @@ async function consumeByOrder(orderId: string): Promise<number> {
 export async function releaseExpired(): Promise<number> {
   const now = new Date();
   const expired = await query<DbInventoryReservation[]>(
-    'SELECT * FROM "inventoryReservation" WHERE "status" IN (\'reserved\', \'active\') AND "expiresAt" IS NOT NULL AND "expiresAt" < $1',
+    'SELECT "inventoryReservationId", "inventoryItemId", "productId", "variantId", "sku", "orderId", "orderItemId", "basketId", "locationId", "quantity", "status", "expiresAt", "releasedReason", "releasedAt", "createdAt", "updatedAt" FROM "inventoryReservation" WHERE "status" IN (\'reserved\', \'active\') AND "expiresAt" IS NOT NULL AND "expiresAt" < $1',
     [now],
   );
 

@@ -2352,7 +2352,7 @@
     "/business/basket/{basketId}/assign": {
       "post": {
         "summary": "Assign basket to customer",
-        "operationId": "asyncHandler(assignToCustomer)_basket",
+        "operationId": "requirePermission('order', 'update')_basket",
         "tags": [
           "basket"
         ],
@@ -2937,7 +2937,7 @@
     "/customer/checkout": {
       "post": {
         "summary": "Initiate checkout session\nPOST /checkout",
-        "operationId": "asyncHandler(initiateCheckout)_checkout",
+        "operationId": "idempotencyMiddleware('checkout.initiate')_checkout",
         "tags": [
           "checkout"
         ],
@@ -3391,7 +3391,7 @@
     "/customer/checkout/{checkoutId}/payment-intent": {
       "post": {
         "summary": "Create payment intent and draft order\nPOST /checkout/:checkoutId/payment-intent",
-        "operationId": "asyncHandler(createPaymentIntent)_checkout",
+        "operationId": "idempotencyMiddleware('checkout.paymentIntent')_checkout",
         "tags": [
           "checkout"
         ],
@@ -3424,7 +3424,7 @@
     "/customer/checkout/{checkoutId}/complete": {
       "post": {
         "summary": "Complete checkout and create order\nPOST /checkout/:checkoutId/complete",
-        "operationId": "asyncHandler(completeCheckout)_checkout",
+        "operationId": "idempotencyMiddleware('checkout.complete')_checkout",
         "tags": [
           "checkout"
         ],
@@ -4131,7 +4131,7 @@
     "/business/content/pages/{id}/publish": {
       "post": {
         "summary": "Page Actions routes",
-        "operationId": "asyncHandler(contentController.publishPage)_content",
+        "operationId": "requirePermission('content', 'publish')_content",
         "tags": [
           "content"
         ],
@@ -4153,8 +4153,8 @@
     },
     "/business/content/pages/{id}/unpublish": {
       "post": {
-        "summary": "asyncHandler(contentController.unpublishPage)",
-        "operationId": "asyncHandler(contentController.unpublishPage)_content",
+        "summary": "requirePermission('content', 'publish')",
+        "operationId": "requirePermission('content', 'publish')_content",
         "tags": [
           "content"
         ],
@@ -5978,7 +5978,7 @@
     "/business/customers/{customerId}/verify": {
       "post": {
         "summary": "Verify customer\nPOST /business/customers/:customerId/verify",
-        "operationId": "asyncHandler(verifyCustomer)_customer",
+        "operationId": "requirePermission('customer', 'update')_customer",
         "tags": [
           "customer"
         ],
@@ -6011,7 +6011,7 @@
     "/business/customers/{customerId}/deactivate": {
       "post": {
         "summary": "Deactivate customer\nPOST /business/customers/:customerId/deactivate",
-        "operationId": "asyncHandler(deactivateCustomer)_customer",
+        "operationId": "requirePermission('customer', 'update')_customer",
         "tags": [
           "customer"
         ],
@@ -6044,7 +6044,7 @@
     "/business/customers/{customerId}/reactivate": {
       "post": {
         "summary": "Reactivate customer\nPOST /business/customers/:customerId/reactivate",
-        "operationId": "asyncHandler(reactivateCustomer)_customer",
+        "operationId": "requirePermission('customer', 'update')_customer",
         "tags": [
           "customer"
         ],
@@ -6604,7 +6604,7 @@
     "/business/fulfillments/{fulfillmentId}/cancel": {
       "post": {
         "summary": "Cancel fulfillment",
-        "operationId": "asyncHandler(cancelFulfillment)_fulfillment",
+        "operationId": "requirePermission('fulfillment', 'update')_fulfillment",
         "tags": [
           "fulfillment"
         ],
@@ -6703,7 +6703,7 @@
     "/business/fulfillments/{fulfillmentId}/assign": {
       "post": {
         "summary": "Assign fulfillment",
-        "operationId": "asyncHandler(assignFulfillment)_fulfillment",
+        "operationId": "requirePermission('fulfillment', 'update')_fulfillment",
         "tags": [
           "fulfillment"
         ],
@@ -6956,8 +6956,8 @@
     },
     "/business/fulfillment/locations/{locationId}/activate": {
       "post": {
-        "summary": "isOrganizationLoggedIn",
-        "operationId": "isOrganizationLoggedIn_fulfillment",
+        "summary": "requirePermission('fulfillment', 'update')",
+        "operationId": "requirePermission('fulfillment', 'update')_fulfillment",
         "tags": [
           "fulfillment"
         ],
@@ -6989,8 +6989,8 @@
     },
     "/business/fulfillment/locations/{locationId}/deactivate": {
       "post": {
-        "summary": "isOrganizationLoggedIn",
-        "operationId": "isOrganizationLoggedIn_fulfillment",
+        "summary": "requirePermission('fulfillment', 'update')",
+        "operationId": "requirePermission('fulfillment', 'update')_fulfillment",
         "tags": [
           "fulfillment"
         ],
@@ -7244,7 +7244,7 @@
     "/business/gdpr/requests/{gdprDataRequestId}/verify": {
       "post": {
         "summary": "Verify customer identity",
-        "operationId": "asyncHandler(verifyIdentity)_gdpr",
+        "operationId": "requirePermission('gdpr', 'update')_gdpr",
         "tags": [
           "gdpr"
         ],
@@ -7267,7 +7267,7 @@
     "/business/gdpr/requests/{gdprDataRequestId}/export": {
       "post": {
         "summary": "Process export request",
-        "operationId": "asyncHandler(processExportRequest)_gdpr",
+        "operationId": "requirePermission('gdpr', 'export')_gdpr",
         "tags": [
           "gdpr"
         ],
@@ -7313,7 +7313,7 @@
     "/business/gdpr/requests/{gdprDataRequestId}/reject": {
       "post": {
         "summary": "Reject a request",
-        "operationId": "asyncHandler(rejectRequest)_gdpr",
+        "operationId": "requirePermission('gdpr', 'approve')_gdpr",
         "tags": [
           "gdpr"
         ],
@@ -7539,7 +7539,7 @@
     "/business/auth/login": {
       "post": {
         "summary": "Simple login (returns access token only)",
-        "operationId": "asyncHandler(loginOrganization)_identity",
+        "operationId": "validateRequest({ body: credentialsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7572,7 +7572,7 @@
     "/business/auth/register": {
       "post": {
         "summary": "Register new merchant account",
-        "operationId": "asyncHandler(registerOrganization)_identity",
+        "operationId": "validateRequest({ body: registerSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7605,7 +7605,7 @@
     "/business/auth/token": {
       "post": {
         "summary": "Token-based auth (returns access + refresh tokens)",
-        "operationId": "asyncHandler(issueTokenPair)_identity",
+        "operationId": "validateRequest({ body: credentialsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7638,7 +7638,7 @@
     "/business/auth/refresh": {
       "post": {
         "summary": "Refresh access token",
-        "operationId": "asyncHandler(renewAccessToken)_identity",
+        "operationId": "validateRequest({ body: refreshTokenSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7671,7 +7671,7 @@
     "/business/auth/validate": {
       "post": {
         "summary": "Validate token",
-        "operationId": "asyncHandler(checkTokenValidity)_identity",
+        "operationId": "validateRequest({ body: tokenSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7704,7 +7704,7 @@
     "/business/auth/forgot-password": {
       "post": {
         "summary": "Password reset flow",
-        "operationId": "asyncHandler(requestPasswordReset)_identity",
+        "operationId": "validateRequest({ body: emailSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7736,8 +7736,8 @@
     },
     "/business/auth/reset-password": {
       "post": {
-        "summary": "asyncHandler(resetPassword)",
-        "operationId": "asyncHandler(resetPassword)_identity",
+        "summary": "validateRequest({ body: tokenSchema })",
+        "operationId": "validateRequest({ body: tokenSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7769,8 +7769,8 @@
     },
     "/business/auth/user/{userId}": {
       "get": {
-        "summary": "asyncHandler(getUserAuthDetails)",
-        "operationId": "asyncHandler(getUserAuthDetails)_identity",
+        "summary": "validateRequest({ params: userIdParamsSchema })",
+        "operationId": "validateRequest({ params: userIdParamsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7792,8 +7792,8 @@
     },
     "/business/auth/revoke-tokens": {
       "post": {
-        "summary": "asyncHandler(revokeUserTokens)",
-        "operationId": "asyncHandler(revokeUserTokens)_identity",
+        "summary": "validateRequest({ body: userIdBodySchema })",
+        "operationId": "validateRequest({ body: userIdBodySchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7825,8 +7825,8 @@
     },
     "/business/auth/force-reset": {
       "post": {
-        "summary": "asyncHandler(forceResetPassword)",
-        "operationId": "asyncHandler(forceResetPassword)_identity",
+        "summary": "requirePermission('user', 'manage')",
+        "operationId": "requirePermission('user', 'manage')_identity",
         "tags": [
           "identity"
         ],
@@ -7892,7 +7892,7 @@
     "/customer/identity/login": {
       "post": {
         "summary": "Simple login (returns access token only)",
-        "operationId": "asyncHandler(loginCustomer)_identity",
+        "operationId": "validateRequest({ body: credentialsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7925,7 +7925,7 @@
     "/customer/identity/register": {
       "post": {
         "summary": "Register new customer account",
-        "operationId": "asyncHandler(registerCustomer)_identity",
+        "operationId": "validateRequest({ body: registerSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7958,7 +7958,7 @@
     "/customer/identity/token": {
       "post": {
         "summary": "Token-based auth (returns access + refresh tokens)",
-        "operationId": "asyncHandler(issueTokenPair)_identity",
+        "operationId": "validateRequest({ body: credentialsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -7991,7 +7991,7 @@
     "/customer/identity/refresh": {
       "post": {
         "summary": "Refresh access token",
-        "operationId": "asyncHandler(renewAccessToken)_identity",
+        "operationId": "validateRequest({ body: refreshTokenSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8024,7 +8024,7 @@
     "/customer/identity/validate": {
       "post": {
         "summary": "Validate token",
-        "operationId": "asyncHandler(checkTokenValidity)_identity",
+        "operationId": "validateRequest({ body: tokenSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8056,8 +8056,8 @@
     },
     "/customer/identity/request-verification": {
       "post": {
-        "summary": "asyncHandler(requestEmailVerification)",
-        "operationId": "asyncHandler(requestEmailVerification)_identity",
+        "summary": "validateRequest({ body: emailSchema })",
+        "operationId": "validateRequest({ body: emailSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8089,8 +8089,8 @@
     },
     "/customer/identity/verify-email": {
       "get": {
-        "summary": "asyncHandler(verifyEmail)",
-        "operationId": "asyncHandler(verifyEmail)_identity",
+        "summary": "validateRequest({ query: tokenSchema })",
+        "operationId": "validateRequest({ query: tokenSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8113,7 +8113,7 @@
     "/customer/identity/forgot-password": {
       "post": {
         "summary": "Password reset flow",
-        "operationId": "asyncHandler(requestPasswordReset)_identity",
+        "operationId": "validateRequest({ body: emailSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8145,8 +8145,8 @@
     },
     "/customer/identity/reset-password": {
       "post": {
-        "summary": "asyncHandler(resetPassword)",
-        "operationId": "asyncHandler(resetPassword)_identity",
+        "summary": "validateRequest({ body: tokenSchema })",
+        "operationId": "validateRequest({ body: tokenSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8235,7 +8235,7 @@
     "/customer/identity/{provider}/config": {
       "get": {
         "summary": "GET /identity/social/:provider/config\nGet OAuth configuration for a provider (client ID, auth URL, scopes)",
-        "operationId": "asyncHandler(getOAuthConfig)_identity",
+        "operationId": "validateRequest({ params: providerParamsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8258,7 +8258,7 @@
     "/customer/identity/{provider}/customer": {
       "post": {
         "summary": "POST /identity/social/:provider/customer\nAuthenticate or register a customer via social login\nBody: { accessToken, idToken?, profile: { id, email, name?, ... } }",
-        "operationId": "asyncHandler(customerSocialLogin)_identity",
+        "operationId": "validateRequest({ params: providerParamsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8370,7 +8370,7 @@
     "/customer/identity/{provider}/merchant": {
       "post": {
         "summary": "POST /identity/social/:provider/merchant\nAuthenticate or register a merchant via social login\nBody: { accessToken, idToken?, profile: { id, email, name?, ... } }",
-        "operationId": "asyncHandler(merchantSocialLogin)_identity",
+        "operationId": "validateRequest({ params: providerParamsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8402,8 +8402,8 @@
     },
     "/customer/identity/{provider}/organization": {
       "post": {
-        "summary": "asyncHandler(merchantSocialLogin)",
-        "operationId": "asyncHandler(merchantSocialLogin)_identity",
+        "summary": "validateRequest({ params: providerParamsSchema })",
+        "operationId": "validateRequest({ params: providerParamsSchema })_identity",
         "tags": [
           "identity"
         ],
@@ -8904,8 +8904,8 @@
     },
     "/business/sso/saml/providers/{providerId}/activate": {
       "post": {
-        "summary": "asyncHandler(ssoController.activateSamlProvider)",
-        "operationId": "asyncHandler(ssoController.activateSamlProvider)_identity",
+        "summary": "requirePermission('organization', 'update')",
+        "operationId": "requirePermission('organization', 'update')_identity",
         "tags": [
           "identity"
         ],
@@ -8937,8 +8937,8 @@
     },
     "/business/sso/saml/providers/{providerId}/deactivate": {
       "post": {
-        "summary": "asyncHandler(ssoController.deactivateSamlProvider)",
-        "operationId": "asyncHandler(ssoController.deactivateSamlProvider)_identity",
+        "summary": "requirePermission('organization', 'update')",
+        "operationId": "requirePermission('organization', 'update')_identity",
         "tags": [
           "identity"
         ],
@@ -9078,8 +9078,8 @@
     },
     "/business/sso/oidc/providers/{providerId}/activate": {
       "post": {
-        "summary": "asyncHandler(ssoController.activateOidcProvider)",
-        "operationId": "asyncHandler(ssoController.activateOidcProvider)_identity",
+        "summary": "requirePermission('organization', 'update')",
+        "operationId": "requirePermission('organization', 'update')_identity",
         "tags": [
           "identity"
         ],
@@ -9111,8 +9111,8 @@
     },
     "/business/sso/oidc/providers/{providerId}/deactivate": {
       "post": {
-        "summary": "asyncHandler(ssoController.deactivateOidcProvider)",
-        "operationId": "asyncHandler(ssoController.deactivateOidcProvider)_identity",
+        "summary": "requirePermission('organization', 'update')",
+        "operationId": "requirePermission('organization', 'update')_identity",
         "tags": [
           "identity"
         ],
@@ -9353,8 +9353,8 @@
     },
     "/business/integration/{integrationId}/activate": {
       "post": {
-        "summary": "asyncHandler(integrationController.activateIntegration)",
-        "operationId": "asyncHandler(integrationController.activateIntegration)_integration",
+        "summary": "requirePermission('config', 'update')",
+        "operationId": "requirePermission('config', 'update')_integration",
         "tags": [
           "integration"
         ],
@@ -9376,8 +9376,8 @@
     },
     "/business/integration/{integrationId}/deactivate": {
       "post": {
-        "summary": "asyncHandler(integrationController.deactivateIntegration)",
-        "operationId": "asyncHandler(integrationController.deactivateIntegration)_integration",
+        "summary": "requirePermission('config', 'update')",
+        "operationId": "requirePermission('config', 'update')_integration",
         "tags": [
           "integration"
         ],
@@ -9939,8 +9939,8 @@
     },
     "/business/inventory/transfer": {
       "post": {
-        "summary": "asyncHandler(transferStock)",
-        "operationId": "asyncHandler(transferStock)_inventory",
+        "summary": "requirePermission('inventory', 'update')",
+        "operationId": "requirePermission('inventory', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10059,8 +10059,8 @@
     },
     "/business/inventory/pools/allocate": {
       "post": {
-        "summary": "asyncHandler(allocateFromPool)",
-        "operationId": "asyncHandler(allocateFromPool)_inventory",
+        "summary": "requirePermission('inventory', 'update')",
+        "operationId": "requirePermission('inventory', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10115,8 +10115,8 @@
     },
     "/business/inventory/transfer-between-stores": {
       "post": {
-        "summary": "asyncHandler(transferBetweenStores)",
-        "operationId": "asyncHandler(transferBetweenStores)_inventory",
+        "summary": "requirePermission('inventory', 'update')",
+        "operationId": "requirePermission('inventory', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10148,8 +10148,8 @@
     },
     "/business/inventory/reservations/{reservationId}/confirm": {
       "post": {
-        "summary": "asyncHandler(confirmReservation)",
-        "operationId": "asyncHandler(confirmReservation)_inventory",
+        "summary": "requirePermission('inventory', 'update')",
+        "operationId": "requirePermission('inventory', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10428,8 +10428,8 @@
     },
     "/dispatches": {
       "post": {
-        "summary": "asyncHandler(createStoreDispatch)",
-        "operationId": "asyncHandler(createStoreDispatch)_inventory",
+        "summary": "requirePermission('dispatch', 'update')",
+        "operationId": "requirePermission('dispatch', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10459,8 +10459,8 @@
         }
       },
       "get": {
-        "summary": "asyncHandler(listStoreDispatches)",
-        "operationId": "asyncHandler(listStoreDispatches)_inventory",
+        "summary": "requirePermission('dispatch', 'update')",
+        "operationId": "requirePermission('dispatch', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10482,8 +10482,8 @@
     },
     "/dispatches/{dispatchId}": {
       "get": {
-        "summary": "asyncHandler(getStoreDispatch)",
-        "operationId": "asyncHandler(getStoreDispatch)_inventory",
+        "summary": "requirePermission('dispatch', 'update')",
+        "operationId": "requirePermission('dispatch', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10505,8 +10505,8 @@
     },
     "/dispatches/{dispatchId}/approve": {
       "put": {
-        "summary": "asyncHandler(approveStoreDispatch)",
-        "operationId": "asyncHandler(approveStoreDispatch)_inventory",
+        "summary": "requirePermission('dispatch', 'approve')",
+        "operationId": "requirePermission('dispatch', 'approve')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10538,8 +10538,8 @@
     },
     "/dispatches/{dispatchId}/dispatch": {
       "put": {
-        "summary": "asyncHandler(dispatchFromStore)",
-        "operationId": "asyncHandler(dispatchFromStore)_inventory",
+        "summary": "requirePermission('dispatch', 'update')",
+        "operationId": "requirePermission('dispatch', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10571,8 +10571,8 @@
     },
     "/dispatches/{dispatchId}/receive": {
       "put": {
-        "summary": "asyncHandler(receiveStoreDispatch)",
-        "operationId": "asyncHandler(receiveStoreDispatch)_inventory",
+        "summary": "requirePermission('dispatch', 'update')",
+        "operationId": "requirePermission('dispatch', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10604,8 +10604,8 @@
     },
     "/dispatches/{dispatchId}/cancel": {
       "put": {
-        "summary": "asyncHandler(cancelStoreDispatch)",
-        "operationId": "asyncHandler(cancelStoreDispatch)_inventory",
+        "summary": "requirePermission('dispatch', 'update')",
+        "operationId": "requirePermission('dispatch', 'update')_inventory",
         "tags": [
           "inventory"
         ],
@@ -10884,8 +10884,8 @@
     },
     "/business/locales/{id}/activate": {
       "post": {
-        "summary": "asyncHandler(activateLocale)",
-        "operationId": "asyncHandler(activateLocale)_localization",
+        "summary": "requirePermission('localization', 'update')",
+        "operationId": "requirePermission('localization', 'update')_localization",
         "tags": [
           "localization"
         ],
@@ -10907,8 +10907,8 @@
     },
     "/business/locales/{id}/deactivate": {
       "post": {
-        "summary": "asyncHandler(deactivateLocale)",
-        "operationId": "asyncHandler(deactivateLocale)_localization",
+        "summary": "requirePermission('localization', 'update')",
+        "operationId": "requirePermission('localization', 'update')_localization",
         "tags": [
           "localization"
         ],
@@ -11086,7 +11086,7 @@
     "/business/countries/{id}/activate": {
       "post": {
         "summary": "Country status management",
-        "operationId": "asyncHandler(activateCountry)_localization",
+        "operationId": "requirePermission('localization', 'update')_localization",
         "tags": [
           "localization"
         ],
@@ -11108,8 +11108,8 @@
     },
     "/business/countries/{id}/deactivate": {
       "post": {
-        "summary": "asyncHandler(deactivateCountry)",
-        "operationId": "asyncHandler(deactivateCountry)_localization",
+        "summary": "requirePermission('localization', 'update')",
+        "operationId": "requirePermission('localization', 'update')_localization",
         "tags": [
           "localization"
         ],
@@ -12619,8 +12619,8 @@
     },
     "/business/media/dam/import": {
       "post": {
-        "summary": "asyncHandler(mediaController.importDamAsset)",
-        "operationId": "asyncHandler(mediaController.importDamAsset)_media",
+        "summary": "requirePermission('media', 'import')",
+        "operationId": "requirePermission('media', 'import')_media",
         "tags": [
           "media"
         ],
@@ -13031,8 +13031,8 @@
     },
     "/business/membership/user-memberships/{id}/cancel": {
       "post": {
-        "summary": "asyncHandler(cancelUserMembership)",
-        "operationId": "asyncHandler(cancelUserMembership)_membership",
+        "summary": "requirePermission('membership', 'update')",
+        "operationId": "requirePermission('membership', 'update')_membership",
         "tags": [
           "membership"
         ],
@@ -13269,8 +13269,8 @@
     },
     "/business/jobs/{importJobId}": {
       "get": {
-        "summary": "asyncHandler(migrationController.getJob)",
-        "operationId": "asyncHandler(migrationController.getJob)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13290,8 +13290,8 @@
         }
       },
       "delete": {
-        "summary": "asyncHandler(migrationController.deleteJob)",
-        "operationId": "asyncHandler(migrationController.deleteJob)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13313,8 +13313,8 @@
     },
     "/business/jobs/{importJobId}/start": {
       "post": {
-        "summary": "asyncHandler(migrationController.startJob)",
-        "operationId": "asyncHandler(migrationController.startJob)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13336,8 +13336,8 @@
     },
     "/business/jobs/{importJobId}/complete": {
       "post": {
-        "summary": "asyncHandler(migrationController.completeJob)",
-        "operationId": "asyncHandler(migrationController.completeJob)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13359,8 +13359,8 @@
     },
     "/business/jobs/{importJobId}/fail": {
       "post": {
-        "summary": "asyncHandler(migrationController.failJob)",
-        "operationId": "asyncHandler(migrationController.failJob)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13382,8 +13382,8 @@
     },
     "/business/jobs/{importJobId}/pause": {
       "post": {
-        "summary": "asyncHandler(migrationController.pauseJob)",
-        "operationId": "asyncHandler(migrationController.pauseJob)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13405,8 +13405,8 @@
     },
     "/business/jobs/{importJobId}/cancel": {
       "post": {
-        "summary": "asyncHandler(migrationController.cancelJob)",
-        "operationId": "asyncHandler(migrationController.cancelJob)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13429,7 +13429,7 @@
     "/business/jobs/{importJobId}/mappings": {
       "get": {
         "summary": "Import mappings",
-        "operationId": "asyncHandler(migrationController.getMappings)_migration",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13449,8 +13449,8 @@
         }
       },
       "post": {
-        "summary": "asyncHandler(migrationController.createMapping)",
-        "operationId": "asyncHandler(migrationController.createMapping)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13472,8 +13472,8 @@
     },
     "/business/jobs/{importJobId}/mappings/lookup": {
       "get": {
-        "summary": "asyncHandler(migrationController.lookupMapping)",
-        "operationId": "asyncHandler(migrationController.lookupMapping)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13496,7 +13496,7 @@
     "/business/jobs/{importJobId}/errors": {
       "get": {
         "summary": "Import errors",
-        "operationId": "asyncHandler(migrationController.getErrors)_migration",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13518,8 +13518,8 @@
     },
     "/business/errors/{importErrorId}/resolve": {
       "post": {
-        "summary": "asyncHandler(migrationController.resolveError)",
-        "operationId": "asyncHandler(migrationController.resolveError)_migration",
+        "summary": "requirePermission('migration', 'import')",
+        "operationId": "requirePermission('migration', 'import')_migration",
         "tags": [
           "migration"
         ],
@@ -13926,8 +13926,8 @@
     },
     "/business/notifications/{id}/send": {
       "post": {
-        "summary": "asyncHandler(markNotificationAsSent)",
-        "operationId": "asyncHandler(markNotificationAsSent)_notification",
+        "summary": "requirePermission('notification', 'update')",
+        "operationId": "requirePermission('notification', 'update')_notification",
         "tags": [
           "notification"
         ],
@@ -14893,7 +14893,7 @@
       },
       "post": {
         "summary": "Create an order on behalf of the organization (POS / manual orders)\nPOST /business/orders",
-        "operationId": "asyncHandler(createOrder)_order",
+        "operationId": "idempotencyMiddleware('order.create')_order",
         "tags": [
           "order"
         ],
@@ -15051,7 +15051,7 @@
     "/business/orders/{orderId}/cancel": {
       "post": {
         "summary": "Cancel an order\nPOST /business/orders/:orderId/cancel",
-        "operationId": "asyncHandler(cancelOrder)_order",
+        "operationId": "requirePermission('order', 'update')_order",
         "tags": [
           "order"
         ],
@@ -15084,7 +15084,7 @@
     "/business/orders/{orderId}/refund": {
       "post": {
         "summary": "Process refund\nPOST /business/orders/:orderId/refund",
-        "operationId": "asyncHandler(processRefund)_order",
+        "operationId": "requirePermission('order', 'refund')_order",
         "tags": [
           "order"
         ],
@@ -15193,8 +15193,8 @@
     },
     "/business/orders/{orderId}/refunds": {
       "get": {
-        "summary": "asyncHandler(listOrderRefunds)",
-        "operationId": "asyncHandler(listOrderRefunds)_order",
+        "summary": "requirePermission('order', 'refund')",
+        "operationId": "requirePermission('order', 'refund')_order",
         "tags": [
           "order"
         ],
@@ -15214,8 +15214,8 @@
         }
       },
       "post": {
-        "summary": "asyncHandler(createOrderRefund)",
-        "operationId": "asyncHandler(createOrderRefund)_order",
+        "summary": "requirePermission('order', 'refund')",
+        "operationId": "requirePermission('order', 'refund')_order",
         "tags": [
           "order"
         ],
@@ -15466,7 +15466,7 @@
     "/business/orders/{orderId}/payment-status": {
       "put": {
         "summary": "============================================================================ Payment & Fulfillment Status ============================================================================",
-        "operationId": "asyncHandler(updatePaymentStatus)_order",
+        "operationId": "requirePermission('order', 'update')_order",
         "tags": [
           "order"
         ],
@@ -15554,8 +15554,8 @@
     },
     "/business/orders/{orderId}/payment-history": {
       "get": {
-        "summary": "asyncHandler(getPaymentHistory)",
-        "operationId": "asyncHandler(getPaymentHistory)_order",
+        "summary": "requirePermission('order', 'update')",
+        "operationId": "requirePermission('order', 'update')_order",
         "tags": [
           "order"
         ],
@@ -15622,7 +15622,7 @@
       },
       "post": {
         "summary": "Create a new order\nPOST /orders",
-        "operationId": "asyncHandler(createOrder)_order",
+        "operationId": "idempotencyMiddleware('order.create')_order",
         "tags": [
           "order"
         ],
@@ -15972,8 +15972,8 @@
     },
     "/business/organizations/{organizationId}/payment-info": {
       "get": {
-        "summary": "asyncHandler(getOrganizationPaymentInfo)",
-        "operationId": "asyncHandler(getOrganizationPaymentInfo)_organization",
+        "summary": "requirePermission('organization', 'update')",
+        "operationId": "requirePermission('organization', 'update')_organization",
         "tags": [
           "organization"
         ],
@@ -15993,8 +15993,8 @@
         }
       },
       "post": {
-        "summary": "asyncHandler(addOrganizationPaymentInfo)",
-        "operationId": "asyncHandler(addOrganizationPaymentInfo)_organization",
+        "summary": "requirePermission('organization', 'update')",
+        "operationId": "requirePermission('organization', 'update')_organization",
         "tags": [
           "organization"
         ],
@@ -16026,8 +16026,8 @@
     },
     "/business/organizations/{organizationId}/payment-info/{paymentInfoId}": {
       "put": {
-        "summary": "asyncHandler(updateOrganizationPaymentInfo)",
-        "operationId": "asyncHandler(updateOrganizationPaymentInfo)_organization",
+        "summary": "requirePermission('organization', 'update')",
+        "operationId": "requirePermission('organization', 'update')_organization",
         "tags": [
           "organization"
         ],
@@ -16376,7 +16376,7 @@
     "/business/page-builder/drafts/{draftId}/publish": {
       "post": {
         "summary": "Publish",
-        "operationId": "asyncHandler(pageBuilderController.publishDraft)_pagebuilder",
+        "operationId": "requirePermission('content', 'publish')_pagebuilder",
         "tags": [
           "pagebuilder"
         ],
@@ -16398,8 +16398,8 @@
     },
     "/business/page-builder/drafts/{draftId}/unpublish": {
       "post": {
-        "summary": "asyncHandler(pageBuilderController.unpublishDraft)",
-        "operationId": "asyncHandler(pageBuilderController.unpublishDraft)_pagebuilder",
+        "summary": "requirePermission('content', 'publish')",
+        "operationId": "requirePermission('content', 'publish')_pagebuilder",
         "tags": [
           "pagebuilder"
         ],
@@ -16723,8 +16723,8 @@
         }
       },
       "post": {
-        "summary": "asyncHandler(initiatePayment)",
-        "operationId": "asyncHandler(initiatePayment)_payment",
+        "summary": "idempotencyMiddleware('payment.transaction')",
+        "operationId": "idempotencyMiddleware('payment.transaction')_payment",
         "tags": [
           "payment"
         ],
@@ -16800,8 +16800,8 @@
     },
     "/business/transactions/{transactionId}/refunds": {
       "get": {
-        "summary": "asyncHandler(getRefunds)",
-        "operationId": "asyncHandler(getRefunds)_payment",
+        "summary": "requirePermission('payment', 'refund')",
+        "operationId": "requirePermission('payment', 'refund')_payment",
         "tags": [
           "payment"
         ],
@@ -16823,8 +16823,8 @@
     },
     "/business/transactions/{transactionId}/refund": {
       "post": {
-        "summary": "asyncHandler(processRefund)",
-        "operationId": "asyncHandler(processRefund)_payment",
+        "summary": "requirePermission('payment', 'refund')",
+        "operationId": "requirePermission('payment', 'refund')_payment",
         "tags": [
           "payment"
         ],
@@ -17165,7 +17165,7 @@
     "/business/payment/disputes": {
       "get": {
         "summary": "============================================================================ Dispute Routes ============================================================================",
-        "operationId": "asyncHandler(listDisputes)_payment",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17185,8 +17185,8 @@
         }
       },
       "post": {
-        "summary": "asyncHandler(listDisputes)",
-        "operationId": "asyncHandler(listDisputes)_payment",
+        "summary": "requirePermission('payment', 'update')",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17218,8 +17218,8 @@
     },
     "/business/payment/disputes/{disputeId}": {
       "get": {
-        "summary": "asyncHandler(getDispute)",
-        "operationId": "asyncHandler(getDispute)_payment",
+        "summary": "requirePermission('payment', 'update')",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17239,8 +17239,8 @@
         }
       },
       "patch": {
-        "summary": "asyncHandler(updateDisputeStatus)",
-        "operationId": "asyncHandler(updateDisputeStatus)_payment",
+        "summary": "requirePermission('payment', 'update')",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17273,7 +17273,7 @@
     "/business/payment/fees": {
       "get": {
         "summary": "============================================================================ Fee Routes ============================================================================",
-        "operationId": "asyncHandler(listFees)_payment",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17296,7 +17296,7 @@
     "/business/payment/settings": {
       "get": {
         "summary": "============================================================================ Settings Routes ============================================================================",
-        "operationId": "asyncHandler(getSettings)_payment",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17316,8 +17316,8 @@
         }
       },
       "post": {
-        "summary": "asyncHandler(updateSettings)",
-        "operationId": "asyncHandler(updateSettings)_payment",
+        "summary": "requirePermission('payment', 'update')",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17350,7 +17350,7 @@
     "/business/payment/balance": {
       "get": {
         "summary": "============================================================================ Balance Routes ============================================================================",
-        "operationId": "asyncHandler(getBalance)_payment",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -17373,7 +17373,7 @@
     "/business/payment/reports": {
       "get": {
         "summary": "============================================================================ Report Routes ============================================================================",
-        "operationId": "asyncHandler(listReports)_payment",
+        "operationId": "requirePermission('payment', 'update')_payment",
         "tags": [
           "payment"
         ],
@@ -19658,7 +19658,7 @@
     "/business/products/{productId}/publish": {
       "post": {
         "summary": "Publish a product\nPOST /business/products/:productId/publish",
-        "operationId": "asyncHandler(publishProduct)_product",
+        "operationId": "requirePermission('product', 'publish')_product",
         "tags": [
           "product"
         ],
@@ -19691,7 +19691,7 @@
     "/business/products/{productId}/unpublish": {
       "post": {
         "summary": "Unpublish a product\nPOST /business/products/:productId/unpublish",
-        "operationId": "asyncHandler(unpublishProduct)_product",
+        "operationId": "requirePermission('product', 'publish')_product",
         "tags": [
           "product"
         ],
@@ -20060,8 +20060,8 @@
     },
     "/business/reviews/{reviewId}/approve": {
       "put": {
-        "summary": "asyncHandler(approveReview)",
-        "operationId": "asyncHandler(approveReview)_product",
+        "summary": "requirePermission('product', 'approve')",
+        "operationId": "requirePermission('product', 'approve')_product",
         "tags": [
           "product"
         ],
@@ -20093,8 +20093,8 @@
     },
     "/business/reviews/{reviewId}/reject": {
       "put": {
-        "summary": "asyncHandler(rejectReview)",
-        "operationId": "asyncHandler(rejectReview)_product",
+        "summary": "requirePermission('product', 'approve')",
+        "operationId": "requirePermission('product', 'approve')_product",
         "tags": [
           "product"
         ],
@@ -22155,8 +22155,8 @@
     },
     "/business/promotions/{id}/activate": {
       "post": {
-        "summary": "asyncHandler(activatePromotion)",
-        "operationId": "asyncHandler(activatePromotion)_promotion",
+        "summary": "requirePermission('promotion', 'update')",
+        "operationId": "requirePermission('promotion', 'update')_promotion",
         "tags": [
           "promotion"
         ],
@@ -22583,8 +22583,8 @@
     },
     "/business/gift-cards/{id}/activate": {
       "post": {
-        "summary": "asyncHandler(activateGiftCard)",
-        "operationId": "asyncHandler(activateGiftCard)_promotion",
+        "summary": "requirePermission('promotion', 'update')",
+        "operationId": "requirePermission('promotion', 'update')_promotion",
         "tags": [
           "promotion"
         ],
@@ -22616,8 +22616,8 @@
     },
     "/business/gift-cards/{id}/assign": {
       "post": {
-        "summary": "asyncHandler(assignGiftCard)",
-        "operationId": "asyncHandler(assignGiftCard)_promotion",
+        "summary": "requirePermission('promotion', 'update')",
+        "operationId": "requirePermission('promotion', 'update')_promotion",
         "tags": [
           "promotion"
         ],
@@ -22649,8 +22649,8 @@
     },
     "/business/gift-cards/{id}/refund": {
       "post": {
-        "summary": "asyncHandler(refundToGiftCard)",
-        "operationId": "asyncHandler(refundToGiftCard)_promotion",
+        "summary": "requirePermission('promotion', 'refund')",
+        "operationId": "requirePermission('promotion', 'refund')_promotion",
         "tags": [
           "promotion"
         ],
@@ -22682,8 +22682,8 @@
     },
     "/business/gift-cards/{id}/cancel": {
       "post": {
-        "summary": "asyncHandler(cancelGiftCard)",
-        "operationId": "asyncHandler(cancelGiftCard)_promotion",
+        "summary": "requirePermission('promotion', 'update')",
+        "operationId": "requirePermission('promotion', 'update')_promotion",
         "tags": [
           "promotion"
         ],
@@ -25020,8 +25020,8 @@
     },
     "/business/labels/{id}/void": {
       "post": {
-        "summary": "asyncHandler(voidLabel)",
-        "operationId": "asyncHandler(voidLabel)_shipping",
+        "summary": "requirePermission('shipping', 'manage')",
+        "operationId": "requirePermission('shipping', 'manage')_shipping",
         "tags": [
           "shipping"
         ],
@@ -26398,8 +26398,8 @@
     },
     "/business/subscriptions/{id}/cancel": {
       "post": {
-        "summary": "asyncHandler(cancelSubscriptionAdmin)",
-        "operationId": "asyncHandler(cancelSubscriptionAdmin)_subscription",
+        "summary": "requirePermission('subscription', 'update')",
+        "operationId": "requirePermission('subscription', 'update')_subscription",
         "tags": [
           "subscription"
         ],
@@ -27172,8 +27172,8 @@
     },
     "/business/suppliers/{id}/approve": {
       "post": {
-        "summary": "asyncHandler(approveSupplier)",
-        "operationId": "asyncHandler(approveSupplier)_supplier",
+        "summary": "requirePermission('supplier', 'approve')",
+        "operationId": "requirePermission('supplier', 'approve')_supplier",
         "tags": [
           "supplier"
         ],
@@ -27195,8 +27195,8 @@
     },
     "/business/suppliers/{id}/suspend": {
       "post": {
-        "summary": "asyncHandler(suspendSupplier)",
-        "operationId": "asyncHandler(suspendSupplier)_supplier",
+        "summary": "requirePermission('supplier', 'update')",
+        "operationId": "requirePermission('supplier', 'update')_supplier",
         "tags": [
           "supplier"
         ],
@@ -27527,7 +27527,7 @@
     "/business/purchase-orders/{id}/approve": {
       "post": {
         "summary": "Purchase order workflow",
-        "operationId": "asyncHandler(approvePurchaseOrder)_supplier",
+        "operationId": "requirePermission('supplier', 'approve')_supplier",
         "tags": [
           "supplier"
         ],
@@ -27549,8 +27549,8 @@
     },
     "/business/purchase-orders/{id}/cancel": {
       "post": {
-        "summary": "asyncHandler(cancelPurchaseOrder)",
-        "operationId": "asyncHandler(cancelPurchaseOrder)_supplier",
+        "summary": "requirePermission('supplier', 'update')",
+        "operationId": "requirePermission('supplier', 'update')_supplier",
         "tags": [
           "supplier"
         ],
@@ -27572,8 +27572,8 @@
     },
     "/business/purchase-orders/{id}/send": {
       "post": {
-        "summary": "asyncHandler(sendPurchaseOrder)",
-        "operationId": "asyncHandler(sendPurchaseOrder)_supplier",
+        "summary": "requirePermission('supplier', 'update')",
+        "operationId": "requirePermission('supplier', 'update')_supplier",
         "tags": [
           "supplier"
         ],
@@ -27794,8 +27794,8 @@
     },
     "/business/receiving/{id}/complete": {
       "post": {
-        "summary": "asyncHandler(completeReceiving)",
-        "operationId": "asyncHandler(completeReceiving)_supplier",
+        "summary": "requirePermission('supplier', 'update')",
+        "operationId": "requirePermission('supplier', 'update')_supplier",
         "tags": [
           "supplier"
         ],
@@ -27907,8 +27907,8 @@
     },
     "/business/receiving-items/{id}/reject": {
       "post": {
-        "summary": "asyncHandler(rejectReceivingItem)",
-        "operationId": "asyncHandler(rejectReceivingItem)_supplier",
+        "summary": "requirePermission('supplier', 'approve')",
+        "operationId": "requirePermission('supplier', 'approve')_supplier",
         "tags": [
           "supplier"
         ],
@@ -28085,8 +28085,8 @@
     },
     "/business/support/tickets/{id}/assign": {
       "post": {
-        "summary": "asyncHandler(assignTicket)",
-        "operationId": "asyncHandler(assignTicket)_support",
+        "summary": "requirePermission('support', 'update')",
+        "operationId": "requirePermission('support', 'update')_support",
         "tags": [
           "support"
         ],
@@ -28131,8 +28131,8 @@
     },
     "/business/support/tickets/{id}/close": {
       "post": {
-        "summary": "asyncHandler(closeTicket)",
-        "operationId": "asyncHandler(closeTicket)_support",
+        "summary": "requirePermission('support', 'update')",
+        "operationId": "requirePermission('support', 'update')_support",
         "tags": [
           "support"
         ],
@@ -28418,8 +28418,8 @@
     },
     "/business/support/faq/articles/{id}/publish": {
       "post": {
-        "summary": "asyncHandler(publishFaqArticle)",
-        "operationId": "asyncHandler(publishFaqArticle)_support",
+        "summary": "requirePermission('support', 'publish')",
+        "operationId": "requirePermission('support', 'publish')_support",
         "tags": [
           "support"
         ],
@@ -28441,8 +28441,8 @@
     },
     "/business/support/faq/articles/{id}/unpublish": {
       "post": {
-        "summary": "asyncHandler(unpublishFaqArticle)",
-        "operationId": "asyncHandler(unpublishFaqArticle)_support",
+        "summary": "requirePermission('support', 'publish')",
+        "operationId": "requirePermission('support', 'publish')_support",
         "tags": [
           "support"
         ],
@@ -28510,8 +28510,8 @@
     },
     "/business/support/alerts/stock/notify": {
       "post": {
-        "summary": "asyncHandler(notifyStockAlerts)",
-        "operationId": "asyncHandler(notifyStockAlerts)_support",
+        "summary": "requirePermission('support', 'update')",
+        "operationId": "requirePermission('support', 'update')_support",
         "tags": [
           "support"
         ],
@@ -28533,8 +28533,8 @@
     },
     "/business/support/alerts/price/notify": {
       "post": {
-        "summary": "asyncHandler(notifyPriceAlerts)",
-        "operationId": "asyncHandler(notifyPriceAlerts)_support",
+        "summary": "requirePermission('support', 'update')",
+        "operationId": "requirePermission('support', 'update')_support",
         "tags": [
           "support"
         ],
@@ -29613,8 +29613,8 @@
     },
     "/business/theme/{themeId}/activate": {
       "post": {
-        "summary": "isOrganizationLoggedIn",
-        "operationId": "isOrganizationLoggedIn_theme",
+        "summary": "requirePermission('content', 'update')",
+        "operationId": "requirePermission('content', 'update')_theme",
         "tags": [
           "theme"
         ],
@@ -29636,8 +29636,8 @@
     },
     "/business/theme/{themeId}/archive": {
       "post": {
-        "summary": "isOrganizationLoggedIn",
-        "operationId": "isOrganizationLoggedIn_theme",
+        "summary": "requirePermission('content', 'update')",
+        "operationId": "requirePermission('content', 'update')_theme",
         "tags": [
           "theme"
         ],
@@ -29773,7 +29773,7 @@
     "/business/theme/assign/{storeId}": {
       "post": {
         "summary": "Theme assignment",
-        "operationId": "isOrganizationLoggedIn_theme",
+        "operationId": "requirePermission('content', 'update')_theme",
         "tags": [
           "theme"
         ],
@@ -29793,8 +29793,8 @@
         }
       },
       "delete": {
-        "summary": "isOrganizationLoggedIn",
-        "operationId": "isOrganizationLoggedIn_theme",
+        "summary": "requirePermission('content', 'update')",
+        "operationId": "requirePermission('content', 'update')_theme",
         "tags": [
           "theme"
         ],
@@ -29816,8 +29816,8 @@
     },
     "/business/theme/assignment/{storeId}": {
       "get": {
-        "summary": "isOrganizationLoggedIn",
-        "operationId": "isOrganizationLoggedIn_theme",
+        "summary": "requirePermission('content', 'update')",
+        "operationId": "requirePermission('content', 'update')_theme",
         "tags": [
           "theme"
         ],
@@ -30150,7 +30150,7 @@
     "/business/tracking/config/{storeId}/activate": {
       "post": {
         "summary": "Lifecycle",
-        "operationId": "isOrganizationLoggedIn_tracking",
+        "operationId": "requirePermission('tracking', 'update')_tracking",
         "tags": [
           "tracking"
         ],
@@ -30637,8 +30637,8 @@
     },
     "/business/warehouses/{id}/activate": {
       "post": {
-        "summary": "asyncHandler(activateWarehouse)",
-        "operationId": "asyncHandler(activateWarehouse)_warehouse",
+        "summary": "requirePermission('warehouse', 'update')",
+        "operationId": "requirePermission('warehouse', 'update')_warehouse",
         "tags": [
           "warehouse"
         ],
@@ -30670,8 +30670,8 @@
     },
     "/business/warehouses/{id}/deactivate": {
       "post": {
-        "summary": "asyncHandler(deactivateWarehouse)",
-        "operationId": "asyncHandler(deactivateWarehouse)_warehouse",
+        "summary": "requirePermission('warehouse', 'update')",
+        "operationId": "requirePermission('warehouse', 'update')_warehouse",
         "tags": [
           "warehouse"
         ],
@@ -31117,8 +31117,8 @@
     },
     "/business/warehouses/{id}/receiving/{receivingId}/complete": {
       "post": {
-        "summary": "asyncHandler(completeReceiving)",
-        "operationId": "asyncHandler(completeReceiving)_warehouse",
+        "summary": "requirePermission('warehouse', 'update')",
+        "operationId": "requirePermission('warehouse', 'update')_warehouse",
         "tags": [
           "warehouse"
         ],
@@ -31260,8 +31260,8 @@
     },
     "/business/warehouses/{id}/pick-pack/{pickPackId}/complete-picking": {
       "post": {
-        "summary": "asyncHandler(completePicking)",
-        "operationId": "asyncHandler(completePicking)_warehouse",
+        "summary": "requirePermission('warehouse', 'update')",
+        "operationId": "requirePermission('warehouse', 'update')_warehouse",
         "tags": [
           "warehouse"
         ],
@@ -31326,8 +31326,8 @@
     },
     "/business/warehouses/{id}/pick-pack/{pickPackId}/complete-packing": {
       "post": {
-        "summary": "asyncHandler(completePacking)",
-        "operationId": "asyncHandler(completePacking)_warehouse",
+        "summary": "requirePermission('warehouse', 'update')",
+        "operationId": "requirePermission('warehouse', 'update')_warehouse",
         "tags": [
           "warehouse"
         ],
@@ -31359,8 +31359,8 @@
     },
     "/business/warehouses/{id}/pick-pack/{pickPackId}/assign": {
       "post": {
-        "summary": "asyncHandler(assignPickPack)",
-        "operationId": "asyncHandler(assignPickPack)_warehouse",
+        "summary": "requirePermission('warehouse', 'update')",
+        "operationId": "requirePermission('warehouse', 'update')_warehouse",
         "tags": [
           "warehouse"
         ],
@@ -31552,7 +31552,7 @@
       },
       "post": {
         "summary": "Register a new webhook endpoint\nPOST /business/webhooks",
-        "operationId": "asyncHandler(registerWebhook)_webhook",
+        "operationId": "idempotencyMiddleware('webhook.register')_webhook",
         "tags": [
           "webhook"
         ],

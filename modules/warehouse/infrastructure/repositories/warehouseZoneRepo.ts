@@ -54,7 +54,7 @@ async function createZone(input: CreateZoneInput): Promise<WarehouseZone> {
 
 async function findZoneById(zoneId: string): Promise<WarehouseZone | null> {
   const row = await queryOne<DbDistributionWarehouseZone>(
-    'SELECT * FROM "distributionWarehouseZone" WHERE "distributionWarehouseZoneId" = $1',
+    'SELECT "distributionWarehouseZoneId", "distributionWarehouseId", "name", "code", "description", "zoneType", "isActive", "sortOrder", "metadata", "createdAt", "updatedAt" FROM "distributionWarehouseZone" WHERE "distributionWarehouseZoneId" = $1',
     [zoneId],
   );
   return row ? mapToZone(row) : null;
@@ -62,7 +62,7 @@ async function findZoneById(zoneId: string): Promise<WarehouseZone | null> {
 
 async function findZonesByWarehouse(warehouseId: string): Promise<WarehouseZone[]> {
   const result = await query<DbDistributionWarehouseZone[]>(
-    'SELECT * FROM "distributionWarehouseZone" WHERE "distributionWarehouseId" = $1 ORDER BY "sortOrder" ASC, "name" ASC',
+    'SELECT "distributionWarehouseZoneId", "distributionWarehouseId", "name", "code", "description", "zoneType", "isActive", "sortOrder", "metadata", "createdAt", "updatedAt" FROM "distributionWarehouseZone" WHERE "distributionWarehouseId" = $1 ORDER BY "sortOrder" ASC, "name" ASC',
     [warehouseId],
   );
   return (result || []).map(mapToZone);

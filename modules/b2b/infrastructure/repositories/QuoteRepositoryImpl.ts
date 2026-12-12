@@ -2,6 +2,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { Quote, QuoteProps } from '../../domain/entities/Quote';
 import type { QuoteRepository } from '../../domain/repositories/B2BRepository';
 
+import { B2B_QUOTE_COLUMNS } from 'libs/db/columns';
 type QuoteRow = Omit<QuoteProps, 'currency'> & { currencyCode?: string };
 
 function toProps(row: QuoteRow): QuoteProps {
@@ -11,30 +12,33 @@ function toProps(row: QuoteRow): QuoteProps {
 
 export class QuoteRepositoryImpl implements QuoteRepository {
   async findById(quoteId: string): Promise<Quote | null> {
-    const row = await queryOne<QuoteRow>(`SELECT * FROM "b2bQuote" WHERE "quoteId" = $1`, [quoteId]);
+    const row = await queryOne<QuoteRow>(`SELECT ${B2B_QUOTE_COLUMNS} FROM "b2bQuote" WHERE "quoteId" = $1`, [quoteId]);
     return row ? Quote.reconstitute(toProps(row)) : null;
   }
 
   async findByQuoteNumber(quoteNumber: string): Promise<Quote | null> {
-    const row = await queryOne<QuoteRow>(`SELECT * FROM "b2bQuote" WHERE "quoteNumber" = $1`, [quoteNumber]);
+    const row = await queryOne<QuoteRow>(`SELECT ${B2B_QUOTE_COLUMNS} FROM "b2bQuote" WHERE "quoteNumber" = $1`, [quoteNumber]);
     return row ? Quote.reconstitute(toProps(row)) : null;
   }
 
   async findByCompanyId(companyId: string): Promise<Quote[]> {
-    const rows = await query<QuoteRow[]>(`SELECT * FROM "b2bQuote" WHERE "companyId" = $1 ORDER BY "createdAt" DESC`, [companyId]);
+    const rows = await query<QuoteRow[]>(`SELECT ${B2B_QUOTE_COLUMNS} FROM "b2bQuote" WHERE "companyId" = $1 ORDER BY "createdAt" DESC`, [
+      companyId,
+    ]);
     return (rows ?? []).map(r => Quote.reconstitute(toProps(r)));
   }
 
   async findByOrganizationId(organizationId: string): Promise<Quote[]> {
-    const rows = await query<QuoteRow[]>(`SELECT * FROM "b2bQuote" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`, [
-      organizationId,
-    ]);
+    const rows = await query<QuoteRow[]>(
+      `SELECT ${B2B_QUOTE_COLUMNS} FROM "b2bQuote" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
+      [organizationId],
+    );
     return (rows ?? []).map(r => Quote.reconstitute(toProps(r)));
   }
 
   async findByStatus(status: string, organizationId: string): Promise<Quote[]> {
     const rows = await query<QuoteRow[]>(
-      `SELECT * FROM "b2bQuote" WHERE "status" = $1 AND "organizationId" = $2 ORDER BY "createdAt" DESC`,
+      `SELECT ${B2B_QUOTE_COLUMNS} FROM "b2bQuote" WHERE "status" = $1 AND "organizationId" = $2 ORDER BY "createdAt" DESC`,
       [status, organizationId],
     );
     return (rows ?? []).map(r => Quote.reconstitute(toProps(r)));

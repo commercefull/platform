@@ -7,7 +7,8 @@
 
 import { AxiosInstance } from 'axios';
 import { SEEDED_METHOD_CONFIG_ID, SEEDED_ORDER_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Payment Error Handling (AppError)', () => {
   let client: AxiosInstance;
@@ -27,7 +28,6 @@ describe('Payment Error Handling (AppError)', () => {
   // ============================================================================
 
   it('GET /business/transactions/nonexistent → 404', async () => {
-    if (!adminToken) return;
     const res = await client.get('/business/transactions/nonexistent-uuid', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -37,7 +37,6 @@ describe('Payment Error Handling (AppError)', () => {
   });
 
   it('GET /business/transactions/invalid-uuid → 404 (PostgreSQL UUID error)', async () => {
-    if (!adminToken) return;
     const res = await client.get('/business/transactions/not-a-uuid', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -89,8 +88,6 @@ describe('Payment Error Handling (AppError)', () => {
   // ============================================================================
 
   it('POST /business/transactions/:txId/refund with amount exceeding refundable → 400 with code=payment.refund_amount_exceeds_refundable', async () => {
-    if (!adminToken) return;
-
     // Use a non-existent transaction — will get 404 instead
     // This test is for the amount check which happens after the transaction lookup
     const res = await client.post(
@@ -109,7 +106,6 @@ describe('Payment Error Handling (AppError)', () => {
   // ============================================================================
 
   it('GET /business/gateways/nonexistent → 404', async () => {
-    if (!adminToken) return;
     const res = await client.get('/business/gateways/nonexistent-uuid', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -123,7 +119,6 @@ describe('Payment Error Handling (AppError)', () => {
   // ============================================================================
 
   it('GET /business/method-configs/nonexistent → 404', async () => {
-    if (!adminToken) return;
     const res = await client.get('/business/method-configs/nonexistent-uuid', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });

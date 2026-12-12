@@ -1,4 +1,13 @@
-import { buildILikeSearch, buildFtsSearch, buildSearchCondition, buildSearchOrderBy, getSearchStrategy } from './searchHelpers';
+import {
+  buildILikeSearch,
+  buildFtsSearch,
+  buildSearchCondition,
+  buildSearchOrderBy,
+  buildOrderClause,
+  getSearchStrategy,
+  sanitizeOrderBy,
+  sanitizeSortDirection,
+} from './searchHelpers';
 
 describe('searchHelpers', () => {
   describe('buildILikeSearch', () => {
@@ -96,6 +105,81 @@ describe('searchHelpers', () => {
   describe('getSearchStrategy', () => {
     it('returns ilike by default', () => {
       expect(getSearchStrategy()).toBe('ilike');
+    });
+  });
+
+  describe('sanitizeSortDirection', () => {
+    it('honors asc/desc case-insensitively regardless of fallback', () => {
+      expect(sanitizeSortDirection('asc')).toBe('ASC');
+      expect(sanitizeSortDirection('ASC')).toBe('ASC');
+      expect(sanitizeSortDirection('desc')).toBe('DESC');
+      expect(sanitizeSortDirection('DESC')).toBe('DESC');
+      expect(sanitizeSortDirection('desc', 'ASC')).toBe('DESC');
+      expect(sanitizeSortDirection('asc', 'DESC')).toBe('ASC');
+    });
+
+    it('falls back on garbage, empty and missing input', () => {
+      expect(sanitizeSortDirection('desc; DROP TABLE "order"')).toBe('DESC');
+      expect(sanitizeSortDirection('1=1--')).toBe('DESC');
+      expect(sanitizeSortDirection('')).toBe('DESC');
+      expect(sanitizeSortDirection(undefined)).toBe('DESC');
+      expect(sanitizeSortDirection(null)).toBe('DESC');
+      expect(sanitizeSortDirection('bogus', 'ASC')).toBe('ASC');
+    });
+  });
+
+  describe('sanitizeOrderBy', () => {
+    const ALLOWED = ['name', 'createdAt'] as const;
+
+    it('returns allowlisted columns verbatim', () => {
+      expect(sanitizeOrderBy('name', ALLOWED, 'createdAt')).toBe('name');
+      expect(sanitizeOrderBy('createdAt', ALLOWED, 'createdAt')).toBe('createdAt');
+    });
+
+    it('falls back on unknown, injected and missing columns', () => {
+      expect(sanitizeOrderBy('password', ALLOWED, 'createdAt')).toBe('createdAt');
+      expect(sanitizeOrderBy('name") DESC; DROP TABLE "order" --', ALLOWED, 'createdAt')).toBe('createdAt');
+      expect(sanitizeOrderBy('(SELECT password FROM "customer")', ALLOWED, 'createdAt')).toBe('createdAt');
+      expect(sanitizeOrderBy('', ALLOWED, 'createdAt')).toBe('createdAt');
+      expect(sanitizeOrderBy(undefined, ALLOWED, 'createdAt')).toBe('createdAt');
+      expect(sanitizeOrderBy(null, ALLOWED, 'createdAt')).toBe('createdAt');
+    });
+  });
+
+  describe('buildOrderClause', () => {
+    const ALLOWED = ['name', 'createdAt'] as const;
+
+    it('builds a quoted column + direction fragment for valid input', () => {
+      expect(buildOrderClause('name', 'asc', ALLOWED, 'createdAt')).toBe('"name" ASC');
+      expect(buildOrderClause('createdAt', 'desc', ALLOWED, 'createdAt')).toBe('"createdAt" DESC');
+    });
+
+    it('never emits raw input on injection attempts', () => {
+      expect(buildOrderClause('name"; DROP TABLE', 'desc; DELETE FROM "order"', ALLOWED, 'createdAt')).toBe('"createdAt" DESC');
+      expect(buildOrderClause(undefined, undefined, ALLOWED, 'createdAt')).toBe('"createdAt" DESC');
+    });
+  });
+
+  describe('fts strategy', () => {
+    it('should route buildSearchCondition through FTS when SEARCH_STRATEGY=fts', async () => {
+      process.env.SEARCH_STRATEGY = 'fts';
+      jest.resetModules();
+      const modulePath = './searchHelpers';
+      const helpers = await import(modulePath);
+      try {
+        const cond = helpers.buildSearchCondition('shoe', ['"name"', '"sku"'], 3, { tsConfig: 'english' });
+        expect(cond.clause).toContain("to_tsvector('english'");
+        expect(helpers.getSearchStrategy()).toBe('fts');
+      } finally {
+        delete process.env.SEARCH_STRATEGY;
+        jest.resetModules();
+      }
+    });
+
+    it('should honor explicit strategy + paramIndex on buildSearchOrderBy', () => {
+      expect(buildSearchOrderBy('"name"', 'fts', 4)).toContain('plainto_tsquery');
+      expect(buildSearchOrderBy('"name"', 'fts', 4)).toContain('$4');
+      expect(buildSearchOrderBy('"name"', 'ilike', 2)).toContain('$2');
     });
   });
 });

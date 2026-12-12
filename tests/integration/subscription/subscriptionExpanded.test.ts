@@ -30,7 +30,8 @@
 import { AxiosInstance } from 'axios';
 import { createTestSubscriptionProduct, createTestSubscriptionPlan, SEEDED_CUSTOMER_SUBSCRIPTION_IDS } from './testUtils';
 import { randomUUID } from 'node:crypto';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Seeded fixtures (see seeds/20240805001700_seedSubscriptionTestData.js):
 // a product linked to a subscription product, a no-trial plan so new
@@ -127,8 +128,6 @@ describe('Subscription Expanded Tests', () => {
     let subscriptionOrderId: string;
 
     it('should pause a subscription as admin', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         `/business/subscriptions/${SEEDED_CUSTOMER_SUBSCRIPTION_IDS.ACTIVE_MONTHLY}/pause`,
         { reason: 'Admin pause test' },
@@ -140,8 +139,6 @@ describe('Subscription Expanded Tests', () => {
     });
 
     it('should resume a paused subscription as admin', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         `/business/subscriptions/${SEEDED_CUSTOMER_SUBSCRIPTION_IDS.PAUSED_WEEKLY}/resume`,
         {},
@@ -153,8 +150,6 @@ describe('Subscription Expanded Tests', () => {
     });
 
     it('should process a billing cycle for a subscription', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         `/business/subscriptions/${SEEDED_CUSTOMER_SUBSCRIPTION_IDS.ACTIVE_MONTHLY}/bill`,
         {},
@@ -211,8 +206,6 @@ describe('Subscription Expanded Tests', () => {
     });
 
     it('should reject subscribe with an invalid plan', async () => {
-      if (!customerToken) return;
-
       const response = await client.post(
         '/customer/subscriptions/subscribe',
         { subscriptionPlanId: randomUUID() },

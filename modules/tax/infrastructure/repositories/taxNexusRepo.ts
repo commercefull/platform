@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateTaxError } from '../../domain/errors/TaxErrors';
 import type { TaxNexus as DbTaxNexus } from '../../../../libs/db/types';
 
+import { TAX_NEXUS_COLUMNS } from 'libs/db/columns';
 type TaxNexus = DbTaxNexus;
 
 type TaxNexusCreateParams = Omit<TaxNexus, 'taxNexusId' | 'createdAt' | 'updatedAt'>;
@@ -15,11 +16,11 @@ type TaxNexusUpdateParams = Partial<Omit<TaxNexus, 'taxNexusId' | 'organizationI
 
 class TaxNexusRepo {
   async findById(id: string): Promise<TaxNexus | null> {
-    return await queryOne<DbTaxNexus>(`SELECT * FROM "taxNexus" WHERE "taxNexusId" = $1`, [id]);
+    return await queryOne<DbTaxNexus>(`SELECT ${TAX_NEXUS_COLUMNS} FROM "taxNexus" WHERE "taxNexusId" = $1`, [id]);
   }
 
   async findByMerchant(organizationId: string, activeOnly = false): Promise<TaxNexus[]> {
-    let sql = `SELECT * FROM "taxNexus" WHERE "organizationId" = $1`;
+    let sql = `SELECT ${TAX_NEXUS_COLUMNS} FROM "taxNexus" WHERE "organizationId" = $1`;
     if (activeOnly) sql += ` AND "isActive" = true AND "startDate" <= $2 AND ("endDate" IS NULL OR "endDate" >= $2)`;
     sql += ` ORDER BY "isDefault" DESC, "name" ASC`;
     const params = activeOnly ? [organizationId, unixTimestamp()] : [organizationId];
@@ -27,7 +28,7 @@ class TaxNexusRepo {
   }
 
   async findByCountry(organizationId: string, country: string, activeOnly = false): Promise<TaxNexus[]> {
-    let sql = `SELECT * FROM "taxNexus" WHERE "organizationId" = $1 AND "country" = $2`;
+    let sql = `SELECT ${TAX_NEXUS_COLUMNS} FROM "taxNexus" WHERE "organizationId" = $1 AND "country" = $2`;
     if (activeOnly) sql += ` AND "isActive" = true AND "startDate" <= $3 AND ("endDate" IS NULL OR "endDate" >= $3)`;
     sql += ` ORDER BY "name" ASC`;
     const params = activeOnly ? [organizationId, country, unixTimestamp()] : [organizationId, country];
@@ -36,7 +37,7 @@ class TaxNexusRepo {
 
   async findDefault(organizationId: string): Promise<TaxNexus | null> {
     return await queryOne<DbTaxNexus>(
-      `SELECT * FROM "taxNexus" WHERE "organizationId" = $1 AND "isDefault" = true AND "isActive" = true LIMIT 1`,
+      `SELECT ${TAX_NEXUS_COLUMNS} FROM "taxNexus" WHERE "organizationId" = $1 AND "isDefault" = true AND "isActive" = true LIMIT 1`,
       [organizationId],
     );
   }

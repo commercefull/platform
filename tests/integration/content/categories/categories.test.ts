@@ -3,19 +3,12 @@
  * Tests for category CRUD operations and hierarchy management
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { API_BASE, TEST_DATA } from '../testConstants';
 import { ADMIN_CREDENTIALS } from '../../testConstants';
+import { createTestClient } from '../../testUtils';
 
-const createClient = (): AxiosInstance =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = (): AxiosInstance => createTestClient();
 
 describe('Content Categories API', () => {
   let client: AxiosInstance;

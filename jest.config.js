@@ -28,14 +28,39 @@ const swcTransform = {
 
 const moduleFileExtensions = ['ts', 'tsx', 'js', 'jsx', 'json', 'node'];
 
+const moduleNameMapper = {
+  '^libs/(.*)$': '<rootDir>/libs/$1',
+  '^modules/(.*)$': '<rootDir>/modules/$1',
+  '^web/(.*)$': '<rootDir>/web/$1',
+  '^boot/(.*)$': '<rootDir>/boot/$1',
+};
+
 module.exports = {
+  coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov'],
   coverageThreshold: {
+    // Ratchet: pinned ~1pt below the measured floor (80.02/69.31/77.21/81.33
+    // at Dec 2026) — coverage can only regress within the margin before CI
+    // fails; bump these as the floor rises.
     global: {
-      statements: 57,
-      branches: 41,
-      functions: 53,
-      lines: 58,
+      statements: 79,
+      branches: 68,
+      functions: 76,
+      lines: 80,
     },
+    // Per-scope floors for the financial/security surface (REVIEW row 14):
+    // 85% statements / 80% branches on libs/auth|rbac|money|db and
+    // modules/checkout|order|payment|tax|pricing|identity.
+    './libs/auth.ts': { statements: 85, branches: 80 },
+    './libs/rbac/': { statements: 85, branches: 80 },
+    './libs/money.ts': { statements: 85, branches: 80 },
+    './libs/db/': { statements: 85, branches: 80 },
+    './modules/checkout/': { statements: 85, branches: 80 },
+    './modules/order/': { statements: 85, branches: 80 },
+    './modules/payment/': { statements: 85, branches: 80 },
+    './modules/tax/': { statements: 85, branches: 80 },
+    './modules/pricing/': { statements: 85, branches: 80 },
+    './modules/identity/': { statements: 85, branches: 80 },
   },
   projects: [
     {
@@ -45,14 +70,20 @@ module.exports = {
       testMatch: ['**/*.test.ts'],
       transform: swcTransform,
       moduleFileExtensions,
-      moduleNameMapper: {
-        '^libs/(.*)$': '<rootDir>/libs/$1',
-      },
+      moduleNameMapper,
       testTimeout: 30000,
       collectCoverage: true,
-      collectCoverageFrom: ['modules/**/*.ts', 'libs/**/*.ts', 'web/**/*.ts', '!**/*.test.ts', '!**/node_modules/**', '!**/dist/**'],
-      coverageDirectory: 'coverage',
-      coverageReporters: ['text', 'lcov'],
+      collectCoverageFrom: [
+        'modules/**/*.ts',
+        'libs/**/*.ts',
+        'web/**/*.ts',
+        '!**/*.test.ts',
+        '!**/node_modules/**',
+        '!**/dist/**',
+        '!libs/db/types.ts',
+        '!libs/db/columns.ts',
+      ],
+      coveragePathIgnorePatterns: ['/node_modules/', 'libs/db/types\\.ts', 'libs/db/columns\\.ts'],
     },
     {
       displayName: 'integration',
@@ -61,6 +92,7 @@ module.exports = {
       testMatch: ['**/*.test.ts'],
       transform: swcTransform,
       moduleFileExtensions,
+      moduleNameMapper,
       verbose: true,
       testTimeout: 30000,
       detectOpenHandles: false,

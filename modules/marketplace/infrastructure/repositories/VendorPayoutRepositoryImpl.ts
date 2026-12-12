@@ -4,6 +4,7 @@ import type { PayoutLineItem, PayoutMethod, PayoutStatus, VendorPayoutProps } fr
 import type { VendorPayoutRepository } from '../../domain/repositories/MarketplaceRepository';
 import type { MarketplaceVendorPayout as DbMarketplaceVendorPayout } from '../../../../libs/db/types';
 
+import { MARKETPLACE_VENDOR_PAYOUT_COLUMNS } from 'libs/db/columns';
 function toProps(row: DbMarketplaceVendorPayout): VendorPayoutProps {
   const { currencyCode, ...rest } = row;
   return {
@@ -21,20 +22,24 @@ function toProps(row: DbMarketplaceVendorPayout): VendorPayoutProps {
 
 export class VendorPayoutRepositoryImpl implements VendorPayoutRepository {
   async findById(payoutId: string): Promise<VendorPayout | null> {
-    const row = await queryOne<DbMarketplaceVendorPayout>(`SELECT * FROM "marketplaceVendorPayout" WHERE "payoutId" = $1`, [payoutId]);
+    const row = await queryOne<DbMarketplaceVendorPayout>(
+      `SELECT ${MARKETPLACE_VENDOR_PAYOUT_COLUMNS} FROM "marketplaceVendorPayout" WHERE "payoutId" = $1`,
+      [payoutId],
+    );
     return row ? VendorPayout.reconstitute(toProps(row)) : null;
   }
 
   async findByPayoutNumber(payoutNumber: string): Promise<VendorPayout | null> {
-    const row = await queryOne<DbMarketplaceVendorPayout>(`SELECT * FROM "marketplaceVendorPayout" WHERE "payoutNumber" = $1`, [
-      payoutNumber,
-    ]);
+    const row = await queryOne<DbMarketplaceVendorPayout>(
+      `SELECT ${MARKETPLACE_VENDOR_PAYOUT_COLUMNS} FROM "marketplaceVendorPayout" WHERE "payoutNumber" = $1`,
+      [payoutNumber],
+    );
     return row ? VendorPayout.reconstitute(toProps(row)) : null;
   }
 
   async findByVendorId(vendorId: string): Promise<VendorPayout[]> {
     const rows = await query<DbMarketplaceVendorPayout[]>(
-      `SELECT * FROM "marketplaceVendorPayout" WHERE "vendorId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${MARKETPLACE_VENDOR_PAYOUT_COLUMNS} FROM "marketplaceVendorPayout" WHERE "vendorId" = $1 ORDER BY "createdAt" DESC`,
       [vendorId],
     );
     return (rows ?? []).map(r => VendorPayout.reconstitute(toProps(r)));
@@ -42,7 +47,7 @@ export class VendorPayoutRepositoryImpl implements VendorPayoutRepository {
 
   async findByOrganizationId(organizationId: string): Promise<VendorPayout[]> {
     const rows = await query<DbMarketplaceVendorPayout[]>(
-      `SELECT * FROM "marketplaceVendorPayout" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${MARKETPLACE_VENDOR_PAYOUT_COLUMNS} FROM "marketplaceVendorPayout" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
       [organizationId],
     );
     return (rows ?? []).map(r => VendorPayout.reconstitute(toProps(r)));
@@ -50,7 +55,7 @@ export class VendorPayoutRepositoryImpl implements VendorPayoutRepository {
 
   async findByStatus(status: string, organizationId: string): Promise<VendorPayout[]> {
     const rows = await query<DbMarketplaceVendorPayout[]>(
-      `SELECT * FROM "marketplaceVendorPayout" WHERE "status" = $1 AND "organizationId" = $2 ORDER BY "createdAt" DESC`,
+      `SELECT ${MARKETPLACE_VENDOR_PAYOUT_COLUMNS} FROM "marketplaceVendorPayout" WHERE "status" = $1 AND "organizationId" = $2 ORDER BY "createdAt" DESC`,
       [status, organizationId],
     );
     return (rows ?? []).map(r => VendorPayout.reconstitute(toProps(r)));
@@ -58,7 +63,7 @@ export class VendorPayoutRepositoryImpl implements VendorPayoutRepository {
 
   async findPendingByVendorId(vendorId: string): Promise<VendorPayout[]> {
     const rows = await query<DbMarketplaceVendorPayout[]>(
-      `SELECT * FROM "marketplaceVendorPayout" WHERE "vendorId" = $1 AND "status" = 'pending' ORDER BY "createdAt" DESC`,
+      `SELECT ${MARKETPLACE_VENDOR_PAYOUT_COLUMNS} FROM "marketplaceVendorPayout" WHERE "vendorId" = $1 AND "status" = 'pending' ORDER BY "createdAt" DESC`,
       [vendorId],
     );
     return (rows ?? []).map(r => VendorPayout.reconstitute(toProps(r)));

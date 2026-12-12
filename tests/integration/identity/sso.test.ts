@@ -22,8 +22,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { randomUUID } from 'node:crypto';
+import { createTestClient } from '../testUtils';
 
 describe('SSO Business API', () => {
   let client: AxiosInstance;
@@ -45,8 +46,6 @@ describe('SSO Business API', () => {
 
   describe('POST /business/sso/saml/providers', () => {
     it('should create a SAML provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/sso/saml/providers',
         {
@@ -80,8 +79,6 @@ describe('SSO Business API', () => {
 
   describe('GET /business/sso/providers', () => {
     it('should list SSO providers', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/sso/providers', { headers: authHeaders() });
 
       expectStatus(response, 200);
@@ -108,8 +105,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return 404 for non-existent SAML provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.get(`/business/sso/saml/providers/${randomUUID()}`, { headers: authHeaders() });
 
       expectStatus(response, 404);
@@ -131,8 +126,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return error for non-existent SAML provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.put(`/business/sso/saml/providers/${randomUUID()}`, { name: 'Nope' }, { headers: authHeaders() });
 
       expect(response.status).toBeGreaterThanOrEqual(400);
@@ -151,8 +144,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return error for non-existent provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(`/business/sso/saml/providers/${randomUUID()}/activate`, {}, { headers: authHeaders() });
 
       expect(response.status).toBeGreaterThanOrEqual(400);
@@ -183,8 +174,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return error for non-existent provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.delete(`/business/sso/saml/providers/${randomUUID()}`, { headers: authHeaders() });
 
       expect(response.status).toBeGreaterThanOrEqual(400);
@@ -198,8 +187,6 @@ describe('SSO Business API', () => {
 
   describe('POST /business/sso/oidc/providers', () => {
     it('should create an OIDC provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/sso/oidc/providers',
         {
@@ -244,8 +231,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return 404 for non-existent OIDC provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.get(`/business/sso/oidc/providers/${randomUUID()}`, { headers: authHeaders() });
 
       expectStatus(response, 404);
@@ -267,8 +252,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return error for non-existent OIDC provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.put(`/business/sso/oidc/providers/${randomUUID()}`, { name: 'Nope' }, { headers: authHeaders() });
 
       expect(response.status).toBeGreaterThanOrEqual(400);
@@ -327,8 +310,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return error for non-existent SAML provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(`/business/sso/saml/login/${randomUUID()}`, {}, { headers: authHeaders() });
 
       expect(response.status).toBeGreaterThanOrEqual(400);
@@ -344,8 +325,6 @@ describe('SSO Business API', () => {
     });
 
     it('should reject callback without SAMLResponse', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(`/business/sso/saml/callback/${randomUUID()}`, {}, { headers: authHeaders() });
 
       expectStatus(response, 400);
@@ -361,8 +340,6 @@ describe('SSO Business API', () => {
     });
 
     it('should return error for non-existent OIDC provider', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(`/business/sso/oidc/login/${randomUUID()}`, {}, { headers: authHeaders() });
 
       expect(response.status).toBeGreaterThanOrEqual(400);
@@ -378,8 +355,6 @@ describe('SSO Business API', () => {
     });
 
     it('should reject callback without authorization code', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(`/business/sso/oidc/callback/${randomUUID()}`, {}, { headers: authHeaders() });
 
       expectStatus(response, 400);

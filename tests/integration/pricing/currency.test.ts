@@ -1,15 +1,7 @@
-import { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
+import { createTestClient } from '../testUtils';
 
-const createClient = () =>
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  require('axios').create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Currency Feature Tests', () => {
   let client: AxiosInstance;

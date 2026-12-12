@@ -27,6 +27,7 @@ export enum Table {
   B2BCompany = "b2bCompany",
   B2BQuote = "b2bQuote",
   B2BUser = "b2bUser",
+  BackgroundJob = "backgroundJob",
   Basket = "basket",
   BasketAnalytics = "basketAnalytics",
   BasketDiscount = "basketDiscount",
@@ -79,6 +80,7 @@ export enum Table {
   FulfillmentPartner = "fulfillmentPartner",
   GdprCookieConsent = "gdprCookieConsent",
   GdprDataRequest = "gdprDataRequest",
+  IdempotencyKey = "idempotencyKey",
   IdentityOidcProvider = "identityOidcProvider",
   IdentityRefreshTokens = "identityRefreshTokens",
   IdentityRolePolicy = "identityRolePolicy",
@@ -175,6 +177,7 @@ export enum Table {
   PricingRule = "pricingRule",
   PricingRuleAdjustment = "pricingRuleAdjustment",
   PricingRuleCondition = "pricingRuleCondition",
+  ProcessedEvent = "processedEvent",
   Product = "product",
   ProductAttribute = "productAttribute",
   ProductAttributeGroup = "productAttributeGroup",
@@ -326,6 +329,7 @@ export type Tables = {
   "b2bCompany": B2BCompany,
   "b2bQuote": B2BQuote,
   "b2bUser": B2BUser,
+  "backgroundJob": BackgroundJob,
   "basket": Basket,
   "basketAnalytics": BasketAnalytics,
   "basketDiscount": BasketDiscount,
@@ -378,6 +382,7 @@ export type Tables = {
   "fulfillmentPartner": FulfillmentPartner,
   "gdprCookieConsent": GdprCookieConsent,
   "gdprDataRequest": GdprDataRequest,
+  "idempotencyKey": IdempotencyKey,
   "identityOidcProvider": IdentityOidcProvider,
   "identityRefreshTokens": IdentityRefreshTokens,
   "identityRolePolicy": IdentityRolePolicy,
@@ -474,6 +479,7 @@ export type Tables = {
   "pricingRule": PricingRule,
   "pricingRuleAdjustment": PricingRuleAdjustment,
   "pricingRuleCondition": PricingRuleCondition,
+  "processedEvent": ProcessedEvent,
   "product": Product,
   "productAttribute": ProductAttribute,
   "productAttributeGroup": ProductAttributeGroup,
@@ -1069,6 +1075,21 @@ export type B2BUser = {
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type BackgroundJob = {
+  jobId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  kind: string;
+  payload: Record<string, unknown>;
+  priority: number;
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  attempts: number;
+  lastError: string | null;
+  scheduledAt: Date;
+  startedAt: Date | null;
+  finishedAt: Date | null;
 };
 
 export type Basket = {
@@ -2094,6 +2115,20 @@ export type GdprDataRequest = {
   extendedDeadlineAt: Date | null;
   ipAddress: string | null;
   userAgent: string | null;
+};
+
+export type IdempotencyKey = {
+  idempotencyKeyId: string;
+  scope: string;
+  key: string;
+  requestHash: string;
+  method: string;
+  path: string;
+  state: string;
+  responseStatus: number | null;
+  responseBody: unknown | null;
+  createdAt: Date;
+  expiresAt: Date;
 };
 
 export type IdentityOidcProvider = {
@@ -3875,6 +3910,8 @@ export type PlatformEventOutbox = {
   lastError: string | null;
   lockedBy: string | null;
   lockedAt: Date | null;
+  traceparent: string | null;
+  tracestate: string | null;
 };
 
 export type PricingPriceList = {
@@ -3931,6 +3968,13 @@ export type PricingRuleCondition = {
   pricingRuleId: string;
   type: string;
   parameters: unknown;
+};
+
+export type ProcessedEvent = {
+  processedEventId: string;
+  eventId: string;
+  handlerName: string;
+  processedAt: Date;
 };
 
 export type Product = {
@@ -5536,6 +5580,7 @@ export type Supplier = {
   categories: string[] | null;
   tags: string[] | null;
   customFields: unknown | null;
+  organizationId: string | null;
 };
 
 export type SupplierAddress = {

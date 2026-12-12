@@ -11,6 +11,7 @@
 import type { HttpNext, HttpRequest, HttpResponse } from '../http';
 import type { Resource, Action, PermissionContext } from './types';
 import { checkPermission } from './checkPermission';
+import { refreshOrgPoliciesIfStale } from './rolePolicyRepository';
 
 const isJsonRequest = (req: HttpRequest): boolean => {
   return Boolean(req.xhr || req.headers.accept?.indexOf('json') !== -1);
@@ -34,6 +35,30 @@ function resolveRequestOrganizationId(req: HttpRequest): string | undefined {
 }
 
 /**
+ * Whether the principal is an organization-scoped identity (org-owner JWT,
+ * org staff session, or `type: 'organization'` token variant).
+ */
+function isOrgPrincipal(user: HttpRequest['user']): boolean {
+  const userType = (user as Record<string, unknown> | undefined)?.userType;
+  return user?.role === 'organization' || user?.type === 'organization' || userType === 'organization';
+}
+
+/**
+ * Normalize the caller's organization id across the platform's token shapes:
+ * org-owner JWTs carry the org id in `id`/`subjectId`, `LoginOrganization`
+ * tokens carry `organizationId` directly, and sessions hydrate it from the
+ * session record. Without this, tenant scoping silently no-ops on the most
+ * common token shape (SEC-02).
+ */
+export function resolveOrganizationId(user: HttpRequest['user']): string | undefined {
+  if (!user) return undefined;
+  if (user.organizationId) return user.organizationId;
+  if (!isOrgPrincipal(user)) return undefined;
+  const extra = user as Record<string, unknown>;
+  return user.id || user.userId || (extra.sub as string | undefined) || (extra.subjectId as string | undefined);
+}
+
+/**
  * Build a PermissionContext from an Express request.
  */
 export function buildContextFromRequest(req: HttpRequest): PermissionContext {
@@ -42,9 +67,9 @@ export function buildContextFromRequest(req: HttpRequest): PermissionContext {
     (user.type as PermissionContext['userType']) || (user.role === 'customer' ? 'customer' : 'organization');
   return {
     userId: user.userId || user.id || '',
-    role: user.role || '',
+    role: user.role || (isOrgPrincipal(user) ? 'organization' : ''),
     userType: inferredUserType,
-    organizationId: user.organizationId,
+    organizationId: resolveOrganizationId(user),
     storeId: user.storeId,
     storeIds: user.storeIds,
     permissions: user.permissions,
@@ -65,11 +90,12 @@ export function buildContextFromRequest(req: HttpRequest): PermissionContext {
  * ```
  */
 export function requirePermission(resource: Resource, action: Action) {
-  return (req: HttpRequest, res: HttpResponse, next: HttpNext) => {
+  return async (req: HttpRequest, res: HttpResponse, next: HttpNext) => {
     if (!req.user) {
       return denyRequest(req, res, 401, 'Authentication required');
     }
 
+    await refreshOrgPoliciesIfStale();
     const ctx = buildContextFromRequest(req);
     const result = checkPermission(ctx, resource, action);
 
@@ -92,6 +118,45 @@ function denyRequest(req: HttpRequest, res: HttpResponse, status: number, messag
     return res.status(status).send('Authentication required');
   }
   return res.status(status).send('Forbidden');
+}
+
+const METHOD_ACTIONS: Record<string, Action> = {
+  GET: 'view',
+  HEAD: 'view',
+  OPTIONS: 'view',
+  POST: 'create',
+  PUT: 'update',
+  PATCH: 'update',
+  DELETE: 'delete',
+};
+
+/**
+ * Resource-level RBAC guard deriving the action from the HTTP method:
+ * GET/HEAD→view, POST→create, PUT/PATCH→update, DELETE→delete.
+ * Mount after the router's authentication middleware:
+ *
+ * ```ts
+ * router.use(isOrganizationLoggedIn);
+ * router.use(requireResourceAccess('order'));
+ * ```
+ *
+ * Routes needing a finer-grained action (refund, publish, adjust, approve)
+ * layer a route-level `requirePermission(resource, action)` on top — both
+ * checks must pass.
+ */
+export function requireResourceAccess(resource: Resource) {
+  return async function rbacResourceAccess(req: HttpRequest, res: HttpResponse, next: HttpNext) {
+    if (!req.user) {
+      return denyRequest(req, res, 401, 'Authentication required');
+    }
+    await refreshOrgPoliciesIfStale();
+    const action = METHOD_ACTIONS[req.method.toUpperCase()] ?? 'manage';
+    const result = checkPermission(buildContextFromRequest(req), resource, action);
+    if (result.allowed) {
+      return next();
+    }
+    return denyRequest(req, res, 403, 'Insufficient permissions', result.reason);
+  };
 }
 
 /**

@@ -3,7 +3,7 @@
  * Handles CRUD operations for gift cards and transactions
  */
 
-import { query, queryOne } from '../../../../libs/db';
+import { query, queryOne, withTransaction } from '../../../../libs/db';
 import { Table } from '../../../../libs/db/types';
 import type {
   PromotionGiftCard as DbPromotionGiftCard,
@@ -41,6 +41,14 @@ const GIFT_CARD_TRANSACTION_TABLE = Table.PromotionGiftCardTransaction;
 
 export async function getGiftCard(giftCardId: string): Promise<PromotionGiftCard | null> {
   const row = await queryOne<DbPromotionGiftCard>(`SELECT * FROM "${GIFT_CARD_TABLE}" WHERE "promotionGiftCardId" = $1`, [giftCardId]);
+  return row ? mapToGiftCard(row) : null;
+}
+
+/** Row-locked read — inside `withTransaction` only; serializes balance mutations (INT-04). */
+async function getGiftCardForUpdate(giftCardId: string): Promise<PromotionGiftCard | null> {
+  const row = await queryOne<DbPromotionGiftCard>(`SELECT * FROM "${GIFT_CARD_TABLE}" WHERE "promotionGiftCardId" = $1 FOR UPDATE`, [
+    giftCardId,
+  ]);
   return row ? mapToGiftCard(row) : null;
 }
 
@@ -162,37 +170,43 @@ export async function redeemGiftCard(
   customerId?: string,
   performedBy?: string,
 ): Promise<PromotionGiftCardTransaction> {
-  const giftCard = await getGiftCard(giftCardId);
-  if (!giftCard) throw new GiftCardNotFoundError(giftCardId);
-  if (giftCard.status !== 'active') throw new GiftCardNotActiveError(giftCardId);
-  if (giftCard.currentBalanceCents < amountCents) throw new GiftCardInsufficientBalanceError(giftCard.currentBalanceCents);
-  if (giftCard.expiresAt && new Date(giftCard.expiresAt) < new Date()) {
-    throw new GiftCardExpiredError(giftCardId);
-  }
+  // INT-04: row lock + atomic conditional debit — two concurrent redemptions
+  // cannot both pass the balance check.
+  return withTransaction(async () => {
+    const giftCard = await getGiftCardForUpdate(giftCardId);
+    if (!giftCard) throw new GiftCardNotFoundError(giftCardId);
+    if (giftCard.status !== 'active') throw new GiftCardNotActiveError(giftCardId);
+    if (giftCard.currentBalanceCents < amountCents) throw new GiftCardInsufficientBalanceError(giftCard.currentBalanceCents);
+    if (giftCard.expiresAt && new Date(giftCard.expiresAt) < new Date()) {
+      throw new GiftCardExpiredError(giftCardId);
+    }
 
-  const now = new Date().toISOString();
-  const newBalance = giftCard.currentBalanceCents - amountCents;
-  const newStatus = newBalance <= 0 ? 'depleted' : 'active';
+    const now = new Date().toISOString();
+    const newBalance = giftCard.currentBalanceCents - amountCents;
+    const newStatus = newBalance <= 0 ? 'depleted' : 'active';
 
-  await query(
-    `UPDATE "${GIFT_CARD_TABLE}" SET 
-      "currentBalanceCents" = $1, "status" = $2, "lastUsedAt" = $3,
-      "usageCount" = "usageCount" + 1, "totalRedeemedCents" = "totalRedeemedCents" + $4, "updatedAt" = $3
-     WHERE "promotionGiftCardId" = $5`,
-    [newBalance, newStatus, now, amountCents, giftCardId],
-  );
+    const updated = await queryOne<{ promotionGiftCardId: string }>(
+      `UPDATE "${GIFT_CARD_TABLE}" SET
+        "currentBalanceCents" = $1, "status" = $2, "lastUsedAt" = $3,
+        "usageCount" = "usageCount" + 1, "totalRedeemedCents" = "totalRedeemedCents" + $4, "updatedAt" = $3
+       WHERE "promotionGiftCardId" = $5 AND "currentBalanceCents" >= $4
+       RETURNING "promotionGiftCardId"`,
+      [newBalance, newStatus, now, amountCents, giftCardId],
+    );
+    if (!updated) throw new GiftCardInsufficientBalanceError(giftCard.currentBalanceCents);
 
-  return createTransaction({
-    promotionGiftCardId: giftCardId,
-    type: 'redemption',
-    amountCents: -amountCents,
-    balanceBeforeCents: giftCard.currentBalanceCents,
-    balanceAfterCents: newBalance,
-    currency: giftCard.currency,
-    orderId,
-    customerId,
-    performedBy,
-    performedByType: performedBy ? 'customer' : 'system',
+    return createTransaction({
+      promotionGiftCardId: giftCardId,
+      type: 'redemption',
+      amountCents: -amountCents,
+      balanceBeforeCents: giftCard.currentBalanceCents,
+      balanceAfterCents: newBalance,
+      currency: giftCard.currency,
+      orderId,
+      customerId,
+      performedBy,
+      performedByType: performedBy ? 'customer' : 'system',
+    });
   });
 }
 
@@ -202,40 +216,42 @@ export async function reloadGiftCard(
   orderId?: string,
   performedBy?: string,
 ): Promise<PromotionGiftCardTransaction> {
-  const giftCard = await getGiftCard(giftCardId);
-  if (!giftCard) throw new GiftCardNotFoundError(giftCardId);
-  if (!giftCard.isReloadable) throw new GiftCardNotReloadableError(giftCardId);
-  if (giftCard.minReloadAmountCents && amountCents < giftCard.minReloadAmountCents) {
-    throw new PromotionValidationError(`Minimum reload amountCents is ${giftCard.minReloadAmountCents}`);
-  }
-  if (giftCard.maxReloadAmountCents && amountCents > giftCard.maxReloadAmountCents) {
-    throw new PromotionValidationError(`Maximum reload amountCents is ${giftCard.maxReloadAmountCents}`);
-  }
+  return withTransaction(async () => {
+    const giftCard = await getGiftCardForUpdate(giftCardId);
+    if (!giftCard) throw new GiftCardNotFoundError(giftCardId);
+    if (!giftCard.isReloadable) throw new GiftCardNotReloadableError(giftCardId);
+    if (giftCard.minReloadAmountCents && amountCents < giftCard.minReloadAmountCents) {
+      throw new PromotionValidationError(`Minimum reload amountCents is ${giftCard.minReloadAmountCents}`);
+    }
+    if (giftCard.maxReloadAmountCents && amountCents > giftCard.maxReloadAmountCents) {
+      throw new PromotionValidationError(`Maximum reload amountCents is ${giftCard.maxReloadAmountCents}`);
+    }
 
-  const newBalance = giftCard.currentBalanceCents + amountCents;
-  if (giftCard.maxBalanceCents && newBalance > giftCard.maxBalanceCents) {
-    throw new PromotionValidationError(`Maximum balance is ${giftCard.maxBalanceCents}`);
-  }
+    const newBalance = giftCard.currentBalanceCents + amountCents;
+    if (giftCard.maxBalanceCents && newBalance > giftCard.maxBalanceCents) {
+      throw new PromotionValidationError(`Maximum balance is ${giftCard.maxBalanceCents}`);
+    }
 
-  const now = new Date().toISOString();
-  const newStatus = giftCard.status === 'depleted' ? 'active' : giftCard.status;
+    const now = new Date().toISOString();
+    const newStatus = giftCard.status === 'depleted' ? 'active' : giftCard.status;
 
-  await query(
-    `UPDATE "${GIFT_CARD_TABLE}" SET "currentBalanceCents" = $1, "status" = $2, "updatedAt" = $3
+    await query(
+      `UPDATE "${GIFT_CARD_TABLE}" SET "currentBalanceCents" = $1, "status" = $2, "updatedAt" = $3
      WHERE "promotionGiftCardId" = $4`,
-    [newBalance, newStatus, now, giftCardId],
-  );
+      [newBalance, newStatus, now, giftCardId],
+    );
 
-  return createTransaction({
-    promotionGiftCardId: giftCardId,
-    type: 'reload',
-    amountCents,
-    balanceBeforeCents: giftCard.currentBalanceCents,
-    balanceAfterCents: newBalance,
-    currency: giftCard.currency,
-    orderId,
-    performedBy,
-    performedByType: 'customer',
+    return createTransaction({
+      promotionGiftCardId: giftCardId,
+      type: 'reload',
+      amountCents,
+      balanceBeforeCents: giftCard.currentBalanceCents,
+      balanceAfterCents: newBalance,
+      currency: giftCard.currency,
+      orderId,
+      performedBy,
+      performedByType: 'customer',
+    });
   });
 }
 
@@ -246,30 +262,32 @@ export async function refundToGiftCard(
   performedBy?: string,
   notes?: string,
 ): Promise<PromotionGiftCardTransaction> {
-  const giftCard = await getGiftCard(giftCardId);
-  if (!giftCard) throw new GiftCardNotFoundError(giftCardId);
+  return withTransaction(async () => {
+    const giftCard = await getGiftCardForUpdate(giftCardId);
+    if (!giftCard) throw new GiftCardNotFoundError(giftCardId);
 
-  const now = new Date().toISOString();
-  const newBalance = giftCard.currentBalanceCents + amountCents;
-  const newStatus = giftCard.status === 'depleted' ? 'active' : giftCard.status;
+    const now = new Date().toISOString();
+    const newBalance = giftCard.currentBalanceCents + amountCents;
+    const newStatus = giftCard.status === 'depleted' ? 'active' : giftCard.status;
 
-  await query(
-    `UPDATE "${GIFT_CARD_TABLE}" SET "currentBalanceCents" = $1, "status" = $2, "updatedAt" = $3
+    await query(
+      `UPDATE "${GIFT_CARD_TABLE}" SET "currentBalanceCents" = $1, "status" = $2, "updatedAt" = $3
      WHERE "promotionGiftCardId" = $4`,
-    [newBalance, newStatus, now, giftCardId],
-  );
+      [newBalance, newStatus, now, giftCardId],
+    );
 
-  return createTransaction({
-    promotionGiftCardId: giftCardId,
-    type: 'refund',
-    amountCents,
-    balanceBeforeCents: giftCard.currentBalanceCents,
-    balanceAfterCents: newBalance,
-    currency: giftCard.currency,
-    orderId,
-    performedBy,
-    performedByType: 'admin',
-    notes,
+    return createTransaction({
+      promotionGiftCardId: giftCardId,
+      type: 'refund',
+      amountCents,
+      balanceBeforeCents: giftCard.currentBalanceCents,
+      balanceAfterCents: newBalance,
+      currency: giftCard.currency,
+      orderId,
+      performedBy,
+      performedByType: 'admin',
+      notes,
+    });
   });
 }
 

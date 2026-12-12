@@ -5,14 +5,14 @@
  * - POST /business/media/download
  */
 
-import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
-
-const API_URL = process.env.API_URL || 'http://localhost:3000';
+import type { AxiosInstance } from 'axios';
+import { loginTestAdmin, expectStatus, createTestClient } from '../testUtils';
+import { getTestServerUrl } from '../appClient';
 
 describe('Media Download Tests', () => {
   let client: AxiosInstance;
   let adminToken: string;
+  let apiUrl: string;
 
   const headers = () => ({ Authorization: `Bearer ${adminToken}` });
 
@@ -20,6 +20,7 @@ describe('Media Download Tests', () => {
     client = createTestClient();
     adminToken = await loginTestAdmin(client);
     if (!adminToken) throw new Error('Failed to get admin token for Media tests');
+    apiUrl = await getTestServerUrl();
   });
 
   it('rejects a download without a URL', async () => {
@@ -31,7 +32,7 @@ describe('Media Download Tests', () => {
     const resp = await client.post(
       '/business/media/download',
       {
-        url: `${API_URL}/images/storefront/hero-bag.jpg`,
+        url: `${apiUrl}/images/storefront/hero-bag.jpg`,
         altText: 'Downloaded hero image',
         title: 'Hero Bag',
       },

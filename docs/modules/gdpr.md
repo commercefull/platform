@@ -104,9 +104,9 @@ Privacy requirements are jurisdiction-driven rather than GDPR-only: `PrivacyPoli
 | GET    | `/business/gdpr/requests`                           | `asyncHandler(listDataRequests)`           | List all GDPR requests        |
 | GET    | `/business/gdpr/requests/:gdprDataRequestId`        | `asyncHandler(getDataRequest)`             | Get a specific request        |
 | POST   | `/business/gdpr/requests/:gdprDataRequestId/delete` | `asyncHandler(processDeletionRequest)`     | Process deletion request      |
-| POST   | `/business/gdpr/requests/:gdprDataRequestId/export` | `asyncHandler(processExportRequest)`       | Process export request        |
-| POST   | `/business/gdpr/requests/:gdprDataRequestId/reject` | `asyncHandler(rejectRequest)`              | Reject a request              |
-| POST   | `/business/gdpr/requests/:gdprDataRequestId/verify` | `asyncHandler(verifyIdentity)`             | Verify customer identity      |
+| POST   | `/business/gdpr/requests/:gdprDataRequestId/export` | `requirePermission('gdpr', 'export')`      | Process export request        |
+| POST   | `/business/gdpr/requests/:gdprDataRequestId/reject` | `requirePermission('gdpr', 'approve')`     | Reject a request              |
+| POST   | `/business/gdpr/requests/:gdprDataRequestId/verify` | `requirePermission('gdpr', 'update')`      | Verify customer identity      |
 | GET    | `/business/gdpr/requests/overdue`                   | `asyncHandler(getOverdueRequests)`         | Get overdue requests          |
 | GET    | `/business/gdpr/statistics`                         | `asyncHandler(getGdprStatistics)`          | Get GDPR statistics           |
 | POST   | `/customer/gdpr/cookies/accept-all`                 | `asyncHandler(acceptAllCookies)`           | Accept all cookies            |

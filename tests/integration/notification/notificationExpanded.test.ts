@@ -30,8 +30,6 @@ describe('Notification Expanded Tests', () => {
 
   describe('Notification CRUD', () => {
     it('should list user notifications', async () => {
-      if (!customerToken) return;
-
       const resp = await client.get('/customer/notifications', {
         headers: authHeaders(),
       });
@@ -42,8 +40,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should get a specific notification', async () => {
-      if (!customerToken) return;
-
       const listResp = await client.get('/customer/notifications', {
         headers: authHeaders(),
       });
@@ -60,8 +56,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should mark notification as read', async () => {
-      if (!customerToken) return;
-
       const listResp = await client.get('/customer/notifications', {
         headers: authHeaders(),
       });
@@ -75,8 +69,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should mark all notifications as read', async () => {
-      if (!customerToken) return;
-
       const resp = await client.post('/customer/notifications/read', {}, { headers: authHeaders() });
 
       expectStatus(resp, 200);
@@ -89,8 +81,6 @@ describe('Notification Expanded Tests', () => {
 
   describe('Notification Preferences', () => {
     it('should get user notification preferences', async () => {
-      if (!customerToken) return;
-
       const resp = await client.get('/customer/notifications/preferences', {
         headers: authHeaders(),
       });
@@ -100,8 +90,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should update notification preferences', async () => {
-      if (!customerToken) return;
-
       const resp = await client.post(
         '/customer/notifications/preferences',
         {
@@ -121,8 +109,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should disable a notification type', async () => {
-      if (!customerToken) return;
-
       const resp = await client.post(
         '/customer/notifications/preferences',
         {
@@ -150,8 +136,6 @@ describe('Notification Expanded Tests', () => {
     let createdTemplateId: string;
 
     it('should create a notification template', async () => {
-      if (!adminToken) return;
-
       const resp = await client.post(
         '/business/notification-templates',
         {
@@ -170,8 +154,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should list notification templates', async () => {
-      if (!adminToken) return;
-
       const resp = await client.get('/business/notification-templates', {
         headers: adminAuthHeaders(),
       });
@@ -182,8 +164,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should get a specific template', async () => {
-      if (!adminToken) return;
-
       const resp = await client.get('/business/notification-templates', {
         headers: adminAuthHeaders(),
       });
@@ -227,8 +207,6 @@ describe('Notification Expanded Tests', () => {
 
   describe('Admin Notification Sending', () => {
     it('should send a notification to a user', async () => {
-      if (!adminToken) return;
-
       const resp = await client.post(
         '/business/notifications/batches',
         {
@@ -245,8 +223,6 @@ describe('Notification Expanded Tests', () => {
     });
 
     it('should send batch notifications', async () => {
-      if (!adminToken) return;
-
       const resp = await client.post(
         '/business/notifications/batches',
         {
@@ -269,8 +245,6 @@ describe('Notification Expanded Tests', () => {
 
   describe('Unread Count', () => {
     it('should get unread notification count', async () => {
-      if (!customerToken) return;
-
       const resp = await client.get('/customer/notifications/unread-count', {
         headers: authHeaders(),
       });

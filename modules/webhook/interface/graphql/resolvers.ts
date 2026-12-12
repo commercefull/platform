@@ -4,14 +4,18 @@ import { listWebhooksUseCase, registerWebhookUseCase, unregisterWebhookUseCase }
 
 export const webhookResolvers = {
   Query: {
-    webhooks: async (_parent: unknown, args: { organizationId?: string; limit?: number; offset?: number }, context: GraphQLAuthContext) => {
+    webhooks: async (
+      _parent: unknown,
+      args: { organizationId?: string; limit?: number; offset?: number; cursor?: string },
+      context: GraphQLAuthContext,
+    ) => {
       requireBusinessAuth(context);
       const useCase = listWebhooksUseCase;
-      const result = await useCase.execute(
-        args.organizationId ? { organizationId: args.organizationId } : undefined,
-        args.limit ?? 50,
-        args.offset ?? 0,
-      );
+      const result = await useCase.execute(args.organizationId ? { organizationId: args.organizationId } : undefined, {
+        limit: args.limit ?? 50,
+        offset: args.offset ?? 0,
+        cursor: args.cursor,
+      });
       return Array.isArray(result) ? result : result.data || [];
     },
   },

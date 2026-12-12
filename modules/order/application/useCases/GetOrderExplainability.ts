@@ -17,7 +17,10 @@ import { OrderTax } from '../../domain/repositories/OrderTaxRepository';
 import { OrderRepository } from '../../domain/repositories/OrderRepository';
 
 export class GetOrderExplainabilityCommand {
-  constructor(public readonly orderId: string) {}
+  constructor(
+    public readonly orderId: string,
+    public readonly organizationId?: string, // Tenant scope (SEC-02)
+  ) {}
 }
 
 export interface OrderExplainabilityResponse {
@@ -41,7 +44,7 @@ export class GetOrderExplainabilityUseCase {
   ) {}
 
   async execute(command: GetOrderExplainabilityCommand): Promise<OrderExplainabilityResponse> {
-    const order = await this.orderRepository.findById(command.orderId);
+    const order = await this.orderRepository.findById(command.orderId, command.organizationId);
     if (!order) {
       throw new OrderNotFoundError();
     }

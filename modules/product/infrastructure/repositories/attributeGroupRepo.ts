@@ -3,6 +3,7 @@ import { Table, ProductAttributeGroup } from '../../../../libs/db/types';
 import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductAttributeGroup as DbProductAttributeGroup } from '../../../../libs/db/types';
 
+import { PRODUCT_ATTRIBUTE_GROUP_COLUMNS } from 'libs/db/columns';
 // Use ProductAttributeGroup type directly from libs/db/types.ts
 export type { ProductAttributeGroup };
 
@@ -11,15 +12,25 @@ type UpdateProps = Partial<CreateProps>;
 
 export class AttributeGroupRepo {
   async findOne(id: string): Promise<ProductAttributeGroup | null> {
-    return queryOne<DbProductAttributeGroup>(`SELECT * FROM "${Table.ProductAttributeGroup}" WHERE "productAttributeGroupId" = $1`, [id]);
+    return queryOne<DbProductAttributeGroup>(
+      `SELECT ${PRODUCT_ATTRIBUTE_GROUP_COLUMNS} FROM "${Table.ProductAttributeGroup}" WHERE "productAttributeGroupId" = $1`,
+      [id],
+    );
   }
 
   async findByCode(code: string): Promise<ProductAttributeGroup | null> {
-    return queryOne<DbProductAttributeGroup>(`SELECT * FROM "${Table.ProductAttributeGroup}" WHERE "code" = $1`, [code]);
+    return queryOne<DbProductAttributeGroup>(
+      `SELECT ${PRODUCT_ATTRIBUTE_GROUP_COLUMNS} FROM "${Table.ProductAttributeGroup}" WHERE "code" = $1`,
+      [code],
+    );
   }
 
   async findAll(): Promise<ProductAttributeGroup[]> {
-    return (await query<DbProductAttributeGroup[]>(`SELECT * FROM "${Table.ProductAttributeGroup}" ORDER BY "position" ASC`)) || [];
+    return (
+      (await query<DbProductAttributeGroup[]>(
+        `SELECT ${PRODUCT_ATTRIBUTE_GROUP_COLUMNS} FROM "${Table.ProductAttributeGroup}" ORDER BY "position" ASC`,
+      )) || []
+    );
   }
 
   async create(props: CreateProps): Promise<ProductAttributeGroup> {

@@ -39,8 +39,8 @@ export interface UpdatePickupLocationInput {
 }
 
 export interface PickupLocationPort {
-  findById(id: string): Promise<PickupLocationSummary | null>;
-  findAll(storeId?: string): Promise<PickupLocationSummary[]>;
+  findById(id: string, organizationId?: string): Promise<PickupLocationSummary | null>;
+  findAll(storeId?: string, organizationId?: string): Promise<PickupLocationSummary[]>;
   create(data: CreatePickupLocationInput): Promise<PickupLocationSummary>;
   update(id: string, data: UpdatePickupLocationInput): Promise<PickupLocationSummary | null>;
   delete(id: string): Promise<boolean>;

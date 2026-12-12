@@ -1,5 +1,6 @@
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Tax Zones API Integration Tests', () => {
   let client: AxiosInstance;
@@ -21,8 +22,6 @@ describe('Tax Zones API Integration Tests', () => {
 
   describe('UC-TAX-011: List and Get Tax Zones', () => {
     it('should list tax zones when authenticated as admin', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/tax/zones', {
         headers: authHeaders(),
       });
@@ -38,8 +37,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should reject access when authenticated as non-admin user', async () => {
-      if (!userToken) return;
-
       const response = await client.get('/business/tax/zones', {
         headers: { Authorization: `Bearer ${userToken}` },
       });
@@ -47,8 +44,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should filter zones by active status', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/tax/zones?status=active', {
         headers: authHeaders(),
       });
@@ -58,8 +53,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should get a tax zone by ID', async () => {
-      if (!adminToken) return;
-
       // First create a zone to get
       const createResponse = await client.post(
         '/business/tax/zones',
@@ -87,8 +80,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should return 404 for non-existent tax zone', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/tax/zones/00000000-0000-0000-0000-000000000000', {
         headers: authHeaders(),
       });
@@ -99,8 +90,6 @@ describe('Tax Zones API Integration Tests', () => {
 
   describe('UC-TAX-012: Create Tax Zone', () => {
     it('should create a tax zone with valid data', async () => {
-      if (!adminToken) return;
-
       const zoneData = {
         name: 'Test Tax Zone',
         code: `TTZ${Date.now().toString(36)}`,
@@ -125,24 +114,18 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should reject creation without required fields (name)', async () => {
-      if (!adminToken) return;
-
       const response = await client.post('/business/tax/zones', { code: 'TEST123', countries: ['US'] }, { headers: authHeaders() });
 
       expect(response.status).toBe(400);
     });
 
     it('should reject creation without required fields (code)', async () => {
-      if (!adminToken) return;
-
       const response = await client.post('/business/tax/zones', { name: 'Missing Code', countries: ['US'] }, { headers: authHeaders() });
 
       expect(response.status).toBe(400);
     });
 
     it('should reject creation without required fields (countries)', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/tax/zones',
         { name: 'Missing Countries', code: 'NOCOUNTRY' },
@@ -153,8 +136,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should reject creation with empty countries array', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/tax/zones',
         { name: 'Empty Countries', code: 'EMPTY1', countries: [] },
@@ -167,8 +148,6 @@ describe('Tax Zones API Integration Tests', () => {
 
   describe('UC-TAX-013: Update Tax Zone', () => {
     it('should update a tax zone name and description', async () => {
-      if (!adminToken) return;
-
       // Create a zone first
       const createResponse = await client.post(
         '/business/tax/zones',
@@ -192,8 +171,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should update zone countries', async () => {
-      if (!adminToken) return;
-
       const createResponse = await client.post(
         '/business/tax/zones',
         { name: 'Country Update Zone', code: `CUZ${Date.now().toString(36)}`, countries: ['US'] },
@@ -211,8 +188,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should reject update with empty countries array', async () => {
-      if (!adminToken) return;
-
       const createResponse = await client.post(
         '/business/tax/zones',
         { name: 'Reject Empty Zone', code: `REZ${Date.now().toString(36)}`, countries: ['US'] },
@@ -229,8 +204,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should return 404 when updating non-existent zone', async () => {
-      if (!adminToken) return;
-
       const response = await client.put(
         '/business/tax/zones/00000000-0000-0000-0000-000000000000',
         { name: 'Non-existent' },
@@ -243,8 +216,6 @@ describe('Tax Zones API Integration Tests', () => {
 
   describe('UC-TAX-014: Delete Tax Zone', () => {
     it('should delete a tax zone', async () => {
-      if (!adminToken) return;
-
       // Create a zone to delete
       const createResponse = await client.post(
         '/business/tax/zones',
@@ -270,8 +241,6 @@ describe('Tax Zones API Integration Tests', () => {
     });
 
     it('should return 404 when deleting non-existent zone', async () => {
-      if (!adminToken) return;
-
       const response = await client.delete('/business/tax/zones/00000000-0000-0000-0000-000000000000', {
         headers: authHeaders(),
       });

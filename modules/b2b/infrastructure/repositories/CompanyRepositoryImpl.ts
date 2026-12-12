@@ -3,6 +3,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { Company, CompanyProps } from '../../domain/entities/Company';
 import type { CompanyRepository } from '../../domain/repositories/B2BRepository';
 
+import { B2B_COMPANY_COLUMNS } from 'libs/db/columns';
 function rowToProps(row: DbB2bCompany): CompanyProps {
   return {
     ...row,
@@ -22,27 +23,31 @@ function rowToProps(row: DbB2bCompany): CompanyProps {
 
 export class CompanyRepositoryImpl implements CompanyRepository {
   async findById(companyId: string): Promise<Company | null> {
-    const row = await queryOne<DbB2bCompany>(`SELECT * FROM "b2bCompany" WHERE "companyId" = $1`, [companyId]);
+    const row = await queryOne<DbB2bCompany>(`SELECT ${B2B_COMPANY_COLUMNS} FROM "b2bCompany" WHERE "companyId" = $1`, [companyId]);
     return row ? Company.reconstitute(rowToProps(row)) : null;
   }
 
   async findByOrganizationId(organizationId: string): Promise<Company[]> {
-    const rows = await query<DbB2bCompany[]>(`SELECT * FROM "b2bCompany" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`, [
-      organizationId,
-    ]);
+    const rows = await query<DbB2bCompany[]>(
+      `SELECT ${B2B_COMPANY_COLUMNS} FROM "b2bCompany" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
+      [organizationId],
+    );
     return (rows ?? []).map(r => Company.reconstitute(rowToProps(r)));
   }
 
   async findByName(name: string, organizationId: string): Promise<Company | null> {
-    const row = await queryOne<DbB2bCompany>(`SELECT * FROM "b2bCompany" WHERE "name" = $1 AND "organizationId" = $2`, [
-      name,
-      organizationId,
-    ]);
+    const row = await queryOne<DbB2bCompany>(
+      `SELECT ${B2B_COMPANY_COLUMNS} FROM "b2bCompany" WHERE "name" = $1 AND "organizationId" = $2`,
+      [name, organizationId],
+    );
     return row ? Company.reconstitute(rowToProps(row)) : null;
   }
 
   async findByParentId(parentId: string): Promise<Company[]> {
-    const rows = await query<DbB2bCompany[]>(`SELECT * FROM "b2bCompany" WHERE "parentId" = $1 ORDER BY "createdAt" DESC`, [parentId]);
+    const rows = await query<DbB2bCompany[]>(
+      `SELECT ${B2B_COMPANY_COLUMNS} FROM "b2bCompany" WHERE "parentId" = $1 ORDER BY "createdAt" DESC`,
+      [parentId],
+    );
     return (rows ?? []).map(r => Company.reconstitute(rowToProps(r)));
   }
 

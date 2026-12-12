@@ -6,6 +6,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   // Subscription Products
   getSubscriptionProducts,
@@ -40,7 +41,8 @@ import {
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/subscriptions', isOrganizationLoggedIn);
+router.use('/subscriptions', requireResourceAccess('subscription'), requireStoreAccess());
 
 // ============================================================================
 // Subscription Product Routes
@@ -68,7 +70,7 @@ router.delete('/subscriptions/products/:productId/plans/:planId', asyncHandler(d
 
 router.get('/subscriptions', asyncHandler(getCustomerSubscriptions));
 router.get('/subscriptions/:id', asyncHandler(getCustomerSubscription));
-router.post('/subscriptions/:id/cancel', asyncHandler(cancelSubscriptionAdmin));
+router.post('/subscriptions/:id/cancel', requirePermission('subscription', 'update'), asyncHandler(cancelSubscriptionAdmin));
 router.post('/subscriptions/:id/pause', asyncHandler(pauseSubscriptionAdmin));
 router.post('/subscriptions/:id/resume', asyncHandler(resumeSubscriptionAdmin));
 router.put('/subscriptions/:id/status', asyncHandler(updateSubscriptionStatus));

@@ -10,6 +10,7 @@ import {
 } from '../../domain/entities/ImportJob';
 import type { ImportJobRepository } from '../../domain/repositories/MigrationRepository';
 
+import { IMPORT_JOB_COLUMNS } from 'libs/db/columns';
 type ImportJobDbRow = DbImportJob;
 
 export class ImportJobRepositoryImpl implements ImportJobRepository {
@@ -46,13 +47,15 @@ export class ImportJobRepositoryImpl implements ImportJobRepository {
   }
 
   async findById(importJobId: string): Promise<ImportJob | null> {
-    const row = await queryOne<ImportJobDbRow>(`SELECT * FROM "${Table.ImportJob}" WHERE "importJobId" = $1`, [importJobId]);
+    const row = await queryOne<ImportJobDbRow>(`SELECT ${IMPORT_JOB_COLUMNS} FROM "${Table.ImportJob}" WHERE "importJobId" = $1`, [
+      importJobId,
+    ]);
     if (!row) return null;
     return ImportJob.reconstitute(this.mapRowToProps(row));
   }
 
   async findByOrganization(organizationId: string, filters?: { status?: ImportJobStatus; jobType?: ImportJobType }): Promise<ImportJob[]> {
-    let sql = `SELECT * FROM "${Table.ImportJob}" WHERE "organizationId" = $1`;
+    let sql = `SELECT ${IMPORT_JOB_COLUMNS} FROM "${Table.ImportJob}" WHERE "organizationId" = $1`;
     const params: unknown[] = [organizationId];
     if (filters?.status) {
       params.push(filters.status);

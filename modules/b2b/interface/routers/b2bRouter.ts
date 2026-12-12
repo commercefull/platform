@@ -1,9 +1,16 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import { b2bController } from '../../application/useCases/wired';
 
 export const b2bBusinessRouter = createHttpRouter();
+b2bBusinessRouter.use(
+  ['/companies', '/users', '/quotes', '/approvals'],
+  isOrganizationLoggedIn,
+  requireResourceAccess('customer'),
+  requireStoreAccess(),
+);
 
 // Company CRUD + lifecycle
 b2bBusinessRouter.get('/companies', isOrganizationLoggedIn, asyncHandler(b2bController.listCompanies));

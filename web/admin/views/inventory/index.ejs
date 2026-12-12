@@ -271,7 +271,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function openAdjustModal(inventoryLevelId, productName, currentQty) {
     document.getElementById('adjustInventoryLevelId').value = inventoryLevelId;
     document.getElementById('adjustProductName').value = productName;

@@ -27,7 +27,7 @@ import {
   manageOrderItemsUseCase,
   getOrderHistoryUseCase,
 } from '../../application/useCases/wired';
-import { respond, respondError } from './orderControllerRespond';
+import { respond, respondError, orgScopeId } from './orderControllerRespond';
 
 // ============================================================================
 // Order Notes
@@ -52,7 +52,7 @@ export const addOrderNote = async (req: HttpRequest, res: HttpResponse): Promise
   const body = req.body as { content: string; isCustomerVisible?: boolean };
   const { content, isCustomerVisible } = body;
 
-  const command = new AddOrderNoteCommand(orderId, content, isCustomerVisible ?? false, req.user?.userId);
+  const command = new AddOrderNoteCommand(orderId, content, isCustomerVisible ?? false, req.user?.userId, orgScopeId(req));
   const useCase = addOrderNoteUseCase;
   const result = await useCase.execute(command);
 
@@ -208,7 +208,7 @@ export const trackFulfillmentPackage = async (req: HttpRequest, res: HttpRespons
 export const getOrderByNumber = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { orderNumber } = req.params;
 
-  const command = new GetOrderCommand(undefined, orderNumber);
+  const command = new GetOrderCommand(undefined, orderNumber, undefined, orgScopeId(req));
   const useCase = getOrderUseCase;
   const order = await useCase.execute(command);
 
@@ -299,7 +299,9 @@ export const updatePaymentStatus = async (req: HttpRequest, res: HttpResponse): 
   const body = req.body as { paymentStatus: string };
   const { paymentStatus } = body;
 
-  const result = await updatePaymentStatusUseCase.execute(new UpdatePaymentStatusCommand(orderId, paymentStatus as PaymentStatus));
+  const result = await updatePaymentStatusUseCase.execute(
+    new UpdatePaymentStatusCommand(orderId, paymentStatus as PaymentStatus, orgScopeId(req)),
+  );
   respond(req, res, result, 200);
 };
 
@@ -309,7 +311,7 @@ export const updateFulfillmentStatus = async (req: HttpRequest, res: HttpRespons
   const { fulfillmentStatus } = body;
 
   const result = await updateFulfillmentStatusUseCase.execute(
-    new UpdateFulfillmentStatusCommand(orderId, fulfillmentStatus as FulfillmentStatus),
+    new UpdateFulfillmentStatusCommand(orderId, fulfillmentStatus as FulfillmentStatus, orgScopeId(req)),
   );
   respond(req, res, result, 200);
 };

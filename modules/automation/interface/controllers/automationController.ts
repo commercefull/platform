@@ -9,6 +9,7 @@ import {
   triggerAutomationRuleUseCase,
   listExecutionLogsUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 interface CreateRuleBody {
   name: string;
@@ -114,7 +115,7 @@ class AutomationController {
   };
 
   getExecutionLogs = async (req: HttpRequest<{ ruleId: string }>, res: HttpResponse): Promise<void> => {
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+    const limit = parsePagination(req.query, 50).limit;
     const logs = await listExecutionLogsUseCase.findByRule(req.params.ruleId, limit);
     jsonResponse(res, 200, { success: true, data: logs });
   };

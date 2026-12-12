@@ -77,11 +77,42 @@ import attributeOptionController from '../controllers/AttributeOptionController'
 import attributeSetController from '../controllers/AttributeSetController';
 import productTypeController from '../controllers/ProductTypeController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
 // Apply authentication middleware
-router.use(isOrganizationLoggedIn);
+router.use(
+  [
+    '/categories',
+    '/products',
+    '/reviews',
+    '/bundles',
+    '/product-types',
+    '/attribute-sets',
+    '/attribute-groups',
+    '/attributes',
+    '/attribute-options',
+    '/downloads',
+  ],
+  isOrganizationLoggedIn,
+);
+router.use(
+  [
+    '/categories',
+    '/products',
+    '/reviews',
+    '/bundles',
+    '/product-types',
+    '/attribute-sets',
+    '/attribute-groups',
+    '/attributes',
+    '/attribute-options',
+    '/downloads',
+  ],
+  requireResourceAccess('product'),
+  requireStoreAccess(),
+);
 
 // ============================================================================
 // Category Routes (Business)
@@ -160,13 +191,13 @@ router.put('/products/:productId/visibility', asyncHandler(updateProductVisibili
  * Publish a product
  * POST /business/products/:productId/publish
  */
-router.post('/products/:productId/publish', asyncHandler(publishProduct));
+router.post('/products/:productId/publish', requirePermission('product', 'publish'), asyncHandler(publishProduct));
 
 /**
  * Unpublish a product
  * POST /business/products/:productId/unpublish
  */
-router.post('/products/:productId/unpublish', asyncHandler(unpublishProduct));
+router.post('/products/:productId/unpublish', requirePermission('product', 'publish'), asyncHandler(unpublishProduct));
 
 /**
  * Delete a product
@@ -200,8 +231,8 @@ router.post('/products/:productId/images/reorder', asyncHandler(reorderProductIm
 
 router.get('/reviews', asyncHandler(listReviews));
 router.get('/reviews/:reviewId', asyncHandler(getReview));
-router.put('/reviews/:reviewId/approve', asyncHandler(approveReview));
-router.put('/reviews/:reviewId/reject', asyncHandler(rejectReview));
+router.put('/reviews/:reviewId/approve', requirePermission('product', 'approve'), asyncHandler(approveReview));
+router.put('/reviews/:reviewId/reject', requirePermission('product', 'approve'), asyncHandler(rejectReview));
 router.post('/reviews/:reviewId/respond', asyncHandler(respondToReview));
 router.delete('/reviews/:reviewId', asyncHandler(deleteReview));
 

@@ -5,6 +5,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import type { MembershipSubscription as DbMembershipSubscription } from '../../../../libs/db/types';
 import { FailedToCreateMembershipError } from '../../domain/errors/MembershipErrors';
 
+import { MEMBERSHIP_SUBSCRIPTION_COLUMNS } from 'libs/db/columns';
 // Re-export DB type
 export type MembershipSubscription = DbMembershipSubscription;
 
@@ -40,27 +41,32 @@ class MembershipSubscriptionRepo {
   }
 
   async findById(id: string): Promise<MembershipSubscription | null> {
-    return await queryOne<DbMembershipSubscription>(`SELECT * FROM "membershipSubscription" WHERE "membershipSubscriptionId" = $1`, [id]);
+    return await queryOne<DbMembershipSubscription>(
+      `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "membershipSubscriptionId" = $1`,
+      [id],
+    );
   }
 
   async findByMembershipNumber(membershipNumber: string): Promise<MembershipSubscription | null> {
-    return await queryOne<DbMembershipSubscription>(`SELECT * FROM "membershipSubscription" WHERE "membershipNumber" = $1`, [
-      membershipNumber,
-    ]);
+    return await queryOne<DbMembershipSubscription>(
+      `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "membershipNumber" = $1`,
+      [membershipNumber],
+    );
   }
 
   async findByCustomerId(customerId: string): Promise<MembershipSubscription[]> {
     return (
-      (await query<DbMembershipSubscription[]>(`SELECT * FROM "membershipSubscription" WHERE "customerId" = $1 ORDER BY "createdAt" DESC`, [
-        customerId,
-      ])) || []
+      (await query<DbMembershipSubscription[]>(
+        `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "customerId" = $1 ORDER BY "createdAt" DESC`,
+        [customerId],
+      )) || []
     );
   }
 
   async findActiveByCustomerId(customerId: string): Promise<MembershipSubscription[]> {
     return (
       (await query<DbMembershipSubscription[]>(
-        `SELECT * FROM "membershipSubscription" WHERE "customerId" = $1 AND "status" = 'active' ORDER BY "createdAt" DESC`,
+        `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "customerId" = $1 AND "status" = 'active' ORDER BY "createdAt" DESC`,
         [customerId],
       )) || []
     );
@@ -69,7 +75,7 @@ class MembershipSubscriptionRepo {
   async findByPlanId(planId: string, limit = 50, offset = 0): Promise<MembershipSubscription[]> {
     return (
       (await query<DbMembershipSubscription[]>(
-        `SELECT * FROM "membershipSubscription" WHERE "membershipPlanId" = $1 ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
+        `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "membershipPlanId" = $1 ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
         [planId, limit, offset],
       )) || []
     );
@@ -78,7 +84,7 @@ class MembershipSubscriptionRepo {
   async findByStatus(status: SubscriptionStatus, limit = 100): Promise<MembershipSubscription[]> {
     return (
       (await query<DbMembershipSubscription[]>(
-        `SELECT * FROM "membershipSubscription" WHERE "status" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
+        `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "status" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
         [status, limit],
       )) || []
     );
@@ -89,7 +95,7 @@ class MembershipSubscriptionRepo {
     const futureDate = now + days * 24 * 60 * 60;
     return (
       (await query<DbMembershipSubscription[]>(
-        `SELECT * FROM "membershipSubscription" WHERE "status" = 'active' AND "endDate" IS NOT NULL AND "endDate" BETWEEN $1 AND $2`,
+        `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "status" = 'active' AND "endDate" IS NOT NULL AND "endDate" BETWEEN $1 AND $2`,
         [now, futureDate.toString()],
       )) || []
     );
@@ -100,7 +106,7 @@ class MembershipSubscriptionRepo {
     const futureDate = now + days * 24 * 60 * 60;
     return (
       (await query<DbMembershipSubscription[]>(
-        `SELECT * FROM "membershipSubscription" WHERE "status" = 'trial' AND "trialEndDate" BETWEEN $1 AND $2`,
+        `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "status" = 'trial' AND "trialEndDate" BETWEEN $1 AND $2`,
         [now, futureDate.toString()],
       )) || []
     );
@@ -225,7 +231,7 @@ class MembershipSubscriptionRepo {
     );
 
     const rows = await query<DbMembershipSubscription[]>(
-      `SELECT * FROM "membershipSubscription" WHERE ${whereClause} ORDER BY "createdAt" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
+      `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE ${whereClause} ORDER BY "createdAt" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
       [...params, limit, offset],
     );
 

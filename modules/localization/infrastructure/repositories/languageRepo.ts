@@ -7,15 +7,16 @@ import { query, queryOne } from '../../../../libs/db';
 import type { Language as DbLanguage } from 'libs/db/types';
 import { generateUUID as uuidv4 } from '../../../../libs/uuid';
 
+import { LANGUAGE_COLUMNS } from 'libs/db/columns';
 type LanguageRecord = DbLanguage;
 
 export async function listLanguages(): Promise<LanguageRecord[]> {
-  const rows = await query<DbLanguage[]>(`SELECT * FROM "language" ORDER BY "name"`);
+  const rows = await query<DbLanguage[]>(`SELECT ${LANGUAGE_COLUMNS} FROM "language" ORDER BY "name"`);
   return rows || [];
 }
 
 export async function findLanguageById(languageId: string): Promise<LanguageRecord | null> {
-  return queryOne<DbLanguage>(`SELECT * FROM "language" WHERE "languageId" = $1`, [languageId]);
+  return queryOne<DbLanguage>(`SELECT ${LANGUAGE_COLUMNS} FROM "language" WHERE "languageId" = $1`, [languageId]);
 }
 
 export async function createLanguage(params: {

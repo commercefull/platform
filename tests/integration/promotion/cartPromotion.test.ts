@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { SEEDED_PROMOTION_ID, SEEDED_CART_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Cart Promotion Tests', () => {
   let client: AxiosInstance;

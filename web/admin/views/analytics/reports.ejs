@@ -293,7 +293,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function generateReport(type) {
     const form = document.getElementById('generateReportForm');
     form.querySelector('[name="reportType"]').value = type;

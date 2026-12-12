@@ -5,6 +5,7 @@
 
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
+import { idempotencyMiddleware } from '../../../../libs/idempotency';
 import {
   addOrderNote,
   cancelOrder,
@@ -37,11 +38,13 @@ import {
   updatePaymentStatus,
 } from '../controllers/OrderBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
 // Apply authentication middleware
-router.use(isOrganizationLoggedIn);
+router.use(['/orders', '/order-items'], isOrganizationLoggedIn);
+router.use(['/orders', '/order-items'], requireResourceAccess('order'), requireStoreAccess());
 
 // ============================================================================
 // Business/Admin Order Routes
@@ -69,7 +72,7 @@ router.get('/orders', asyncHandler(listOrders));
  * Create an order on behalf of the organization (POS / manual orders)
  * POST /business/orders
  */
-router.post('/orders', asyncHandler(createOrder));
+router.post('/orders', idempotencyMiddleware('order.create'), asyncHandler(createOrder));
 
 /**
  * Get order by order number
@@ -105,13 +108,18 @@ router.put('/orders/:orderId/status', asyncHandler(updateOrderStatus));
  * Cancel an order
  * POST /business/orders/:orderId/cancel
  */
-router.post('/orders/:orderId/cancel', asyncHandler(cancelOrder));
+router.post('/orders/:orderId/cancel', requirePermission('order', 'update'), asyncHandler(cancelOrder));
 
 /**
  * Process refund
  * POST /business/orders/:orderId/refund
  */
-router.post('/orders/:orderId/refund', asyncHandler(processRefund));
+router.post(
+  '/orders/:orderId/refund',
+  requirePermission('order', 'refund'),
+  idempotencyMiddleware('order.refund'),
+  asyncHandler(processRefund),
+);
 
 // ============================================================================
 // Order Notes
@@ -125,8 +133,13 @@ router.delete('/orders/:orderId/notes/:noteId', asyncHandler(deleteOrderNote));
 // Order Refunds
 // ============================================================================
 
-router.get('/orders/:orderId/refunds', asyncHandler(listOrderRefunds));
-router.post('/orders/:orderId/refunds', asyncHandler(createOrderRefund));
+router.get('/orders/:orderId/refunds', requirePermission('order', 'refund'), asyncHandler(listOrderRefunds));
+router.post(
+  '/orders/:orderId/refunds',
+  requirePermission('order', 'refund'),
+  idempotencyMiddleware('order.refund.create'),
+  asyncHandler(createOrderRefund),
+);
 
 // ============================================================================
 // Fulfillment Packages
@@ -148,14 +161,14 @@ router.delete('/order-items/:orderItemId', asyncHandler(deleteOrderItem));
 // ============================================================================
 // Payment & Fulfillment Status
 // ============================================================================
-router.put('/orders/:orderId/payment-status', asyncHandler(updatePaymentStatus));
+router.put('/orders/:orderId/payment-status', requirePermission('order', 'update'), asyncHandler(updatePaymentStatus));
 router.put('/orders/:orderId/fulfillment-status', asyncHandler(updateFulfillmentStatus));
 
 // ============================================================================
 // Status History
 // ============================================================================
 router.get('/orders/:orderId/status-history', asyncHandler(getStatusHistory));
-router.get('/orders/:orderId/payment-history', asyncHandler(getPaymentHistory));
+router.get('/orders/:orderId/payment-history', requirePermission('order', 'update'), asyncHandler(getPaymentHistory));
 router.get('/orders/:orderId/fulfillment-history', asyncHandler(getFulfillmentHistory));
 
 export const orderBusinessRouter = router;

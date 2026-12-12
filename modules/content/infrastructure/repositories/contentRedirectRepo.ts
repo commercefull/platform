@@ -24,11 +24,17 @@ export type ContentRedirectUpdateParams = Partial<
 
 export class ContentRedirectRepo {
   async findRedirectById(id: string): Promise<ContentRedirect | null> {
-    return queryOne<DbContentRedirect>('SELECT * FROM "contentRedirect" WHERE "contentRedirectId" = $1', [id]);
+    return queryOne<DbContentRedirect>(
+      'SELECT "contentRedirectId", "sourceUrl", "targetUrl", "statusCode", "isRegex", "isActive", "hits", "lastUsed", "notes", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentRedirect" WHERE "contentRedirectId" = $1',
+      [id],
+    );
   }
 
   async findRedirectBySourceUrl(sourceUrl: string): Promise<ContentRedirect | null> {
-    return queryOne<DbContentRedirect>('SELECT * FROM "contentRedirect" WHERE "sourceUrl" = $1 AND "isActive" = true', [sourceUrl]);
+    return queryOne<DbContentRedirect>(
+      'SELECT "contentRedirectId", "sourceUrl", "targetUrl", "statusCode", "isRegex", "isActive", "hits", "lastUsed", "notes", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentRedirect" WHERE "sourceUrl" = $1 AND "isActive" = true',
+      [sourceUrl],
+    );
   }
 
   async findMatchingRedirect(url: string): Promise<ContentRedirect | null> {
@@ -39,7 +45,9 @@ export class ContentRedirectRepo {
     }
 
     // Then try regex matches
-    const regexRedirects = await query<DbContentRedirect[]>('SELECT * FROM "contentRedirect" WHERE "isRegex" = true AND "isActive" = true');
+    const regexRedirects = await query<DbContentRedirect[]>(
+      'SELECT "contentRedirectId", "sourceUrl", "targetUrl", "statusCode", "isRegex", "isActive", "hits", "lastUsed", "notes", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentRedirect" WHERE "isRegex" = true AND "isActive" = true',
+    );
 
     if (regexRedirects) {
       for (const redirect of regexRedirects) {
@@ -58,7 +66,8 @@ export class ContentRedirectRepo {
   }
 
   async findAllRedirects(isActive?: boolean, limit: number = 100, offset: number = 0): Promise<ContentRedirect[]> {
-    let sql = 'SELECT * FROM "contentRedirect"';
+    let sql =
+      'SELECT "contentRedirectId", "sourceUrl", "targetUrl", "statusCode", "isRegex", "isActive", "hits", "lastUsed", "notes", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentRedirect"';
     const params: unknown[] = [];
     let paramIndex = 1;
 
@@ -78,7 +87,10 @@ export class ContentRedirectRepo {
     const now = unixTimestamp();
 
     // Check for duplicate source URL
-    const existing = await queryOne<DbContentRedirect>('SELECT * FROM "contentRedirect" WHERE "sourceUrl" = $1', [params.sourceUrl]);
+    const existing = await queryOne<DbContentRedirect>(
+      'SELECT "contentRedirectId", "sourceUrl", "targetUrl", "statusCode", "isRegex", "isActive", "hits", "lastUsed", "notes", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentRedirect" WHERE "sourceUrl" = $1',
+      [params.sourceUrl],
+    );
     if (existing) {
       throw new ContentValidationError(`Redirect for source URL "${params.sourceUrl}" already exists`);
     }
@@ -182,7 +194,7 @@ export class ContentRedirectRepo {
 
   async getTopRedirects(limit: number = 10): Promise<ContentRedirect[]> {
     const results = await query<DbContentRedirect[]>(
-      'SELECT * FROM "contentRedirect" WHERE "isActive" = true ORDER BY "hits" DESC LIMIT $1',
+      'SELECT "contentRedirectId", "sourceUrl", "targetUrl", "statusCode", "isRegex", "isActive", "hits", "lastUsed", "notes", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentRedirect" WHERE "isActive" = true ORDER BY "hits" DESC LIMIT $1',
       [limit],
     );
     return results || [];
@@ -190,7 +202,7 @@ export class ContentRedirectRepo {
 
   async getRecentRedirects(limit: number = 10): Promise<ContentRedirect[]> {
     const results = await query<DbContentRedirect[]>(
-      'SELECT * FROM "contentRedirect" WHERE "lastUsed" IS NOT NULL ORDER BY "lastUsed" DESC LIMIT $1',
+      'SELECT "contentRedirectId", "sourceUrl", "targetUrl", "statusCode", "isRegex", "isActive", "hits", "lastUsed", "notes", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentRedirect" WHERE "lastUsed" IS NOT NULL ORDER BY "lastUsed" DESC LIMIT $1',
       [limit],
     );
     return results || [];

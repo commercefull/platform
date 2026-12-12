@@ -74,7 +74,6 @@ function parseRouteMounts(): Map<string, string> {
     }
   }
 
-
   // Router arrays built as [{ module, router: xRouter }] and mounted through
   // filtered "enabled*Routers" variables do not match the direct patterns above.
   // Resolve them by tracing the variable chain.

@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { generateConsentId } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('GDPR Feature Tests', () => {
   let client: AxiosInstance;

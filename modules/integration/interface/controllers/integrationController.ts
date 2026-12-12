@@ -3,6 +3,7 @@ import type { HttpRequest, HttpResponse } from 'libs/http';
 import { manageIntegrations, manageSubscriptions, manageIntegrationLogs } from '../../application/useCases/wired';
 import type { IntegrationProvider } from '../../domain/entities/Integration';
 import type { CredentialType } from '../../domain/entities/IntegrationCredential';
+import { parsePagination } from 'libs/validation';
 
 class IntegrationController {
   createIntegration = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -137,8 +138,8 @@ class IntegrationController {
     const { status, limit, offset } = req.query;
     const result = await manageIntegrationLogs.listLogs(req.params.integrationId, {
       status: status as string | undefined,
-      limit: limit ? parseInt(limit as string, 10) : undefined,
-      offset: offset ? parseInt(offset as string, 10) : undefined,
+      limit: limit ? parsePagination({ limit }).limit : undefined,
+      offset: offset ? parsePagination({ offset }).offset : undefined,
     });
     jsonResponse(res, 200, { success: true, data: result.data.map(l => l.toJSON()), total: result.total });
   };

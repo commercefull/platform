@@ -17,6 +17,12 @@ export interface OrderFilters {
   channelId?: string;
   createdByUserId?: string;
   orderSource?: string;
+  /**
+   * Tenant scope — restricts results to orders whose store belongs to the
+   * organization (via `store."organizationId"`). Business callers must
+   * always set this; omitting it is a cross-tenant data leak (SEC-02).
+   */
+  organizationId?: string;
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
   fulfillmentStatus?: FulfillmentStatus;
@@ -32,14 +38,18 @@ export interface OrderFilters {
 
 export interface OrderRepository {
   /**
-   * Find order by ID
+   * Find order by ID. When `organizationId` is given, the lookup also
+   * requires the order's store to belong to that organization (tenant scope).
    */
-  findById(orderId: string): Promise<Order | null>;
+  findById(orderId: string, organizationId?: string): Promise<Order | null>;
+  /** Row-locked read — only valid inside `withTransaction`; serializes transitions (INT-04). */
+  findByIdForUpdate(orderId: string, organizationId?: string): Promise<Order | null>;
 
   /**
-   * Find order by order number
+   * Find order by order number. `organizationId` applies the same tenant
+   * scope as `findById`.
    */
-  findByOrderNumber(orderNumber: string): Promise<Order | null>;
+  findByOrderNumber(orderNumber: string, organizationId?: string): Promise<Order | null>;
 
   /**
    * Find orders by customer ID

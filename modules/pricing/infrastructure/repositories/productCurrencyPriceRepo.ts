@@ -4,6 +4,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { PricingValidationError, FailedToCreatePricingError } from '../../domain/errors/PricingErrors';
 import type { ProductCurrencyPrice as DbProductCurrencyPrice } from '../../../../libs/db/types';
 
+import { PRODUCT_CURRENCY_PRICE_COLUMNS } from 'libs/db/columns';
 /**
  * Currency-specific price override for a product/variant.
  * Monetary amounts are integer cents — pg returns bigint as string,
@@ -45,7 +46,7 @@ export class ProductCurrencyPriceRepo {
    */
   async findById(productCurrencyPriceId: string): Promise<CurrencyPriceEntry | null> {
     const row = await queryOne<DbProductCurrencyPrice>(
-      `SELECT * FROM "${Table.ProductCurrencyPrice}" WHERE "productCurrencyPriceId" = $1`,
+      `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}" WHERE "productCurrencyPriceId" = $1`,
       [productCurrencyPriceId],
     );
     return row ? mapRow(row) : null;
@@ -57,12 +58,12 @@ export class ProductCurrencyPriceRepo {
   async findByProductAndCurrency(productId: string, currencyId: string, productVariantId?: string): Promise<CurrencyPriceEntry | null> {
     const row = productVariantId
       ? await queryOne<DbProductCurrencyPrice>(
-          `SELECT * FROM "${Table.ProductCurrencyPrice}"
+          `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
            WHERE "productId" = $1 AND "productVariantId" = $2 AND "currencyId" = $3`,
           [productId, productVariantId, currencyId],
         )
       : await queryOne<DbProductCurrencyPrice>(
-          `SELECT * FROM "${Table.ProductCurrencyPrice}"
+          `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
            WHERE "productId" = $1 AND "productVariantId" IS NULL AND "currencyId" = $2`,
           [productId, currencyId],
         );
@@ -75,13 +76,13 @@ export class ProductCurrencyPriceRepo {
   async findByProduct(productId: string, productVariantId?: string): Promise<CurrencyPriceEntry[]> {
     const results = productVariantId
       ? await query<DbProductCurrencyPrice[]>(
-          `SELECT * FROM "${Table.ProductCurrencyPrice}"
+          `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
            WHERE "productId" = $1 AND "productVariantId" = $2
            ORDER BY "currencyId" ASC`,
           [productId, productVariantId],
         )
       : await query<DbProductCurrencyPrice[]>(
-          `SELECT * FROM "${Table.ProductCurrencyPrice}"
+          `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
            WHERE "productId" = $1 AND "productVariantId" IS NULL
            ORDER BY "currencyId" ASC`,
           [productId],
@@ -94,7 +95,7 @@ export class ProductCurrencyPriceRepo {
    */
   async findByVariant(productVariantId: string): Promise<CurrencyPriceEntry[]> {
     const results = await query<DbProductCurrencyPrice[]>(
-      `SELECT * FROM "${Table.ProductCurrencyPrice}"
+      `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
        WHERE "productVariantId" = $1
        ORDER BY "currencyId" ASC`,
       [productVariantId],
@@ -107,7 +108,7 @@ export class ProductCurrencyPriceRepo {
    */
   async findByCurrency(currencyId: string, limit: number = 100, offset: number = 0): Promise<CurrencyPriceEntry[]> {
     const results = await query<DbProductCurrencyPrice[]>(
-      `SELECT * FROM "${Table.ProductCurrencyPrice}"
+      `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
        WHERE "currencyId" = $1
        ORDER BY "productId" ASC
        LIMIT $2 OFFSET $3`,
@@ -121,7 +122,7 @@ export class ProductCurrencyPriceRepo {
    */
   async findManualPrices(limit: number = 100, offset: number = 0): Promise<CurrencyPriceEntry[]> {
     const results = await query<DbProductCurrencyPrice[]>(
-      `SELECT * FROM "${Table.ProductCurrencyPrice}"
+      `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
        WHERE "isManual" = true
        ORDER BY "updatedAt" DESC
        LIMIT $1 OFFSET $2`,
@@ -135,7 +136,7 @@ export class ProductCurrencyPriceRepo {
    */
   async findAutoPrices(limit: number = 100, offset: number = 0): Promise<CurrencyPriceEntry[]> {
     const results = await query<DbProductCurrencyPrice[]>(
-      `SELECT * FROM "${Table.ProductCurrencyPrice}"
+      `SELECT ${PRODUCT_CURRENCY_PRICE_COLUMNS} FROM "${Table.ProductCurrencyPrice}"
        WHERE "isManual" = false
        ORDER BY "updatedAt" DESC
        LIMIT $1 OFFSET $2`,

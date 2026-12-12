@@ -10,7 +10,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Seeded in seeds/20240805002207_seedMarketplaceOpsData.js
 const SEEDED = {

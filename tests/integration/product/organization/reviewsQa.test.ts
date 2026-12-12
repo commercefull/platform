@@ -12,8 +12,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, loginTestUser, expectStatus } from '../../testUtils';
+import { loginTestAdmin, loginTestUser, expectStatus } from '../../testUtils';
 import { SEEDED_PRODUCT_1_ID, SEEDED_REVIEW_1_ID } from '../testUtils';
+import { createTestClient } from '../../testUtils';
 
 describe('Reviews & Q&A', () => {
   let client: AxiosInstance;
