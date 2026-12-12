@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.9.0](https://github.com/commercefull/platform/compare/v1.8.1...v1.9.0) (2026-12-12)
+
+
+### Features
+
+* **platform:** remediate Dec 2026 staff engineering review findings ([9839035](https://github.com/commercefull/platform/commit/983903530f3ccc191b0bc67d676ceeb47e0a4d78))
+
+
+### Bug Fixes
+
+* **returns:** repair store credit ledger insert parameter typing ([d1e7224](https://github.com/commercefull/platform/commit/d1e7224f3ff45c373c56fb99edc009e5320ea140))
+* **test:** align indexed-access baseline after runtime metrics shim ([e6cc465](https://github.com/commercefull/platform/commit/e6cc465ea12e600295eb5c6ac03341edbf33c08a))
+* **test:** drop detectOpenHandles from test:int so worker recycling applies ([4d2aa0b](https://github.com/commercefull/platform/commit/4d2aa0b766fd17c3d2ccffa37d88c64da0f74fc0))
+* **test:** recycle jest workers and release retained handles in integration harness ([a474275](https://github.com/commercefull/platform/commit/a474275382b453494bd87e496fc0541919e0b9e6))
+
 ## [1.8.1](https://github.com/commercefull/platform/compare/v1.8.0...v1.8.1) (2026-12-06)
 
 
