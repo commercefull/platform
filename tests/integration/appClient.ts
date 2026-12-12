@@ -89,32 +89,86 @@ export const shutdownTestApp = async (): Promise<void> => {
 
 type Body = unknown;
 
-const serializeParams = (params: Record<string, unknown> | undefined): Record<string, string> => {
+/** Mutable request shape passed through request interceptors (axios subset). */
+type InterceptedRequestConfig = {
+  url: string;
+  method: string;
+  headers: Record<string, unknown>;
+  params?: unknown;
+  data?: Body;
+};
+
+type Interceptor<V> = {
+  fulfilled?: (value: V) => V | Promise<V>;
+  rejected?: (error: unknown) => unknown;
+};
+
+/**
+ * Minimal axios `InterceptorManager` — `use` registers a pair and returns its
+ * id, `eject` un-registers by id. Iteration order mirrors axios: request
+ * handlers run last-registered-first (unshift), response handlers in
+ * registration order (push).
+ */
+class InterceptorManager<V> {
+  private handlers: Array<Interceptor<V> | null> = [];
+
+  use(fulfilled?: (value: V) => V | Promise<V>, rejected?: (error: unknown) => unknown): number {
+    this.handlers.push({ fulfilled, rejected });
+    return this.handlers.length - 1;
+  }
+
+  eject(id: number): void {
+    this.handlers[id] = null;
+  }
+
+  forEach(fn: (handler: Interceptor<V>) => void): void {
+    for (const handler of this.handlers) if (handler) fn(handler);
+  }
+}
+
+const serializeParams = (params: unknown): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(params ?? {})) {
+  for (const [key, value] of Object.entries((params as Record<string, unknown>) ?? {})) {
     if (value === undefined || value === null) continue;
     out[key] = Array.isArray(value) ? value.map(String).join(',') : String(value);
   }
   return out;
 };
 
-const toAxiosResponse = (res: supertest.Response): AxiosResponse => {
+const toAxiosResponse = (res: supertest.Response, config: InterceptedRequestConfig): AxiosResponse => {
   const isJson = (res.headers['content-type'] ?? '').includes('json');
-  const data: Body = isJson ? res.body : res.text;
+  // superagent parses JSON into `body`, text types into `text`, and buffers
+  // anything else (images, pdf) into `body` — mirroring axios responseType.
+  const data: Body = isJson ? (res.text === '' ? '' : res.body) : (res.text ?? res.body ?? '');
   return {
     status: res.status,
     statusText: '',
-    data: isJson && res.text === '' ? '' : data === undefined ? '' : data,
+    data: data === undefined ? '' : data,
     headers: res.headers as AxiosResponse['headers'],
-    config: { headers: {} } as InternalAxiosRequestConfig,
+    config: config as unknown as InternalAxiosRequestConfig,
   };
 };
+
+const isFormDataLike = (value: unknown): value is { getBuffer(): Buffer; getHeaders(): Record<string, string> } =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as { getBuffer?: unknown }).getBuffer === 'function' &&
+  typeof (value as { getHeaders?: unknown }).getHeaders === 'function';
 
 class InProcessClient {
   public readonly defaults = { headers: { common: {} as Record<string, string> } };
 
-  private run(method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head', url: string, data: Body, config?: AxiosRequestConfig) {
-    const req = supertest(getTestApp())[method](url);
+  public readonly interceptors = {
+    request: new InterceptorManager<InterceptedRequestConfig>(),
+    response: new InterceptorManager<AxiosResponse>(),
+  };
+
+  private async run(
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head',
+    url: string,
+    data: Body,
+    config?: AxiosRequestConfig,
+  ): Promise<AxiosResponse> {
     // Read the per-file test DB at request time — clients may be constructed
     // before jest.db.setup's beforeAll assigns global.__testDb. Fail fast when
     // it is still unset at request time: dispatching without the header routes
@@ -123,24 +177,60 @@ class InProcessClient {
     if (!testDb) {
       throw new Error('InProcessClient: global.__testDb is not set — jest.db.setup beforeAll must create the test DB before any request');
     }
-    req.set('X-Test-Database', testDb);
-    for (const [key, value] of Object.entries(this.defaults.headers.common)) {
-      req.set(key, value);
+
+    const intercepted: InterceptedRequestConfig = {
+      url,
+      method,
+      headers: { ...this.defaults.headers.common, ...((config?.headers ?? {}) as Record<string, unknown>) },
+      params: config?.params,
+      data,
+    };
+    // axios runs request interceptors last-registered-first.
+    let configChain = Promise.resolve(intercepted);
+    this.interceptors.request.forEach(handler => {
+      configChain = configChain.then(handler.fulfilled, handler.rejected as never);
+    });
+    const request = await configChain;
+
+    // supertest needs a path — normalize absolute URLs (e.g. media URLs built
+    // from MEDIA_BASE_URL) to their path+query; everything routes to the app.
+    let requestUrl = request.url;
+    if (/^https?:\/\//i.test(requestUrl)) {
+      const parsed = new URL(requestUrl);
+      requestUrl = parsed.pathname + parsed.search;
     }
-    for (const [key, value] of Object.entries((config?.headers ?? {}) as Record<string, unknown>)) {
+    const req = supertest(getTestApp())[method](requestUrl);
+    req.set('X-Test-Database', testDb);
+    // Align Host with the conventional `Origin: http://localhost` test header —
+    // the CSRF origin check requires origin === request host. The ephemeral
+    // supertest listener would otherwise surface a different host:port.
+    req.set('Host', 'localhost');
+    let hasContentType = false;
+    for (const [key, value] of Object.entries(request.headers)) {
       if (value === undefined || value === null) continue;
+      if (key.toLowerCase() === 'content-type') hasContentType = true;
       req.set(key, String(value));
     }
-    const params = serializeParams(config?.params as Record<string, unknown> | undefined);
+    const params = serializeParams(request.params);
     if (Object.keys(params).length > 0) req.query(params);
     // axios follows redirects by default (maxRedirects: 5); 0 → never follow.
     req.redirects((config?.maxRedirects as number | undefined) ?? 5);
     if (config?.timeout) req.timeout(config.timeout as number);
-    if (method !== 'get' && method !== 'head' && data !== undefined) {
-      const payload = Buffer.isBuffer(data) ? data.toString('utf8') : data;
-      req.send(payload as string | object);
+    if (method !== 'get' && method !== 'head' && request.data !== undefined) {
+      if (isFormDataLike(request.data)) {
+        if (!hasContentType) req.set(request.data.getHeaders());
+        req.send(request.data.getBuffer());
+      } else {
+        const payload = Buffer.isBuffer(request.data) ? request.data.toString('utf8') : request.data;
+        req.send(payload as string | object);
+      }
     }
-    return req.then(toAxiosResponse);
+
+    let promise: Promise<AxiosResponse> = req.then(res => toAxiosResponse(res, request));
+    this.interceptors.response.forEach(handler => {
+      promise = promise.then(handler.fulfilled, handler.rejected as never);
+    });
+    return promise;
   }
 
   get(url: string, config?: AxiosRequestConfig) {

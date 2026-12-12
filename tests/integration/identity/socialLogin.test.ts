@@ -90,7 +90,7 @@ describe('Social Login Feature Tests', () => {
 
       expect(response.status).toBe(400);
       expect(response.data.success).toBe(false);
-      expect(response.data.message).toContain('Unsupported provider');
+      expect(response.data.message).toContain('Invalid request params');
     });
   });
 

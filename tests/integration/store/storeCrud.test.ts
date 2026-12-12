@@ -128,12 +128,21 @@ describe('Store CRUD Tests', () => {
 
   describe('GET /business/stores/business/:organizationId', () => {
     it('should return stores for a business', async () => {
-      const response = await client.get('/business/stores/business/00000000-0000-0000-0000-000000000001', {
+      const response = await client.get('/business/stores/business/01911000-0000-7000-8000-000000000001', {
         headers: authHeaders(),
       });
 
       expectStatus(response, 200);
       expect(response.data.success).toBe(true);
+    });
+
+    it('should reject a foreign organizationId (SEC-02 tenant scoping)', async () => {
+      const response = await client.get('/business/stores/business/00000000-0000-0000-0000-000000000001', {
+        headers: authHeaders(),
+      });
+
+      expectStatus(response, 403);
+      expect(response.data.success).toBe(false);
     });
   });
 
