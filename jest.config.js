@@ -28,12 +28,15 @@ const swcTransform = {
 
 const moduleFileExtensions = ['ts', 'tsx', 'js', 'jsx', 'json', 'node'];
 
-// @apollo/server and @apollo/server-gateway-interface ship ESM-only builds;
-// let @swc/jest transpile them (and the express5 integration) to CJS since
-// Jest's sandbox cannot require(esm) on Node 22.
-const transformIgnorePatterns = ['/node_modules/(?!(@apollo|@as-integrations)/)'];
+// @apollo/server, @apollo/server-gateway-interface, and connect-redis 11
+// ship ESM-only builds; let @swc/jest transpile them to CJS since Jest's
+// sandbox cannot require(esm) on Node 22.
+const transformIgnorePatterns = ['/node_modules/(?!(@apollo|@as-integrations|connect-redis)/)'];
 
 const moduleNameMapper = {
+  // connect-redis 11 exports only an "import" condition — Jest's CJS resolver
+  // cannot see it; point it at the ESM dist file (transpiled via swc above).
+  '^connect-redis$': '<rootDir>/node_modules/connect-redis/dist/connect-redis.js',
   '^libs/(.*)$': '<rootDir>/libs/$1',
   '^modules/(.*)$': '<rootDir>/modules/$1',
   '^web/(.*)$': '<rootDir>/web/$1',

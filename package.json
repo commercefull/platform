@@ -100,7 +100,7 @@
     "@opentelemetry/semantic-conventions": "1.45.0",
     "compression": "1.8.2",
     "connect-pg-simple": "10.0.0",
-    "connect-redis": "^10.0.0",
+    "connect-redis": "11.0.0",
     "cors": "^2.8.6",
     "ejs": "7.0.2",
     "express": "5.3.0",
@@ -168,14 +168,14 @@
     "typescript": "^6.0.3"
   },
   "resolutions": {
-    "**/cross-spawn": "^7.1.1",
-    "minimatch": "^11.0.7",
-    "qs": "^6.16.1",
-    "glob": "^14.0.6",
-    "follow-redirects": "^1.16.2",
+    "**/cross-spawn": "^8.0.0",
+    "minimatch": "^11.0.12",
+    "qs": "^6.17.2",
+    "glob": "^15.0.3",
+    "follow-redirects": "^1.16.3",
     "markdown-it": "^15.0.3",
     "body-parser": "^2.4.0",
-    "ip-address": "^10.7.5",
-    "fast-uri": "^3.1.9"
+    "ip-address": "^10.7.7",
+    "fast-uri": "^4.2.4"
   }
 }
