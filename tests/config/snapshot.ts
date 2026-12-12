@@ -1,4 +1,5 @@
 import { execFile } from 'child_process';
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -107,7 +108,8 @@ export const createSnapshot = async (config: DbConfig, dumpDirPath: string): Pro
   }
 
   if (useDocker) {
-    const containerDumpPath = `/tmp/${config.database}.dump`;
+    // Unique temp name — parallel jest workers share the container's /tmp.
+    const containerDumpPath = `/tmp/${config.database}-${randomUUID()}.dump`;
 
     // Use docker exec to run pg_dump inside the container (matching server version)
     await execPromise(
@@ -163,7 +165,10 @@ export const restoreSnapshot = async (config: DbConfig, dumpFilePath: string): P
   }
 
   if (useDocker) {
-    const containerDumpPath = `/tmp/${path.basename(dumpFilePath)}`;
+    // Unique temp name — parallel jest workers copy/remove concurrently
+    // in the same container /tmp, so a fixed path races (ENOENT on rm
+    // or restore of a half-copied dump).
+    const containerDumpPath = `/tmp/${path.basename(dumpFilePath)}.${randomUUID()}`;
 
     // Copy the dump file into the container
     await execPromise('docker', ['cp', dumpFilePath, `${containerName}:${containerDumpPath}`]);

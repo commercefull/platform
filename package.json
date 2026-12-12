@@ -80,8 +80,8 @@
     "lint:sql": "tsx scripts/check-sql-schema.ts"
   },
   "dependencies": {
-    "@apollo/server": "^5.5.1",
-    "@as-integrations/express5": "^1.1.2",
+    "@apollo/server": "6.0.0",
+    "@as-integrations/express5": "2.0.0",
     "@aws-sdk/client-s3": "3.1189.0",
     "@aws-sdk/s3-request-presigner": "3.1189.0",
     "@graphql-tools/merge": "10.0.10",
@@ -106,7 +106,7 @@
     "express": "5.3.0",
     "express-rate-limit": "8.7.6",
     "express-session": "1.19.0",
-    "graphql": "16.15.0",
+    "graphql": "17.1.0",
     "helmet": "8.3.0",
     "i18next": "26.6.0",
     "i18next-fs-backend": "2.7.4",

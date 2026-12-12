@@ -28,6 +28,11 @@ const swcTransform = {
 
 const moduleFileExtensions = ['ts', 'tsx', 'js', 'jsx', 'json', 'node'];
 
+// @apollo/server and @apollo/server-gateway-interface ship ESM-only builds;
+// let @swc/jest transpile them (and the express5 integration) to CJS since
+// Jest's sandbox cannot require(esm) on Node 22.
+const transformIgnorePatterns = ['/node_modules/(?!(@apollo|@as-integrations)/)'];
+
 const moduleNameMapper = {
   '^libs/(.*)$': '<rootDir>/libs/$1',
   '^modules/(.*)$': '<rootDir>/modules/$1',
@@ -69,6 +74,7 @@ module.exports = {
       roots: ['<rootDir>/modules', '<rootDir>/libs', '<rootDir>/scripts'],
       testMatch: ['**/*.test.ts'],
       transform: swcTransform,
+      transformIgnorePatterns,
       moduleFileExtensions,
       moduleNameMapper,
       testTimeout: 30000,
@@ -91,6 +97,7 @@ module.exports = {
       roots: ['<rootDir>/tests/integration'],
       testMatch: ['**/*.test.ts'],
       transform: swcTransform,
+      transformIgnorePatterns,
       moduleFileExtensions,
       moduleNameMapper,
       verbose: true,
@@ -106,6 +113,7 @@ module.exports = {
       roots: ['<rootDir>/public/javascripts/storefront'],
       testMatch: ['**/*.test.js'],
       transform: swcTransform,
+      transformIgnorePatterns,
       moduleFileExtensions,
       testTimeout: 10000,
       collectCoverage: false,
