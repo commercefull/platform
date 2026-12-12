@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { SupplierCodeAlreadyExistsError, FailedToCreateSupplierError, SupplierValidationError } from '../../domain/errors/SupplierErrors';
 import type { Supplier as DbSupplier } from '../../../../libs/db/types';
 
+import { SUPPLIER_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -63,6 +64,7 @@ function supplierInsertValues(params: SupplierCreateParams, now: string): unknow
     fallback(params.categories, null),
     fallback(params.tags, null),
     params.customFields ? JSON.stringify(params.customFields) : null,
+    fallback(params.organizationId, null),
     now,
     now,
   ];
@@ -73,21 +75,21 @@ class SupplierRepo {
    * Find supplier by ID
    */
   async findById(supplierId: string): Promise<Supplier | null> {
-    return await queryOne<DbSupplier>(`SELECT * FROM "supplier" WHERE "supplierId" = $1`, [supplierId]);
+    return await queryOne<DbSupplier>(`SELECT ${SUPPLIER_COLUMNS} FROM "supplier" WHERE "supplierId" = $1`, [supplierId]);
   }
 
   /**
    * Find supplier by code
    */
   async findByCode(code: string): Promise<Supplier | null> {
-    return await queryOne<DbSupplier>(`SELECT * FROM "supplier" WHERE "code" = $1`, [code]);
+    return await queryOne<DbSupplier>(`SELECT ${SUPPLIER_COLUMNS} FROM "supplier" WHERE "code" = $1`, [code]);
   }
 
   /**
    * Find all suppliers
    */
   async findAll(activeOnly: boolean = false, approvedOnly: boolean = false): Promise<Supplier[]> {
-    let sql = `SELECT * FROM "supplier" WHERE 1=1`;
+    let sql = `SELECT ${SUPPLIER_COLUMNS} FROM "supplier" WHERE 1=1`;
 
     if (activeOnly) {
       sql += ` AND "isActive" = true`;
@@ -151,7 +153,7 @@ class SupplierRepo {
     params.push(limit, offset);
 
     const results = await query<DbSupplier[]>(
-      `SELECT * FROM "supplier" 
+      `SELECT ${SUPPLIER_COLUMNS} FROM "supplier" 
        ${whereClause}
        ORDER BY "name" ASC 
        LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
@@ -165,7 +167,9 @@ class SupplierRepo {
    * Find suppliers by status
    */
   async findByStatus(status: SupplierStatus): Promise<Supplier[]> {
-    const results = await query<DbSupplier[]>(`SELECT * FROM "supplier" WHERE "status" = $1 ORDER BY "name" ASC`, [status]);
+    const results = await query<DbSupplier[]>(`SELECT ${SUPPLIER_COLUMNS} FROM "supplier" WHERE "status" = $1 ORDER BY "name" ASC`, [
+      status,
+    ]);
     return results || [];
   }
 
@@ -174,8 +178,7 @@ class SupplierRepo {
    */
   async findApproved(): Promise<Supplier[]> {
     const results = await query<DbSupplier[]>(
-      `SELECT * FROM "supplier" 
-       WHERE "isApproved" = true AND "isActive" = true 
+      `SELECT ${SUPPLIER_COLUMNS} FROM "supplier" WHERE "isApproved" = true AND "isActive" = true 
        ORDER BY "name" ASC`,
       [],
     );
@@ -187,8 +190,7 @@ class SupplierRepo {
    */
   async findByCategory(category: string): Promise<Supplier[]> {
     const results = await query<DbSupplier[]>(
-      `SELECT * FROM "supplier" 
-       WHERE $1 = ANY("categories") AND "isActive" = true
+      `SELECT ${SUPPLIER_COLUMNS} FROM "supplier" WHERE $1 = ANY("categories") AND "isActive" = true
        ORDER BY "name" ASC`,
       [category],
     );
@@ -212,10 +214,10 @@ class SupplierRepo {
         "name", "code", "description", "website", "email", "phone",
         "isActive", "isApproved", "status", "rating", "taxId",
         "paymentTerms", "paymentMethod", "currencyCode", "minOrderValueCents", "leadTime",
-        "notes", "categories", "tags", "customFields",
+        "notes", "categories", "tags", "customFields", "organizationId",
         "createdAt", "updatedAt"
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
       )
       RETURNING *`,
       supplierInsertValues(params, now),
@@ -431,8 +433,7 @@ class SupplierRepo {
    * Search suppliers by name or description
    */
   async search(searchTerm: string, activeOnly: boolean = true): Promise<Supplier[]> {
-    let sql = `SELECT * FROM "supplier" 
-               WHERE ("name" ILIKE $1 OR "description" ILIKE $1 OR "code" ILIKE $1)`;
+    let sql = `SELECT ${SUPPLIER_COLUMNS} FROM "supplier" WHERE ("name" ILIKE $1 OR "description" ILIKE $1 OR "code" ILIKE $1)`;
     const params: unknown[] = [`%${searchTerm}%`];
 
     if (activeOnly) {

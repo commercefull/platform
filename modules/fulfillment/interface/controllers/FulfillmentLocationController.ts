@@ -8,6 +8,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { manageFulfillmentLocationsUseCase } from '../../application/wired';
 import { CreateFulfillmentLocationParams, UpdateFulfillmentLocationParams, FulfillmentPartner } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Fulfillment Locations
@@ -52,7 +53,7 @@ export const findNearestLocations = async (req: HttpRequest, res: HttpResponse):
   const longitude = parseFloat(req.query.longitude as string);
 
   const result = await manageFulfillmentLocationsUseCase.findNearestLocations(latitude, longitude, {
-    limit: parseInt(req.query.limit as string) || 10,
+    limit: parsePagination(req.query, 10).limit,
     type: req.query.type as string,
     organizationId: req.query.organizationId as string,
   });

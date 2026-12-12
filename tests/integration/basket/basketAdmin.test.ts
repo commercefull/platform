@@ -3,20 +3,12 @@
  * Tests basket management endpoints for admin/organization users
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { loginTestAdmin, expectStatus } from '../testUtils';
 import { TEST_GUEST_BASKET_ID, CUSTOMER_CREDENTIALS } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Basket Admin/Business API Tests', () => {
   let client: AxiosInstance;
@@ -42,7 +34,7 @@ describe('Basket Admin/Business API Tests', () => {
 
   // Helper to create a test basket
   const createTestBasket = async (): Promise<string | null> => {
-    if (!customerToken) return null;
+    if (!customerToken) throw new Error('customer registration did not return accessToken');
     const response = await client.post(
       '/customer/basket',
       { sessionId: `admin-test-${Date.now()}-${Math.random()}` },
@@ -72,8 +64,6 @@ describe('Basket Admin/Business API Tests', () => {
 
   describe('Basket Listing', () => {
     it('should list baskets with admin auth', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/basket', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -83,8 +73,6 @@ describe('Basket Admin/Business API Tests', () => {
     });
 
     it('should support pagination parameters', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/basket?limit=5&offset=0', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -112,8 +100,6 @@ describe('Basket Admin/Business API Tests', () => {
 
   describe('Basket Retrieval', () => {
     it('should get a basket by ID with admin auth', async () => {
-      if (!adminToken) return;
-
       const response = await client.get(`/business/basket/${TEST_GUEST_BASKET_ID}`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -124,8 +110,6 @@ describe('Basket Admin/Business API Tests', () => {
     });
 
     it('should get basket summary with admin auth', async () => {
-      if (!adminToken) return;
-
       const response = await client.get(`/business/basket/${TEST_GUEST_BASKET_ID}/summary`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -138,8 +122,6 @@ describe('Basket Admin/Business API Tests', () => {
     });
 
     it('should return 404 for non-existent basket', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/basket/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -182,8 +164,6 @@ describe('Basket Admin/Business API Tests', () => {
     });
 
     it('should reject applying coupon to non-existent basket', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/basket/00000000-0000-0000-0000-000000000000/coupon',
         { couponCode: 'TESTFIXED10' },

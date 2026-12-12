@@ -5,6 +5,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import type { CustomerGroup as DbCustomerGroup } from '../../../../libs/db/types';
 import { FailedToCreateCustomerError, CustomerGroupAlreadyExistsError } from '../../domain/errors/CustomerErrors';
 
+import { CUSTOMER_GROUP_COLUMNS } from 'libs/db/columns';
 // Re-export DB type
 type CustomerGroup = DbCustomerGroup;
 
@@ -14,15 +15,21 @@ type CustomerGroupUpdateParams = Partial<Omit<CustomerGroup, 'customerGroupId' |
 
 class CustomerGroupRepo {
   async findById(id: string): Promise<CustomerGroup | null> {
-    return await queryOne<DbCustomerGroup>(`SELECT * FROM "customerGroup" WHERE "customerGroupId" = $1 AND "deletedAt" IS NULL`, [id]);
+    return await queryOne<DbCustomerGroup>(
+      `SELECT ${CUSTOMER_GROUP_COLUMNS} FROM "customerGroup" WHERE "customerGroupId" = $1 AND "deletedAt" IS NULL`,
+      [id],
+    );
   }
 
   async findByCode(code: string): Promise<CustomerGroup | null> {
-    return await queryOne<DbCustomerGroup>(`SELECT * FROM "customerGroup" WHERE "code" = $1 AND "deletedAt" IS NULL`, [code]);
+    return await queryOne<DbCustomerGroup>(
+      `SELECT ${CUSTOMER_GROUP_COLUMNS} FROM "customerGroup" WHERE "code" = $1 AND "deletedAt" IS NULL`,
+      [code],
+    );
   }
 
   async findAll(activeOnly = false): Promise<CustomerGroup[]> {
-    let sql = `SELECT * FROM "customerGroup" WHERE "deletedAt" IS NULL`;
+    let sql = `SELECT ${CUSTOMER_GROUP_COLUMNS} FROM "customerGroup" WHERE "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "sortOrder" ASC, "name" ASC`;
     return (await query<DbCustomerGroup[]>(sql)) || [];
@@ -31,7 +38,7 @@ class CustomerGroupRepo {
   async findSystemGroups(): Promise<CustomerGroup[]> {
     return (
       (await query<DbCustomerGroup[]>(
-        `SELECT * FROM "customerGroup" WHERE "isSystem" = true AND "deletedAt" IS NULL ORDER BY "sortOrder" ASC`,
+        `SELECT ${CUSTOMER_GROUP_COLUMNS} FROM "customerGroup" WHERE "isSystem" = true AND "deletedAt" IS NULL ORDER BY "sortOrder" ASC`,
       )) || []
     );
   }

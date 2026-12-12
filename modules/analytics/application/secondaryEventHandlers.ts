@@ -5,13 +5,11 @@
  * Split from analyticsEventHandler.ts; handlers are registered there.
  */
 
-import { analyticsWriteBuffer } from '../infrastructure';
+import { getAnalyticsWriteBuffer } from './analyticsWriteBufferContext';
 
 // Analytics writes go through the write buffer: trackEvent rows are flushed
 // as multi-row INSERTs and sales/performance deltas are aggregated by
 // conflict key — one upsert per key per flush window instead of per event.
-const reportingRepo = analyticsWriteBuffer;
-const analyticsRepo = analyticsWriteBuffer;
 
 interface EventPayload {
   data: Record<string, unknown>;
@@ -31,7 +29,7 @@ export async function handleProductViewed(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
 
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'product.viewed',
       eventCategory: 'product',
       eventAction: 'viewed',
@@ -41,7 +39,7 @@ export async function handleProductViewed(payload: unknown): Promise<void> {
       visitorId: data.visitorId as string | undefined,
     });
 
-    await analyticsRepo.upsertProductPerformance({
+    await getAnalyticsWriteBuffer().upsertProductPerformance({
       productId: data.productId as string,
       productVariantId: data.productVariantId as string | undefined,
       date: startOfToday(),
@@ -56,7 +54,7 @@ export async function handleProductViewed(payload: unknown): Promise<void> {
 export async function handleProductCreated(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'product.created',
       eventCategory: 'product',
       eventAction: 'created',
@@ -73,7 +71,7 @@ export async function handleProductCreated(payload: unknown): Promise<void> {
 export async function handleCustomerCreated(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'customer.created',
       eventCategory: 'customer',
       eventAction: 'created',
@@ -87,7 +85,7 @@ export async function handleCustomerCreated(payload: unknown): Promise<void> {
 export async function handleCustomerUpdated(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'customer.updated',
       eventCategory: 'customer',
       eventAction: 'updated',
@@ -103,7 +101,7 @@ export async function handleCustomerUpdated(payload: unknown): Promise<void> {
 export async function handleSubscriptionCreated(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'subscription.created',
       eventCategory: 'subscription',
       eventAction: 'created',
@@ -117,7 +115,7 @@ export async function handleSubscriptionCreated(payload: unknown): Promise<void>
 export async function handleSubscriptionCancelled(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'subscription.cancelled',
       eventCategory: 'subscription',
       eventAction: 'cancelled',
@@ -134,7 +132,7 @@ export async function handleSubscriptionCancelled(payload: unknown): Promise<voi
 export async function handleTicketCreated(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'ticket.created',
       eventCategory: 'support',
       eventAction: 'created',
@@ -148,7 +146,7 @@ export async function handleTicketCreated(payload: unknown): Promise<void> {
 export async function handleTicketResolved(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'ticket.resolved',
       eventCategory: 'support',
       eventAction: 'resolved',
@@ -166,7 +164,7 @@ export async function handleReviewCreated(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
 
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'review.created',
       eventCategory: 'review',
       eventAction: 'created',
@@ -175,7 +173,7 @@ export async function handleReviewCreated(payload: unknown): Promise<void> {
       eventData: { rating: data.rating },
     });
 
-    await analyticsRepo.upsertProductPerformance({
+    await getAnalyticsWriteBuffer().upsertProductPerformance({
       productId: data.productId as string,
       date: startOfToday(),
       reviews: 1,
@@ -192,7 +190,7 @@ export async function handleStockAlertCreated(payload: unknown): Promise<void> {
   try {
     const { data } = payload as EventPayload;
 
-    await reportingRepo.trackEvent({
+    await getAnalyticsWriteBuffer().trackEvent({
       eventType: 'alert.stock.created',
       eventCategory: 'alert',
       eventAction: 'stock_alert_created',
@@ -200,7 +198,7 @@ export async function handleStockAlertCreated(payload: unknown): Promise<void> {
       customerId: data.customerId as string | undefined,
     });
 
-    await analyticsRepo.upsertProductPerformance({
+    await getAnalyticsWriteBuffer().upsertProductPerformance({
       productId: data.productId as string,
       date: startOfToday(),
       stockAlerts: 1,

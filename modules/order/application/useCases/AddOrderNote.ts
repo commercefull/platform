@@ -20,6 +20,7 @@ export class AddOrderNoteCommand {
     public readonly content: string,
     public readonly isCustomerVisible: boolean = false,
     public readonly createdBy?: string,
+    public readonly organizationId?: string, // Tenant scope (SEC-02)
   ) {}
 }
 
@@ -47,7 +48,7 @@ export class AddOrderNoteUseCase {
   ) {}
 
   async execute(command: AddOrderNoteCommand): Promise<AddOrderNoteResponse> {
-    const order = await this.orders.findById(command.orderId);
+    const order = await this.orders.findById(command.orderId, command.organizationId);
     if (!order) {
       throw new OrderNotFoundError();
     }

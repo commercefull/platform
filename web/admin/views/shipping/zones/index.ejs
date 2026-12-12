@@ -151,7 +151,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function activateZone(zoneId) {
   fetch(`/admin/shipping/zones/${zoneId}/activate`, {
     method: 'POST',

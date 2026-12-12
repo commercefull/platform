@@ -3,6 +3,7 @@ import type { AssortmentCollectionMap as DbAssortmentCollectionMap } from '../..
 import type { CollectionMapRepository } from '../../domain/repositories/AssortmentRepository';
 import { CollectionMap, type CollectionMapProps } from '../../domain/entities/CollectionMap';
 
+import { ASSORTMENT_COLLECTION_MAP_COLUMNS } from 'libs/db/columns';
 function mapToCollectionMap(row: DbAssortmentCollectionMap): CollectionMap {
   const props: CollectionMapProps = {
     assortmentCollectionMapId: row.assortmentCollectionMapId,
@@ -19,7 +20,7 @@ function mapToCollectionMap(row: DbAssortmentCollectionMap): CollectionMap {
 class CollectionMapRepositoryImpl implements CollectionMapRepository {
   async findByCollection(assortmentCollectionId: string): Promise<CollectionMap[]> {
     const rows = await query<DbAssortmentCollectionMap[]>(
-      `SELECT * FROM "assortmentCollectionMap" WHERE "assortmentCollectionId" = $1 ORDER BY "position" ASC`,
+      `SELECT ${ASSORTMENT_COLLECTION_MAP_COLUMNS} FROM "assortmentCollectionMap" WHERE "assortmentCollectionId" = $1 ORDER BY "position" ASC`,
       [assortmentCollectionId],
     );
     return (rows ?? []).map(mapToCollectionMap);
@@ -27,7 +28,7 @@ class CollectionMapRepositoryImpl implements CollectionMapRepository {
 
   async findByProduct(assortmentCollectionId: string, productId: string): Promise<CollectionMap | null> {
     const row = await queryOne<DbAssortmentCollectionMap>(
-      `SELECT * FROM "assortmentCollectionMap" WHERE "assortmentCollectionId" = $1 AND "productId" = $2`,
+      `SELECT ${ASSORTMENT_COLLECTION_MAP_COLUMNS} FROM "assortmentCollectionMap" WHERE "assortmentCollectionId" = $1 AND "productId" = $2`,
       [assortmentCollectionId, productId],
     );
     return row ? mapToCollectionMap(row) : null;

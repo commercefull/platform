@@ -11,6 +11,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { Inventory, InventoryLocation } from '../../domain/entities/Inventory';
 import { InventoryLocation as DbInventoryLocation, DistributionWarehouse as DbDistributionWarehouse } from '../../../../libs/db/types';
 import { PaginatedResult, PaginationOptions } from 'libs/types/pagination';
+import { keysetPredicate, nextCursorFor } from '../../../../libs/db/pagination';
 import {
   InventoryItemNotFoundError,
   FailedToCreateInventoryError,
@@ -26,14 +27,30 @@ import {
   type RecordTransactionInput,
 } from './inventoryMovementQueries';
 import { buildInventoryWhereClause, mapToInventory, mapToLocation } from './inventoryRowMappers';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const INVENTORY_SORTABLE_COLUMNS = [
+  'sku',
+  'quantity',
+  'reservedQuantity',
+  'availableQuantity',
+  'status',
+  'createdAt',
+  'updatedAt',
+] as const;
 import type { InventoryFilters } from './inventoryRowMappers';
 
+import { INVENTORY_LOCATION_COLUMNS } from 'libs/db/columns';
 export type { InventoryFilters };
 
 export class InventoryRepository {
   // Inventory CRUD
   async findById(inventoryId: string): Promise<Inventory | null> {
-    const row = await queryOne<DbInventoryLocation>('SELECT * FROM "inventoryLocation" WHERE "inventoryLocationId" = $1', [inventoryId]);
+    const row = await queryOne<DbInventoryLocation>(
+      'SELECT "inventoryLocationId", "createdAt", "updatedAt", "distributionWarehouseId", "distributionWarehouseBinId", "storeId", "productId", "productVariantId", "sku", "quantity", "reservedQuantity", "availableQuantity", "minimumStockLevel", "maximumStockLevel", "lotNumber", "serialNumber", "expiryDate", "receivedDate", "status", "lastCountDate" FROM "inventoryLocation" WHERE "inventoryLocationId" = $1',
+      [inventoryId],
+    );
 
     if (!row) return null;
     return mapToInventory(row);
@@ -51,7 +68,7 @@ export class InventoryRepository {
 
   async findByProductAndLocation(productId: string, locationId: string, variantId?: string): Promise<Inventory | null> {
     const row = await queryOne<DbInventoryLocation>(
-      'SELECT * FROM "inventoryLocation" WHERE "productId" = $1 AND "distributionWarehouseId" = $2 AND "productVariantId" IS NOT DISTINCT FROM $3 AND "status" = \'available\'',
+      'SELECT "inventoryLocationId", "createdAt", "updatedAt", "distributionWarehouseId", "distributionWarehouseBinId", "storeId", "productId", "productVariantId", "sku", "quantity", "reservedQuantity", "availableQuantity", "minimumStockLevel", "maximumStockLevel", "lotNumber", "serialNumber", "expiryDate", "receivedDate", "status", "lastCountDate" FROM "inventoryLocation" WHERE "productId" = $1 AND "distributionWarehouseId" = $2 AND "productVariantId" IS NOT DISTINCT FROM $3 AND "status" = \'available\'',
       [productId, locationId, variantId],
     );
 
@@ -60,7 +77,8 @@ export class InventoryRepository {
   }
 
   async findBySku(sku: string, locationId?: string): Promise<Inventory[]> {
-    let sql = 'SELECT * FROM "inventoryLocation" WHERE sku = $1 AND "status" = \'available\'';
+    let sql =
+      'SELECT "inventoryLocationId", "createdAt", "updatedAt", "distributionWarehouseId", "distributionWarehouseBinId", "storeId", "productId", "productVariantId", "sku", "quantity", "reservedQuantity", "availableQuantity", "minimumStockLevel", "maximumStockLevel", "lotNumber", "serialNumber", "expiryDate", "receivedDate", "status", "lastCountDate" FROM "inventoryLocation" WHERE sku = $1 AND "status" = \'available\'';
     const params: unknown[] = [sku];
 
     if (locationId) {
@@ -75,17 +93,35 @@ export class InventoryRepository {
   async findAll(filters?: InventoryFilters, pagination?: PaginationOptions): Promise<PaginatedResult<Inventory>> {
     const limit = pagination?.limit || 20;
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, INVENTORY_SORTABLE_COLUMNS, 'createdAt');
 
     const { whereClause, params } = buildInventoryWhereClause(filters);
+
+    if (pagination?.cursor) {
+      const rows = await query<DbInventoryLocation[]>(
+        `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" ${whereClause}${keysetPredicate('inventoryLocationId', params.length + 1)}
+         ORDER BY "inventoryLocationId" DESC
+         LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const data = (rows || []).map((row: DbInventoryLocation) => mapToInventory(row));
+      return {
+        data,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: data.length === limit,
+        length: data.length,
+        nextCursor: nextCursorFor(data, i => i.inventoryId, limit),
+      };
+    }
 
     const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "inventoryLocation" ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbInventoryLocation[]>(
-      `SELECT * FROM "inventoryLocation" ${whereClause}
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+      `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" ${whereClause}
+       ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );
@@ -169,16 +205,17 @@ export class InventoryRepository {
   // Inventory Locations (mapped to distributionWarehouse table)
   async getLocations(): Promise<InventoryLocation[]> {
     const rows = await query<DbDistributionWarehouse[]>(
-      'SELECT * FROM "distributionWarehouse" WHERE "isActive" = true ORDER BY "isDefault" DESC, name ASC',
+      'SELECT "distributionWarehouseId", "name", "code", "description", "isActive", "isDefault", "isFulfillmentCenter", "isReturnCenter", "isVirtual", "organizationId", "addressLine1", "addressLine2", "city", "state", "postalCode", "country", "latitude", "longitude", "email", "phone", "contactName", "timezone", "cutoffTime", "processingTime", "operatingHours", "capabilities", "shippingMethods", "createdAt", "updatedAt", "createdBy", "storeId" FROM "distributionWarehouse" WHERE "isActive" = true ORDER BY "isDefault" DESC, name ASC',
     );
 
     return (rows || []).map((row: DbDistributionWarehouse) => mapToLocation(row));
   }
 
   async getLocationById(locationId: string): Promise<InventoryLocation | null> {
-    const row = await queryOne<DbDistributionWarehouse>('SELECT * FROM "distributionWarehouse" WHERE "distributionWarehouseId" = $1', [
-      locationId,
-    ]);
+    const row = await queryOne<DbDistributionWarehouse>(
+      'SELECT "distributionWarehouseId", "name", "code", "description", "isActive", "isDefault", "isFulfillmentCenter", "isReturnCenter", "isVirtual", "organizationId", "addressLine1", "addressLine2", "city", "state", "postalCode", "country", "latitude", "longitude", "email", "phone", "contactName", "timezone", "cutoffTime", "processingTime", "operatingHours", "capabilities", "shippingMethods", "createdAt", "updatedAt", "createdBy", "storeId" FROM "distributionWarehouse" WHERE "distributionWarehouseId" = $1',
+      [locationId],
+    );
 
     if (!row) return null;
     return mapToLocation(row);
@@ -190,7 +227,7 @@ export class InventoryRepository {
 
   async getLocationByStoreId(storeId: string): Promise<InventoryLocation | null> {
     const row = await queryOne<DbDistributionWarehouse>(
-      'SELECT * FROM "distributionWarehouse" WHERE "storeId" = $1 AND "isActive" = true ORDER BY "isDefault" DESC LIMIT 1',
+      'SELECT "distributionWarehouseId", "name", "code", "description", "isActive", "isDefault", "isFulfillmentCenter", "isReturnCenter", "isVirtual", "organizationId", "addressLine1", "addressLine2", "city", "state", "postalCode", "country", "latitude", "longitude", "email", "phone", "contactName", "timezone", "cutoffTime", "processingTime", "operatingHours", "capabilities", "shippingMethods", "createdAt", "updatedAt", "createdBy", "storeId" FROM "distributionWarehouse" WHERE "storeId" = $1 AND "isActive" = true ORDER BY "isDefault" DESC LIMIT 1',
       [storeId],
     );
 
@@ -254,9 +291,10 @@ export class InventoryRepository {
       [newQuantity, now, inventoryItemId],
     );
 
-    const row = await queryOne<DbInventoryLocation>('SELECT * FROM "inventoryLocation" WHERE "inventoryLocationId" = $1', [
-      inventoryItemId,
-    ]);
+    const row = await queryOne<DbInventoryLocation>(
+      'SELECT "inventoryLocationId", "createdAt", "updatedAt", "distributionWarehouseId", "distributionWarehouseBinId", "storeId", "productId", "productVariantId", "sku", "quantity", "reservedQuantity", "availableQuantity", "minimumStockLevel", "maximumStockLevel", "lotNumber", "serialNumber", "expiryDate", "receivedDate", "status", "lastCountDate" FROM "inventoryLocation" WHERE "inventoryLocationId" = $1',
+      [inventoryItemId],
+    );
     if (!row) throw new InventoryItemNotFoundError(inventoryItemId);
     return mapToInventory(row);
   }
@@ -302,9 +340,10 @@ export class InventoryRepository {
       ],
     );
 
-    const row = await queryOne<DbInventoryLocation>('SELECT * FROM "inventoryLocation" WHERE "inventoryLocationId" = $1', [
-      input.inventoryItemId,
-    ]);
+    const row = await queryOne<DbInventoryLocation>(
+      'SELECT "inventoryLocationId", "createdAt", "updatedAt", "distributionWarehouseId", "distributionWarehouseBinId", "storeId", "productId", "productVariantId", "sku", "quantity", "reservedQuantity", "availableQuantity", "minimumStockLevel", "maximumStockLevel", "lotNumber", "serialNumber", "expiryDate", "receivedDate", "status", "lastCountDate" FROM "inventoryLocation" WHERE "inventoryLocationId" = $1',
+      [input.inventoryItemId],
+    );
     if (!row) throw new FailedToCreateInventoryError('Failed to create inventory item');
     return mapToInventory(row) as Inventory & { createdAt: Date };
   }
@@ -315,7 +354,7 @@ export class InventoryRepository {
 
   async findBySkuAndWarehouse(sku: string, warehouseId: string): Promise<Inventory | null> {
     const row = await queryOne<DbInventoryLocation>(
-      `SELECT * FROM "inventoryLocation" WHERE sku = $1 AND "distributionWarehouseId" = $2 AND "status" = 'available'`,
+      `SELECT ${INVENTORY_LOCATION_COLUMNS} FROM "inventoryLocation" WHERE sku = $1 AND "distributionWarehouseId" = $2 AND "status" = 'available'`,
       [sku, warehouseId],
     );
     if (!row) return null;

@@ -34,7 +34,7 @@ Outbox Dispatcher (background worker)
 
 - Cloud SDKs (`@google-cloud/pubsub`, `@aws-sdk/client-sqs`, `@azure/service-bus`) are **optional peer dependencies**, lazy-imported only when the provider is configured. Install the one you need.
 - `subscriber` is optional per-provider config: a publish-only node (e.g. a web tier) can set just the topic/ARN; a worker node also sets the subscription/queue to consume.
-- The `postgres` provider writes every `emit()` to `platformEventOutbox` and the dispatcher drains it — use `writeToOutbox(tx, ...)` inside `withTransaction()` when the event must commit atomically with a business write.
+- The `postgres` provider writes every `emit()` to `platformEventOutbox` and the dispatcher drains it. When `emit()` runs inside `withTransaction()`, the insert is **automatically deferred to the commit boundary** on the same connection — the event commits atomically with the business write with zero extra code (`deferStatementInTx` in `libs/db/transactionContext`). `writeToOutbox(tx, ...)` remains available for explicit/typed outbox writes (e.g. a custom `maxAttempts` or a different table flow).
 - Provisioning each provider's topic/queue/DLQ is opt-in per cloud: `enable_pubsub` (GCP TF), `enable_servicebus` (Azure TF), `eventBusProvider` prop → `MessagingConstruct` (AWS CDK).
 
 ### Consumer topology
@@ -67,17 +67,19 @@ await eventBus.emit('order.created', { orderId, customerId, total });
 ### Transactional outbox (durable)
 
 ```typescript
-import { writeToOutbox } from '../../../libs/events/providers/postgres';
+import { eventBus } from '../../../libs/events/eventBus';
+import { withTransaction } from '../../../libs/db';
 
-// Inside a DB transaction — event survives crashes
-await writeToOutbox(
-  knex,
-  {
-    eventType: 'order.created',
-    payload: { orderId, customerId, total },
-  },
-  trx,
-);
+await withTransaction(async (tx) => {
+  await tx.query('INSERT INTO "order" ...', [...]);
+  // With the postgres provider this INSERT commits atomically with the
+  // transaction — the outbox row is flushed on the same connection before
+  // COMMIT, even if the emit is not awaited.
+  await eventBus.emit('order.created', { orderId, customerId, total });
+});
+
+// Explicit API (optional): writeToOutbox(tx, type, data, options?) —
+// same transaction, returns the generated eventOutboxId.
 ```
 
 ### Register handlers

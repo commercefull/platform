@@ -7,15 +7,20 @@ import type { SubscriptionProduct } from './subscriptionTypes';
 import { mapToSubscriptionProduct } from './subscriptionHelpers';
 import type { SubscriptionProduct as DbSubscriptionProduct } from '../../../../libs/db/types';
 
+import { SUBSCRIPTION_PRODUCT_COLUMNS } from 'libs/db/columns';
 export async function getSubscriptionProduct(subscriptionProductId: string): Promise<SubscriptionProduct | null> {
-  const row = await queryOne<DbSubscriptionProduct>('SELECT * FROM "subscriptionProduct" WHERE "subscriptionProductId" = $1', [
-    subscriptionProductId,
-  ]);
+  const row = await queryOne<DbSubscriptionProduct>(
+    'SELECT "subscriptionProductId", "productId", "isSubscriptionOnly", "allowOneTimePurchase", "minSubscriptionLength", "maxSubscriptionLength", "trialDays", "trialRequiresPayment", "billingAnchor", "billingAnchorDay", "prorateOnChange", "allowPause", "maxPauseDays", "maxPausesPerYear", "allowSkip", "maxSkipsPerYear", "allowEarlyCancel", "cancelNoticeDays", "earlyTerminationFeeCents", "autoRenew", "renewalReminderDays", "metadata", "isActive", "createdAt", "updatedAt" FROM "subscriptionProduct" WHERE "subscriptionProductId" = $1',
+    [subscriptionProductId],
+  );
   return row ? mapToSubscriptionProduct(row) : null;
 }
 
 export async function getSubscriptionProductByProductId(productId: string): Promise<SubscriptionProduct | null> {
-  const row = await queryOne<DbSubscriptionProduct>('SELECT * FROM "subscriptionProduct" WHERE "productId" = $1', [productId]);
+  const row = await queryOne<DbSubscriptionProduct>(
+    'SELECT "subscriptionProductId", "productId", "isSubscriptionOnly", "allowOneTimePurchase", "minSubscriptionLength", "maxSubscriptionLength", "trialDays", "trialRequiresPayment", "billingAnchor", "billingAnchorDay", "prorateOnChange", "allowPause", "maxPauseDays", "maxPausesPerYear", "allowSkip", "maxSkipsPerYear", "allowEarlyCancel", "cancelNoticeDays", "earlyTerminationFeeCents", "autoRenew", "renewalReminderDays", "metadata", "isActive", "createdAt", "updatedAt" FROM "subscriptionProduct" WHERE "productId" = $1',
+    [productId],
+  );
   return row ? mapToSubscriptionProduct(row) : null;
 }
 
@@ -25,7 +30,9 @@ export async function getSubscriptionProducts(activeOnly: boolean = true): Promi
     whereClause = '"isActive" = true';
   }
 
-  const rows = await query<DbSubscriptionProduct[]>(`SELECT * FROM "subscriptionProduct" WHERE ${whereClause} ORDER BY "createdAt" DESC`);
+  const rows = await query<DbSubscriptionProduct[]>(
+    `SELECT ${SUBSCRIPTION_PRODUCT_COLUMNS} FROM "subscriptionProduct" WHERE ${whereClause} ORDER BY "createdAt" DESC`,
+  );
   return (rows || []).map(mapToSubscriptionProduct);
 }
 

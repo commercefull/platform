@@ -11,6 +11,7 @@ export type MembershipBenefit = DbMembershipBenefit;
 // Import junction table repo for findByPlanId
 import membershipPlanBenefitRepo from './membershipPlanBenefitRepo';
 
+import { MEMBERSHIP_BENEFIT_COLUMNS } from 'libs/db/columns';
 // Type aliases for benefit and value types (used in application logic)
 type BenefitType = 'discount' | 'freeShipping' | 'contentAccess' | 'prioritySupport' | 'rewardPoints' | 'gift' | 'earlyAccess' | 'custom';
 
@@ -20,7 +21,10 @@ type MembershipBenefitUpdateParams = Partial<Omit<MembershipBenefit, 'membership
 
 class MembershipBenefitRepo {
   async findById(id: string): Promise<MembershipBenefit | null> {
-    return await queryOne<DbMembershipBenefit>(`SELECT * FROM "membershipBenefit" WHERE "membershipBenefitId" = $1`, [id]);
+    return await queryOne<DbMembershipBenefit>(
+      `SELECT ${MEMBERSHIP_BENEFIT_COLUMNS} FROM "membershipBenefit" WHERE "membershipBenefitId" = $1`,
+      [id],
+    );
   }
 
   async findByPlanId(planId: string, activeOnly = false): Promise<MembershipBenefit[]> {
@@ -40,18 +44,18 @@ class MembershipBenefitRepo {
   }
 
   async findByCode(code: string): Promise<MembershipBenefit | null> {
-    return await queryOne<DbMembershipBenefit>(`SELECT * FROM "membershipBenefit" WHERE "code" = $1`, [code]);
+    return await queryOne<DbMembershipBenefit>(`SELECT ${MEMBERSHIP_BENEFIT_COLUMNS} FROM "membershipBenefit" WHERE "code" = $1`, [code]);
   }
 
   async findAll(activeOnly = false): Promise<MembershipBenefit[]> {
-    let sql = `SELECT * FROM "membershipBenefit"`;
+    let sql = `SELECT ${MEMBERSHIP_BENEFIT_COLUMNS} FROM "membershipBenefit"`;
     if (activeOnly) sql += ` WHERE "isActive" = true`;
     sql += ` ORDER BY "priority" DESC, "name" ASC`;
     return (await query<DbMembershipBenefit[]>(sql)) || [];
   }
 
   async findByType(benefitType: BenefitType, activeOnly = true): Promise<MembershipBenefit[]> {
-    let sql = `SELECT * FROM "membershipBenefit" WHERE "benefitType" = $1`;
+    let sql = `SELECT ${MEMBERSHIP_BENEFIT_COLUMNS} FROM "membershipBenefit" WHERE "benefitType" = $1`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "priority" DESC`;
     return (await query<DbMembershipBenefit[]>(sql, [benefitType])) || [];

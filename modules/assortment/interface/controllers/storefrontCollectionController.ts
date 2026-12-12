@@ -10,6 +10,7 @@ import { storefrontRespond } from '../../../../libs/storefrontRespond';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { browseCollectionsUseCase } from '../../application/useCases/wired';
 import { CollectionNotFoundError } from '../../domain/errors/AssortmentErrors';
+import { parsePagination } from 'libs/validation';
 
 function organizationId(res: HttpResponse): string | undefined {
   return (res.locals.store as { organizationId?: string } | null)?.organizationId ?? undefined;
@@ -32,7 +33,7 @@ export const listCollectionsPage = async (req: HttpRequest, res: HttpResponse): 
 export const getCollectionPage = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { slug } = req.params;
   const page = Math.max(parseInt((req.query.page as string) ?? '1', 10) || 1, 1);
-  const limit = Math.min(Math.max(parseInt((req.query.limit as string) ?? '12', 10) || 12, 1), 48);
+  const limit = parsePagination(req.query, 12).limit;
 
   try {
     // res.locals.assortmentFilter is resolved by web/storefront/assortmentMiddleware

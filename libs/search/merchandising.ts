@@ -13,6 +13,7 @@ import type {
   AssortmentMerchandisingRule as DbAssortmentMerchandisingRule,
 } from '../db/types';
 
+import { ASSORTMENT_CATEGORY_MANUAL_ORDER_COLUMNS, ASSORTMENT_MERCHANDISING_RULE_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Types
 // ============================================================================
@@ -117,7 +118,7 @@ export async function getMerchandisingRules(searchTerm?: string, categoryId?: st
 export async function getCategoryManualOrder(categoryId: string): Promise<ManualOrderingContext | undefined> {
   try {
     const results = await query<DbAssortmentCategoryManualOrder[]>(
-      `SELECT * FROM "assortmentCategoryManualOrder" WHERE "categoryId" = $1 AND "isActive" = true ORDER BY "position" ASC`,
+      `SELECT ${ASSORTMENT_CATEGORY_MANUAL_ORDER_COLUMNS} FROM "assortmentCategoryManualOrder" WHERE "categoryId" = $1 AND "isActive" = true ORDER BY "position" ASC`,
       [categoryId],
     );
 
@@ -222,7 +223,7 @@ export async function listMerchandisingRules(filters?: {
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
   const results = await query<DbAssortmentMerchandisingRule[]>(
-    `SELECT * FROM "assortmentMerchandisingRule" ${whereClause} ORDER BY "createdAt" DESC`,
+    `SELECT ${ASSORTMENT_MERCHANDISING_RULE_COLUMNS} FROM "assortmentMerchandisingRule" ${whereClause} ORDER BY "createdAt" DESC`,
     params,
   );
 
@@ -249,7 +250,7 @@ export async function setCategoryManualOrder(categoryId: string, productIds: str
 
 export async function getCategoryManualOrderList(categoryId: string): Promise<CategoryManualOrder[]> {
   const results = await query<DbAssortmentCategoryManualOrder[]>(
-    `SELECT * FROM "assortmentCategoryManualOrder" WHERE "categoryId" = $1 ORDER BY "position" ASC`,
+    `SELECT ${ASSORTMENT_CATEGORY_MANUAL_ORDER_COLUMNS} FROM "assortmentCategoryManualOrder" WHERE "categoryId" = $1 ORDER BY "position" ASC`,
     [categoryId],
   );
   return results || [];

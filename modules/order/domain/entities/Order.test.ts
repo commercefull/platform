@@ -1,5 +1,6 @@
 import { Order } from './Order';
 import { OrderItem } from './OrderItem';
+import { OrderAddress } from './OrderAddress';
 import { Money } from '../valueObjects/Money';
 import { OrderStatus } from '../valueObjects/OrderStatus';
 import { PaymentStatus } from '../valueObjects/PaymentStatus';
@@ -10,6 +11,7 @@ import {
   InvalidPaymentTransitionError,
   OrderCannotBeCancelledError,
   OrderCannotBeModifiedError,
+  InvalidFulfillmentTransitionError,
 } from '../errors/OrderErrors';
 
 function createItem(id: string, qty: number, price: number): OrderItem {
@@ -273,6 +275,261 @@ describe('Order', () => {
       expect(json.status).toBe(OrderStatus.PENDING);
       expect(json.totalAmountCents).toBe(10000);
       expect(json.items).toHaveLength(1);
+    });
+  });
+
+  describe('remaining getters and mutators', () => {
+    function baseOrder() {
+      return Order.create({ orderId: 'o-1', customerEmail: 't@e.com' });
+    }
+
+    function makeAddress() {
+      return OrderAddress.create({
+        orderAddressId: 'addr-1',
+        orderId: 'o-1',
+        addressType: 'shipping',
+        firstName: 'A',
+        lastName: 'B',
+        address1: '1 Main St',
+        city: 'Springfield',
+        country: 'US',
+        countryCode: 'US',
+      });
+    }
+
+    it('should expose context getters', () => {
+      const order = Order.create({
+        orderId: 'o-1',
+        customerEmail: 't@e.com',
+        marketId: 'm-1',
+        localeCode: 'en-US',
+        contractingEntityId: 'ce-1',
+        channelId: 'ch-1',
+        createdByUserId: 'u-1',
+        orderSource: 'api',
+        ipAddress: '1.2.3.4',
+        userAgent: 'agent',
+        referralSource: 'ad',
+        parentOrderId: 'parent-1',
+        hasGiftWrapping: true,
+        giftMessage: 'hi',
+        isGift: true,
+        isSubscriptionOrder: true,
+      });
+      expect(order.marketId).toBe('m-1');
+      expect(order.localeCode).toBe('en-US');
+      expect(order.contractingEntityId).toBe('ce-1');
+      expect(order.channelId).toBe('ch-1');
+      expect(order.createdByUserId).toBe('u-1');
+      expect(order.orderSource).toBe('api');
+      expect(order.ipAddress).toBe('1.2.3.4');
+      expect(order.userAgent).toBe('agent');
+      expect(order.referralSource).toBe('ad');
+      expect(order.parentOrderId).toBe('parent-1');
+      expect(order.hasGiftWrapping).toBe(true);
+      expect(order.giftMessage).toBe('hi');
+      expect(order.isGift).toBe(true);
+      expect(order.isSubscriptionOrder).toBe(true);
+      expect(order.deletedAt).toBeUndefined();
+      expect(order.basketId).toBeUndefined();
+    });
+
+    it('should expose currency tier getters', () => {
+      const order = baseOrder();
+      order.setCurrencyContext({
+        catalogCurrencyCode: 'EUR',
+        displayedCurrencyCode: 'GBP',
+        settlementCurrencyCode: 'USD',
+        accountingCurrencyCode: 'USD',
+      });
+      expect(order.catalogCurrencyCode).toBe('EUR');
+      expect(order.displayedCurrencyCode).toBe('GBP');
+      expect(order.settlementCurrencyCode).toBe('USD');
+      expect(order.accountingCurrencyCode).toBe('USD');
+      order.setCurrencyContext({});
+      expect(order.catalogCurrencyCode).toBe('EUR');
+    });
+
+    it('should stamp market context', () => {
+      const order = baseOrder();
+      order.setMarketContext({ marketId: 'm-2', localeCode: 'de-DE', contractingEntityId: 'ce-2' });
+      expect(order.marketId).toBe('m-2');
+      expect(order.localeCode).toBe('de-DE');
+      expect(order.contractingEntityId).toBe('ce-2');
+      order.setMarketContext({});
+      expect(order.marketId).toBe('m-2');
+    });
+
+    it('should copy and expose the exchange rate snapshot', () => {
+      const order = baseOrder();
+      const quote = { fromCurrency: 'USD', toCurrency: 'EUR', rate: 0.9, asOf: new Date().toISOString() };
+      order.setExchangeRateSnapshot([quote]);
+      quote.rate = 1.1;
+      const snapshot = order.exchangeRateSnapshot;
+      expect(snapshot?.[0]?.rate).toBe(0.9);
+      if (snapshot?.[0]) snapshot[0].rate = 2;
+      expect(order.exchangeRateSnapshot?.[0]?.rate).toBe(0.9);
+    });
+
+    it('should merge and expose the version snapshot', () => {
+      const order = baseOrder();
+      order.setVersionSnapshot({ taxPolicy: 'v1' });
+      order.setVersionSnapshot({ promoEngine: 'v2' });
+      const snapshot = order.versionSnapshot;
+      expect(snapshot?.taxPolicy).toBe('v1');
+      expect(snapshot?.promoEngine).toBe('v2');
+    });
+
+    it('should append to the decision log and return a copy', () => {
+      const order = baseOrder();
+      order.recordDecision({
+        decisionId: 'd-1',
+        domain: 'tax',
+        decision: 'applied',
+        allowed: true,
+        reasonCode: 'ok',
+        obligations: [],
+        inputs: {},
+        evaluatedAt: new Date(),
+      });
+      order.recordDecision({
+        decisionId: 'd-2',
+        domain: 'promo',
+        decision: 'applied',
+        allowed: true,
+        reasonCode: 'ok',
+        obligations: [],
+        inputs: {},
+        evaluatedAt: new Date(),
+      });
+      const log = order.decisionLog;
+      expect(log).toHaveLength(2);
+      log.pop();
+      expect(order.decisionLog).toHaveLength(2);
+    });
+
+    it('should set billing and shipping addresses', () => {
+      const order = baseOrder();
+      const addr = makeAddress();
+      order.setShippingAddress(addr);
+      order.setBillingAddress(addr);
+      expect(order.shippingAddress).toBe(addr);
+      expect(order.billingAddress).toBe(addr);
+    });
+
+    it('should set handling fee and roll it into totals', () => {
+      const order = baseOrder();
+      order.addItem(createItem('i-1', 1, 100));
+      order.setHandlingFee(Money.fromCents(500, 'USD'));
+      expect(order.handlingFee.cents).toBe(500);
+      expect(order.totalAmount.cents).toBe(10500);
+    });
+
+    it('should zero the tax total when exempt and restore it when not', () => {
+      const order = baseOrder();
+      order.addItem(createItem('i-1', 1, 100));
+      order.setTaxTotal(Money.fromCents(800, 'USD'));
+      order.setTaxExempt(true);
+      expect(order.taxTotal.cents).toBe(0);
+      expect(order.taxExempt).toBe(true);
+      order.setTaxExempt(false);
+      expect(order.taxTotal.cents).toBe(0);
+    });
+
+    it('should set the estimated delivery date', () => {
+      const order = baseOrder();
+      const date = new Date('2027-01-01');
+      order.setEstimatedDeliveryDate(date);
+      expect(order.estimatedDeliveryDate).toBe(date);
+    });
+
+    it('should add tags idempotently and remove them', () => {
+      const order = baseOrder();
+      order.addTag('vip');
+      order.addTag('vip');
+      order.addTag('fragile');
+      expect(order.tags).toEqual(['vip', 'fragile']);
+      order.removeTag('vip');
+      expect(order.tags).toEqual(['fragile']);
+      order.removeTag('nonexistent');
+      expect(order.tags).toEqual(['fragile']);
+    });
+
+    it('should merge metadata updates', () => {
+      const order = baseOrder();
+      order.updateMetadata({ a: 1 });
+      order.updateMetadata({ b: 2, a: 3 });
+      expect(order.metadata).toEqual({ a: 3, b: 2 });
+    });
+
+    it('should append subsequent admin notes to the existing string', () => {
+      const order = baseOrder();
+      order.addAdminNote('first');
+      order.addAdminNote('second');
+      expect(order.adminNotes).toContain('first');
+      expect(order.adminNotes).toContain('second');
+      expect((order.adminNotes?.match(/\n/g) ?? []).length).toBe(1);
+    });
+
+    it('should mark as returned', () => {
+      const order = baseOrder();
+      order.markAsReturned();
+      expect(order.returnedAt).toBeInstanceOf(Date);
+      expect(order.fulfillmentStatus).toBe(FulfillmentStatus.RETURNED);
+    });
+
+    it('should soft delete', () => {
+      const order = baseOrder();
+      order.softDelete();
+      expect(order.deletedAt).toBeInstanceOf(Date);
+    });
+
+    it('should cancel with a reason and set cancelledAt', () => {
+      const order = baseOrder();
+      order.cancel('customer request');
+      expect(order.status).toBe(OrderStatus.CANCELLED);
+      expect(order.cancelledAt).toBeInstanceOf(Date);
+      expect(order.isCancelled).toBe(true);
+    });
+
+    it('should throw InvalidFulfillmentTransitionError for invalid fulfillment transition', () => {
+      const order = baseOrder();
+      order.updateFulfillmentStatus(FulfillmentStatus.FULFILLED);
+      expect(order.isFulfilled).toBe(true);
+      expect(() => order.updateFulfillmentStatus(FulfillmentStatus.UNFULFILLED)).toThrow(InvalidFulfillmentTransitionError);
+    });
+
+    it('should expose boolean status helpers', () => {
+      const order = baseOrder();
+      expect(order.isPending).toBe(true);
+      expect(order.isProcessing).toBe(false);
+      order.updateStatus(OrderStatus.PROCESSING);
+      expect(order.isProcessing).toBe(true);
+      expect(order.isPaid).toBe(false);
+      order.updatePaymentStatus(PaymentStatus.PAID);
+      expect(order.isPaid).toBe(true);
+      expect(order.isCompleted).toBe(false);
+      expect(order.isRefunded).toBe(false);
+    });
+
+    it('should expose item/contact getters', () => {
+      const order = Order.create({
+        orderId: 'o-1',
+        customerEmail: 't@e.com',
+        customerPhone: '555',
+        customerName: 'N',
+        customerNotes: 'notes',
+        customerId: 'c-1',
+        storeId: 's-1',
+        orderNumber: 'ON-1',
+      });
+      expect(order.orderNumber).toBe('ON-1');
+      expect(order.customerId).toBe('c-1');
+      expect(order.storeId).toBe('s-1');
+      expect(order.customerPhone).toBe('555');
+      expect(order.customerName).toBe('N');
+      expect(order.customerNotes).toBe('notes');
+      expect(order.findItem('nope')).toBeUndefined();
     });
   });
 });

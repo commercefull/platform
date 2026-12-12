@@ -3,6 +3,7 @@ import { Table, PromotionCart } from '../../../../libs/db/types';
 import { FailedToCreatePromotionError, PromotionNotFoundError } from '../../domain/errors/PromotionErrors';
 import type { PromotionCart as DbPromotionCart } from '../../../../libs/db/types';
 
+import { PROMOTION_CART_COLUMNS } from 'libs/db/columns';
 // Use PromotionCart type directly from libs/db/types.ts
 export type { PromotionCart };
 
@@ -68,11 +69,15 @@ export class PromotionCartRepo {
   }
 
   async getById(id: string): Promise<PromotionCart | null> {
-    return queryOne<DbPromotionCart>(`SELECT * FROM "${Table.PromotionCart}" WHERE "cartPromotionId" = $1`, [id]);
+    return queryOne<DbPromotionCart>(`SELECT ${PROMOTION_CART_COLUMNS} FROM "${Table.PromotionCart}" WHERE "cartPromotionId" = $1`, [id]);
   }
 
   async getByBasketId(basketId: string): Promise<PromotionCart[]> {
-    return (await query<DbPromotionCart[]>(`SELECT * FROM "${Table.PromotionCart}" WHERE "basketId" = $1`, [basketId])) || [];
+    return (
+      (await query<DbPromotionCart[]>(`SELECT ${PROMOTION_CART_COLUMNS} FROM "${Table.PromotionCart}" WHERE "basketId" = $1`, [
+        basketId,
+      ])) || []
+    );
   }
 
   async delete(id: string): Promise<boolean> {

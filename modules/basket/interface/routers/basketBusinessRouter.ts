@@ -16,10 +16,12 @@ import {
   removeCoupon,
 } from '../controllers/BasketController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/basket', isOrganizationLoggedIn);
+router.use('/basket', requireResourceAccess('order'), requireStoreAccess());
 
 // List/search baskets (admin)
 router.get('/basket', asyncHandler(listBaskets));
@@ -37,7 +39,7 @@ router.post('/basket/:basketId/coupon', asyncHandler(applyCouponAdmin));
 router.delete('/basket/:basketId/coupon', asyncHandler(removeCoupon));
 
 // Assign basket to customer
-router.post('/basket/:basketId/assign', asyncHandler(assignToCustomer));
+router.post('/basket/:basketId/assign', requirePermission('order', 'update'), asyncHandler(assignToCustomer));
 
 // Extend expiration
 router.put('/basket/:basketId/expiration', asyncHandler(extendExpiration));

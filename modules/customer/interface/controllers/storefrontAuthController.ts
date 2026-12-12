@@ -19,8 +19,7 @@ import {
 import { GetCustomerCommand } from '../../application/useCases/GetCustomer';
 import { UpdateCustomerCommand } from '../../application/useCases/UpdateCustomer';
 import { ChangePasswordCommand } from '../../application/useCases/ChangePassword';
-import { MergeGuestBasketOnLoginCommand } from '../../../basket/application/useCases/MergeGuestBasketOnLogin';
-import { mergeGuestBasketOnLoginUseCase } from '../../../basket/application/useCases/wired';
+import { mergeGuestBasketOnLoginUseCase, MergeGuestBasketOnLoginCommand } from '../../../basket/application/useCases/wired';
 
 /** Merge the anonymous session basket into the customer's basket after authentication. Best-effort: login must not fail on merge errors. */
 async function mergeGuestBasket(guestSessionId: string | undefined, customerId: string): Promise<void> {

@@ -28,7 +28,7 @@ export const webhookTypeDefs = `#graphql
   }
 
   type Query {
-    webhooks(organizationId: String, limit: Int, offset: Int): [WebhookEndpoint!]!
+    webhooks(organizationId: String, limit: Int, offset: Int, cursor: String): [WebhookEndpoint!]!
   }
 
   type Mutation {

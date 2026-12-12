@@ -5,8 +5,8 @@ import { StoreDispatchNotFoundError } from '../../domain/errors/InventoryErrors'
 export class CancelStoreDispatchUseCase {
   constructor(private readonly dispatchRepository: StoreDispatchRepository) {}
 
-  async execute(dispatchId: string, reason?: string): Promise<Record<string, unknown>> {
-    const dispatch = await this.dispatchRepository.findById(dispatchId);
+  async execute(dispatchId: string, reason?: string, organizationId?: string): Promise<Record<string, unknown>> {
+    const dispatch = await this.dispatchRepository.findById(dispatchId, organizationId);
     if (!dispatch) {
       throw new StoreDispatchNotFoundError(dispatchId);
     }

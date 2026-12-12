@@ -59,8 +59,8 @@ export interface UpdatePickupLocationInput {
 
 export interface PickupLocationRepository {
   saveLocation(params: CreatePickupLocationInput): Promise<PickupLocation>;
-  getLocation(pickupLocationId: string): Promise<PickupLocation | null>;
-  getLocations(storeId?: string): Promise<PickupLocation[]>;
+  getLocation(pickupLocationId: string, organizationId?: string): Promise<PickupLocation | null>;
+  getLocations(storeId?: string, organizationId?: string): Promise<PickupLocation[]>;
   updateLocation(pickupLocationId: string, params: UpdatePickupLocationInput): Promise<PickupLocation | null>;
   deleteLocation(pickupLocationId: string): Promise<boolean>;
   findNearestLocations(

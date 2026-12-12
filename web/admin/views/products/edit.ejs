@@ -560,7 +560,7 @@
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   fetch('/admin/products/<%= product.productId %>/recommendations/suggestions')
     .then(r => r.ok ? r.text() : '')
     .then(html => { document.getElementById('recommendationSuggestions').innerHTML = html; })

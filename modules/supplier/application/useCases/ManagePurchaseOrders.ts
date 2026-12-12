@@ -10,17 +10,18 @@ import { SupplierValidationError } from '../../domain/errors/SupplierErrors';
 import { eventBus } from '../../../../libs/events/eventBus';
 
 export interface PurchaseOrderPort {
-  findByStatus(status: string, limit?: number, offset?: number): Promise<unknown[]>;
-  findBySupplierId(supplierId: string, limit?: number, offset?: number): Promise<unknown[]>;
-  findByWarehouseId(warehouseId: string, limit?: number, offset?: number): Promise<unknown[]>;
-  findAll(limit?: number, offset?: number): Promise<unknown[]>;
-  findById(id: string): Promise<unknown>;
+  findByStatus(status: string, limit?: number, offset?: number, organizationId?: string): Promise<unknown[]>;
+  findBySupplierId(supplierId: string, limit?: number, offset?: number, organizationId?: string): Promise<unknown[]>;
+  findByWarehouseId(warehouseId: string, limit?: number, offset?: number, organizationId?: string): Promise<unknown[]>;
+  findAll(limit?: number, offset?: number, organizationId?: string): Promise<unknown[]>;
+  findById(id: string, organizationId?: string): Promise<unknown>;
   update(id: string, params: Record<string, unknown>): Promise<unknown>;
   delete(id: string): Promise<boolean>;
   approve(id: string): Promise<unknown>;
   cancel(id: string): Promise<unknown>;
   send(id: string): Promise<unknown>;
   findItemsByOrderId(orderId: string): Promise<unknown[]>;
+  findItemById(id: string): Promise<unknown>;
   createItem(params: Record<string, unknown>): Promise<unknown>;
   updateItem(id: string, params: Record<string, unknown>): Promise<unknown>;
   deleteItem(id: string): Promise<boolean>;
@@ -32,6 +33,8 @@ export interface ListPurchaseOrdersQuery {
   warehouseId?: string;
   limit: number;
   offset: number;
+  /** Tenant scope — POs restricted to the org's warehouses (SEC-02). */
+  organizationId?: string;
 }
 
 export interface CreatePurchaseOrderItemInput {
@@ -49,19 +52,19 @@ export class ManagePurchaseOrdersUseCase {
 
   async listPurchaseOrders(query: ListPurchaseOrdersQuery): Promise<unknown[]> {
     if (query.status) {
-      return this.purchaseOrders.findByStatus(query.status, query.limit, query.offset);
+      return this.purchaseOrders.findByStatus(query.status, query.limit, query.offset, query.organizationId);
     }
     if (query.supplierId) {
-      return this.purchaseOrders.findBySupplierId(query.supplierId, query.limit, query.offset);
+      return this.purchaseOrders.findBySupplierId(query.supplierId, query.limit, query.offset, query.organizationId);
     }
     if (query.warehouseId) {
-      return this.purchaseOrders.findByWarehouseId(query.warehouseId, query.limit, query.offset);
+      return this.purchaseOrders.findByWarehouseId(query.warehouseId, query.limit, query.offset, query.organizationId);
     }
-    return this.purchaseOrders.findAll(query.limit, query.offset);
+    return this.purchaseOrders.findAll(query.limit, query.offset, query.organizationId);
   }
 
-  async getPurchaseOrder(id: string): Promise<unknown> {
-    return this.purchaseOrders.findById(id);
+  async getPurchaseOrder(id: string, organizationId?: string): Promise<unknown> {
+    return this.purchaseOrders.findById(id, organizationId);
   }
 
   async updatePurchaseOrder(id: string, params: Record<string, unknown>): Promise<unknown> {
@@ -100,6 +103,10 @@ export class ManagePurchaseOrdersUseCase {
 
   async getItems(orderId: string): Promise<unknown[]> {
     return this.purchaseOrders.findItemsByOrderId(orderId);
+  }
+
+  async getItem(id: string): Promise<unknown> {
+    return this.purchaseOrders.findItemById(id);
   }
 
   async addItem(orderId: string, input: CreatePurchaseOrderItemInput): Promise<unknown> {

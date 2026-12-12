@@ -7,18 +7,28 @@ import { OrderAddress } from '../../domain/entities/OrderAddress';
 import type { OrderAddress as DbOrderAddress } from '../../../../libs/db/types';
 import { mapToOrderAddress } from './orderRowMappers';
 
+import { ORDER_ADDRESS_COLUMNS } from 'libs/db/columns';
 export async function getOrderAddresses(orderId: string): Promise<OrderAddress[]> {
-  const rows = await query<DbOrderAddress[]>('SELECT * FROM "orderAddress" WHERE "orderId" = $1', [orderId]);
+  const rows = await query<DbOrderAddress[]>(
+    'SELECT "orderAddressId", "createdAt", "updatedAt", "orderId", "customerAddressId", "addressType", "firstName", "lastName", "company", "addressLine1", "addressLine2", "city", "state", "postalCode", "dependentLocality", "sortingCode", "addressLines", "country", "phoneNumber", "email", "isDefault", "validatedAt", "additionalInfo" FROM "orderAddress" WHERE "orderId" = $1',
+    [orderId],
+  );
   return (rows || []).map(row => mapToOrderAddress(row));
 }
 
 export async function getShippingAddress(orderId: string): Promise<OrderAddress | null> {
-  const row = await queryOne<DbOrderAddress>(`SELECT * FROM "orderAddress" WHERE "orderId" = $1 AND "addressType" = 'shipping'`, [orderId]);
+  const row = await queryOne<DbOrderAddress>(
+    `SELECT ${ORDER_ADDRESS_COLUMNS} FROM "orderAddress" WHERE "orderId" = $1 AND "addressType" = 'shipping'`,
+    [orderId],
+  );
   return row ? mapToOrderAddress(row) : null;
 }
 
 export async function getBillingAddress(orderId: string): Promise<OrderAddress | null> {
-  const row = await queryOne<DbOrderAddress>(`SELECT * FROM "orderAddress" WHERE "orderId" = $1 AND "addressType" = 'billing'`, [orderId]);
+  const row = await queryOne<DbOrderAddress>(
+    `SELECT ${ORDER_ADDRESS_COLUMNS} FROM "orderAddress" WHERE "orderId" = $1 AND "addressType" = 'billing'`,
+    [orderId],
+  );
   return row ? mapToOrderAddress(row) : null;
 }
 

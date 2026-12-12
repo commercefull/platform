@@ -10,13 +10,16 @@ import { decryptField, encryptField } from '../../../../libs/fieldCrypto';
 
 export class SamlProviderRepositoryImpl implements SamlProviderRepository {
   async findById(providerId: string): Promise<SamlProvider | null> {
-    const row = await queryOne<DbIdentitySamlProvider>('SELECT * FROM "identitySamlProvider" WHERE "providerId" = $1', [providerId]);
+    const row = await queryOne<DbIdentitySamlProvider>(
+      'SELECT "providerId", "organizationId", "name", "entityId", "ssoUrl", "sloUrl", "certificate", "spEntityId", "acsUrl", "binding", "nameIdFormat", "signAuthnRequest", "spPrivateKey", "spCertificate", "attributeMapping", "isActive", "createdAt", "updatedAt" FROM "identitySamlProvider" WHERE "providerId" = $1',
+      [providerId],
+    );
     return row ? this.mapToEntity(row) : null;
   }
 
   async findByOrganizationId(organizationId: string): Promise<SamlProvider[]> {
     const rows = await query<DbIdentitySamlProvider[]>(
-      'SELECT * FROM "identitySamlProvider" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
+      'SELECT "providerId", "organizationId", "name", "entityId", "ssoUrl", "sloUrl", "certificate", "spEntityId", "acsUrl", "binding", "nameIdFormat", "signAuthnRequest", "spPrivateKey", "spCertificate", "attributeMapping", "isActive", "createdAt", "updatedAt" FROM "identitySamlProvider" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
       [organizationId],
     );
     return (rows || []).map(row => this.mapToEntity(row));
@@ -24,7 +27,7 @@ export class SamlProviderRepositoryImpl implements SamlProviderRepository {
 
   async findActiveByOrganizationId(organizationId: string): Promise<SamlProvider[]> {
     const rows = await query<DbIdentitySamlProvider[]>(
-      'SELECT * FROM "identitySamlProvider" WHERE "organizationId" = $1 AND "isActive" = true ORDER BY "createdAt" DESC',
+      'SELECT "providerId", "organizationId", "name", "entityId", "ssoUrl", "sloUrl", "certificate", "spEntityId", "acsUrl", "binding", "nameIdFormat", "signAuthnRequest", "spPrivateKey", "spCertificate", "attributeMapping", "isActive", "createdAt", "updatedAt" FROM "identitySamlProvider" WHERE "organizationId" = $1 AND "isActive" = true ORDER BY "createdAt" DESC',
       [organizationId],
     );
     return (rows || []).map(row => this.mapToEntity(row));

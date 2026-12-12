@@ -24,12 +24,15 @@ export type CategorizationCreateParams = {
 
 export class ContentCategorizationRepo {
   async findCategorizationById(id: string): Promise<ContentCategorization | null> {
-    return queryOne<DbContentCategorization>('SELECT * FROM "contentCategorization" WHERE "contentCategorizationId" = $1', [id]);
+    return queryOne<DbContentCategorization>(
+      'SELECT "contentCategorizationId", "createdAt", "updatedAt", "contentPageId", "categoryId", "isPrimary" FROM "contentCategorization" WHERE "contentCategorizationId" = $1',
+      [id],
+    );
   }
 
   async findCategorizationsByPageId(pageId: string): Promise<ContentCategorization[]> {
     const results = await query<DbContentCategorization[]>(
-      'SELECT * FROM "contentCategorization" WHERE "contentPageId" = $1 ORDER BY "isPrimary" DESC, "createdAt" ASC',
+      'SELECT "contentCategorizationId", "createdAt", "updatedAt", "contentPageId", "categoryId", "isPrimary" FROM "contentCategorization" WHERE "contentPageId" = $1 ORDER BY "isPrimary" DESC, "createdAt" ASC',
       [pageId],
     );
     return results || [];
@@ -37,7 +40,7 @@ export class ContentCategorizationRepo {
 
   async findCategorizationsByCategoryId(categoryId: string, limit: number = 50, offset: number = 0): Promise<ContentCategorization[]> {
     const results = await query<DbContentCategorization[]>(
-      'SELECT * FROM "contentCategorization" WHERE "categoryId" = $1 ORDER BY "isPrimary" DESC, "createdAt" ASC LIMIT $2 OFFSET $3',
+      'SELECT "contentCategorizationId", "createdAt", "updatedAt", "contentPageId", "categoryId", "isPrimary" FROM "contentCategorization" WHERE "categoryId" = $1 ORDER BY "isPrimary" DESC, "createdAt" ASC LIMIT $2 OFFSET $3',
       [categoryId, limit, offset],
     );
     return results || [];
@@ -45,7 +48,7 @@ export class ContentCategorizationRepo {
 
   async findPrimaryCategory(pageId: string): Promise<ContentCategorization | null> {
     return queryOne<DbContentCategorization>(
-      'SELECT * FROM "contentCategorization" WHERE "contentPageId" = $1 AND "isPrimary" = true LIMIT 1',
+      'SELECT "contentCategorizationId", "createdAt", "updatedAt", "contentPageId", "categoryId", "isPrimary" FROM "contentCategorization" WHERE "contentPageId" = $1 AND "isPrimary" = true LIMIT 1',
       [pageId],
     );
   }

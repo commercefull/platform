@@ -114,7 +114,7 @@
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function deleteUser(userId) {
     if (!confirm('<%= t("users:confirmDelete") %>')) return;
 

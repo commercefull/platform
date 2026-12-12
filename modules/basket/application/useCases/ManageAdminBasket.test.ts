@@ -31,7 +31,7 @@ describe('ManageAdminBasketUseCase', () => {
     const result = await new ManageAdminBasketUseCase(repository).findById(BASKET_ID);
 
     expect(result).toBe(basket);
-    expect(repository.findById).toHaveBeenCalledWith(BASKET_ID);
+    expect(repository.findById).toHaveBeenCalledWith(BASKET_ID, undefined);
   });
 
   it('should delete the basket when an id is given', async () => {

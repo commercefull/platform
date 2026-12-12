@@ -15,10 +15,12 @@ import {
   updateOrganizationPaymentInfo,
 } from '../controllers/organizationBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/organizations', isOrganizationLoggedIn);
+router.use('/organizations', requireResourceAccess('organization'));
 
 router.get('/organizations', asyncHandler(getOrganizations));
 router.post('/organizations', asyncHandler(createOrganization));
@@ -31,8 +33,20 @@ router.get('/organizations/:organizationId/addresses', asyncHandler(getOrganizat
 router.post('/organizations/:organizationId/addresses', asyncHandler(addOrganizationAddress));
 router.put('/organizations/:organizationId/addresses/:addressId', asyncHandler(updateOrganizationAddress));
 
-router.get('/organizations/:organizationId/payment-info', asyncHandler(getOrganizationPaymentInfo));
-router.post('/organizations/:organizationId/payment-info', asyncHandler(addOrganizationPaymentInfo));
-router.put('/organizations/:organizationId/payment-info/:paymentInfoId', asyncHandler(updateOrganizationPaymentInfo));
+router.get(
+  '/organizations/:organizationId/payment-info',
+  requirePermission('organization', 'update'),
+  asyncHandler(getOrganizationPaymentInfo),
+);
+router.post(
+  '/organizations/:organizationId/payment-info',
+  requirePermission('organization', 'update'),
+  asyncHandler(addOrganizationPaymentInfo),
+);
+router.put(
+  '/organizations/:organizationId/payment-info/:paymentInfoId',
+  requirePermission('organization', 'update'),
+  asyncHandler(updateOrganizationPaymentInfo),
+);
 
 export const organizationBusinessRouter = router;

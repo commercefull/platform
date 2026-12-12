@@ -460,6 +460,8 @@ export interface EventPayload {
   timestamp: Date;
   correlationId?: string;
   source?: string;
+  /** Unique event instance id (outbox row id or generated at emit) — enables per-handler idempotency on redelivery (INT-02). */
+  eventId?: string;
 }
 
 export interface EventHandler {

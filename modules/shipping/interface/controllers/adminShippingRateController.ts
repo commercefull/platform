@@ -13,6 +13,7 @@ import {
 import { adminRespond } from '../../../../libs/adminRespond';
 import { buildFormObject, FieldConfig } from '../../../../libs/formParsing';
 import { toMinorUnits } from '../../../../libs/money';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Shipping Rates Management
@@ -21,8 +22,8 @@ import { toMinorUnits } from '../../../../libs/money';
 export const listShippingRates = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const zoneId = req.query.zoneId as string;
   const methodId = req.query.methodId as string;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const rates = await manageShippingRatesUseCase.findActive(zoneId, methodId);
 

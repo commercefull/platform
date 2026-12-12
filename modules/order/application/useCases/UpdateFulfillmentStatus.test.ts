@@ -8,7 +8,7 @@ import { FulfillmentStatus } from '../../domain/valueObjects/FulfillmentStatus';
 
 describe('UpdateFulfillmentStatusUseCase', () => {
   let useCase: UpdateFulfillmentStatusUseCase;
-  let mockRepo: jest.Mocked<Pick<OrderRepository, 'findById' | 'save' | 'recordFulfillmentStatusChange'>>;
+  let mockRepo: jest.Mocked<Pick<OrderRepository, 'findById' | 'save' | 'recordFulfillmentStatusChange' | 'findByIdForUpdate'>>;
   let order: Order;
   let updateFulfillmentStatusSpy: jest.SpyInstance;
 
@@ -17,9 +17,11 @@ describe('UpdateFulfillmentStatusUseCase', () => {
     updateFulfillmentStatusSpy = jest.spyOn(order, 'updateFulfillmentStatus');
     mockRepo = {
       findById: jest.fn().mockResolvedValue(order),
+      findByIdForUpdate: jest.fn().mockResolvedValue(order),
       save: jest.fn().mockResolvedValue(undefined as unknown as Order),
       recordFulfillmentStatusChange: jest.fn().mockResolvedValue(undefined),
     };
+    mockRepo.findByIdForUpdate = mockRepo.findById as jest.Mock;
     useCase = new UpdateFulfillmentStatusUseCase(mockRepo as unknown as OrderRepository);
   });
 

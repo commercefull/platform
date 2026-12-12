@@ -11,6 +11,7 @@ import { safeFetch, readBodyWithLimit } from 'libs/safeFetch';
 import { SYNC_RELEVANT_EVENTS } from '../../domain/valueObjects/WebhookEventType';
 import { DeliveryStatus } from '../../domain/entities/WebhookDelivery';
 import { listWebhooksUseCase, registerWebhookUseCase, unregisterWebhookUseCase, manageWebhooksUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 interface RegisterWebhookBody {
   name: string;
@@ -102,7 +103,7 @@ export const unregisterWebhook = async (req: HttpRequest, res: HttpResponse): Pr
  * GET /business/webhooks
  */
 export const listWebhooks = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { organizationId, isActive, limit, offset } = req.query;
+  const { organizationId, isActive, limit, offset, cursor } = req.query;
   // BIZ-04: scope the listing to the caller's organization
   const callerOrgId = callerOrganizationId(req);
   const useCase = listWebhooksUseCase;
@@ -111,11 +112,14 @@ export const listWebhooks = async (req: HttpRequest, res: HttpResponse): Promise
       organizationId: callerOrgId || (organizationId as string),
       isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
     },
-    parseInt(limit as string) || 50,
-    parseInt(offset as string) || 0,
+    {
+      limit: parsePagination({ limit }, 50).limit,
+      offset: parsePagination({ offset }).offset,
+      cursor: cursor as string | undefined,
+    },
   );
 
-  jsonResponse(res, 200, { success: true, data: result.data, total: result.total });
+  jsonResponse(res, 200, { success: true, data: result.data, total: result.total, nextCursor: result.nextCursor });
 };
 
 /**
@@ -152,7 +156,7 @@ export const updateWebhook = async (
   if (req.body.headers !== undefined) updates.headers = req.body.headers;
   if (req.body.retryPolicy !== undefined) updates.retryPolicy = req.body.retryPolicy;
 
-  const result = await manageWebhooksUseCase.updateEndpoint(webhookEndpointId, updates);
+  const result = await manageWebhooksUseCase.updateEndpoint(webhookEndpointId!, updates);
 
   if (!result) {
     jsonResponse(res, 404, { success: false, error: 'Webhook endpoint not found' });
@@ -171,7 +175,7 @@ export const getDeliveries = async (req: HttpRequest, res: HttpResponse): Promis
   const owned = await requireOwnedEndpoint(req, res);
   if (!owned) return;
 
-  const { status, eventType, limit, offset } = req.query;
+  const { status, eventType, limit, offset, cursor } = req.query;
 
   const result = await manageWebhooksUseCase.findDeliveries(
     {
@@ -180,12 +184,13 @@ export const getDeliveries = async (req: HttpRequest, res: HttpResponse): Promis
       eventType: eventType as string,
     },
     {
-      limit: parseInt(limit as string) || 50,
-      offset: parseInt(offset as string) || 0,
+      limit: parsePagination({ limit }, 50).limit,
+      offset: parsePagination({ offset }).offset,
+      cursor: cursor as string | undefined,
     },
   );
 
-  jsonResponse(res, 200, { success: true, data: result.data, total: result.total });
+  jsonResponse(res, 200, { success: true, data: result.data, total: result.total, nextCursor: result.nextCursor });
 };
 
 /**

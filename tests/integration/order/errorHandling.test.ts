@@ -7,7 +7,8 @@
 
 import { AxiosInstance } from 'axios';
 import { SEEDED_ORDER_ID } from './testUtils';
-import { createTestClient, loginTestUser, loginTestAdmin } from '../testUtils';
+import { loginTestUser, loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Order Error Handling (AppError)', () => {
   let client: AxiosInstance;
@@ -25,7 +26,6 @@ describe('Order Error Handling (AppError)', () => {
   // ============================================================================
 
   it('GET /business/orders/:nonexistent → 404 with code=order.not_found', async () => {
-    if (!adminToken) return;
     const res = await client.get('/business/orders/nonexistent-uuid', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -36,7 +36,6 @@ describe('Order Error Handling (AppError)', () => {
   });
 
   it('GET /business/orders/invalid-uuid-format → 404 (PostgreSQL UUID error)', async () => {
-    if (!adminToken) return;
     const res = await client.get('/business/orders/not-a-uuid', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -152,7 +151,6 @@ describe('Order Customer Error Handling (AppError)', () => {
   // ============================================================================
 
   it('GET /customer/order/nonexistent → 404', async () => {
-    if (!customerToken) return;
     const res = await client.get('/customer/order/nonexistent-uuid', {
       headers: { Authorization: `Bearer ${customerToken}` },
     });
@@ -166,7 +164,6 @@ describe('Order Customer Error Handling (AppError)', () => {
   // ============================================================================
 
   it('GET /customer/order/:orderId with wrong customer → 403 with code=order.permission_denied', async () => {
-    if (!customerToken) return;
     // Use a known order from a different customer (seeded data)
     const res = await client.get('/customer/order/00000000-0000-0000-0000-000000000001', {
       headers: { Authorization: `Bearer ${customerToken}` },

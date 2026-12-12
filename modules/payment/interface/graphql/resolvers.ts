@@ -45,13 +45,12 @@ export const paymentResolvers = {
       context: GraphQLAuthContext,
     ) => {
       requireBusinessAuth(context);
-      const command = new ListTransactionsCommand(
-        args.filters as Record<string, unknown> | undefined,
-        args.limit ?? 50,
-        args.offset ?? 0,
-        args.orderBy ?? 'createdAt',
-        args.orderDirection ?? 'desc',
-      );
+      const command = new ListTransactionsCommand(args.filters as Record<string, unknown> | undefined, {
+        limit: args.limit ?? 50,
+        offset: args.offset ?? 0,
+        orderBy: args.orderBy ?? 'createdAt',
+        orderDirection: args.orderDirection ?? 'desc',
+      });
       return listTransactionsUseCase.execute(command);
     },
   },

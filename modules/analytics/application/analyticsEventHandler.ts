@@ -5,7 +5,8 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { queryOne } from '../../../libs/db';
-import { analyticsWriteBuffer } from '../infrastructure';
+import { setAnalyticsWriteBuffer } from './analyticsWriteBufferContext';
+import type { AnalyticsWriteBufferPort } from './ports/AnalyticsWriteBuffer';
 import {
   handleProductViewed,
   handleProductCreated,
@@ -22,8 +23,8 @@ import {
 // Analytics writes go through the write buffer: trackEvent rows are flushed
 // as multi-row INSERTs and sales/performance deltas are aggregated by
 // conflict key — one upsert per key per flush window instead of per event.
-const reportingRepo = analyticsWriteBuffer;
-const analyticsRepo = analyticsWriteBuffer;
+let reportingRepo: AnalyticsWriteBufferPort;
+let analyticsRepo: AnalyticsWriteBufferPort;
 
 // ============================================================================
 // Event Payload Interfaces
@@ -59,9 +60,12 @@ let handlersInitialized = false;
 /**
  * Initialize all analytics event handlers
  */
-export function initializeAnalyticsHandlers(): void {
+export function initializeAnalyticsHandlers(buffer: AnalyticsWriteBufferPort): void {
   if (handlersInitialized) return;
   handlersInitialized = true;
+  reportingRepo = buffer;
+  analyticsRepo = buffer;
+  setAnalyticsWriteBuffer(buffer);
 
   // Order events
   eventBus.registerHandler('order.created', handleOrderCreated);

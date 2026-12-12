@@ -90,7 +90,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 document.getElementById('editModal').addEventListener('show.bs.modal', function(e) {
   const btn = e.relatedTarget;
   const merchantId = btn.getAttribute('data-merchant-id');

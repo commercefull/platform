@@ -188,7 +188,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function activateTemplate(templateId) {
   fetch(`/admin/notifications/templates/${templateId}/activate`, {
     method: 'POST',

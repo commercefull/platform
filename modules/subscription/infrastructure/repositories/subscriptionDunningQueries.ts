@@ -7,6 +7,7 @@ import type { DunningAttempt, DunningStatus } from './subscriptionTypes';
 import { mapToDunningAttempt } from './subscriptionHelpers';
 import type { SubscriptionDunningAttempt as DbSubscriptionDunningAttempt } from '../../../../libs/db/types';
 
+import { SUBSCRIPTION_DUNNING_ATTEMPT_COLUMNS } from 'libs/db/columns';
 export async function createDunningAttempt(attempt: {
   customerSubscriptionId: string;
   subscriptionOrderId?: string;
@@ -40,7 +41,7 @@ export async function createDunningAttempt(attempt: {
 
 export async function getDunningAttempts(customerSubscriptionId: string): Promise<DunningAttempt[]> {
   const rows = await query<DbSubscriptionDunningAttempt[]>(
-    'SELECT * FROM "subscriptionDunningAttempt" WHERE "customerSubscriptionId" = $1 ORDER BY "attemptNumber" ASC',
+    'SELECT "dunningAttemptId", "customerSubscriptionId", "subscriptionOrderId", "attemptNumber", "status", "amountCents", "currencyCode", "scheduledAt", "attemptedAt", "paymentMethodId", "paymentIntentId", "failureCode", "failureMessage", "emailSent", "emailSentAt", "emailType", "smsSent", "smsSentAt", "action", "actionTakenBy", "actionTakenAt", "metadata", "createdAt", "updatedAt" FROM "subscriptionDunningAttempt" WHERE "customerSubscriptionId" = $1 ORDER BY "attemptNumber" ASC',
     [customerSubscriptionId],
   );
   return (rows || []).map(mapToDunningAttempt);
@@ -48,8 +49,7 @@ export async function getDunningAttempts(customerSubscriptionId: string): Promis
 
 export async function getPendingDunningAttempts(beforeDate: Date): Promise<DunningAttempt[]> {
   const rows = await query<DbSubscriptionDunningAttempt[]>(
-    `SELECT * FROM "subscriptionDunningAttempt" 
-     WHERE "status" = 'pending' AND "scheduledAt" <= $1 
+    `SELECT ${SUBSCRIPTION_DUNNING_ATTEMPT_COLUMNS} FROM "subscriptionDunningAttempt" WHERE "status" = 'pending' AND "scheduledAt" <= $1 
      ORDER BY "scheduledAt" ASC`,
     [beforeDate.toISOString()],
   );

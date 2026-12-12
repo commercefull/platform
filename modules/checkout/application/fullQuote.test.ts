@@ -57,6 +57,10 @@ class InMemoryCheckoutRepository implements CheckoutRepository {
     return this.sessions.get(id) ?? null;
   }
 
+  async findByIdForUpdate(id: string) {
+    return this.findById(id);
+  }
+
   async findByBasketId(basketId: string): Promise<CheckoutSession | null> {
     const checkoutId = this.basketIndex.get(basketId);
     if (!checkoutId) return null;

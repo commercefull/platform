@@ -1,12 +1,17 @@
 import type { HttpNext, HttpRequest, HttpResponse, HttpUser } from './http';
 import jwt from 'jsonwebtoken';
 import { SessionService } from './session';
-import { queryOne } from './db';
+import { query } from './db';
+import { epochSentinelToken, isBlacklistDistributed, isJtiRevoked, revokedByCachedEpoch, sha256Token } from './tokenBlacklist';
 
-const hasBearerToken = (req: HttpRequest): boolean => {
+const extractBearerToken = (req: HttpRequest): string | undefined => {
   const auth = req.headers['authorization'];
-  return typeof auth === 'string' && /^Bearer\s+\S+/i.test(auth);
+  if (typeof auth !== 'string') return undefined;
+  const match = /^Bearer\s+(\S+)$/i.exec(auth.trim());
+  return match?.[1];
 };
+
+const hasBearerToken = (req: HttpRequest): boolean => extractBearerToken(req) !== undefined;
 
 const isJsonRequest = (req: HttpRequest): boolean => {
   if (hasBearerToken(req)) return true;
@@ -39,16 +44,41 @@ function getSessionCookieOptions() {
 
 /**
  * Check whether an access token has been explicitly revoked (logged out).
+ * Pass the decoded `jti` when available: a Redis-backed `tokenbl` cache lookup
+ * replaces the Postgres query on the hot path (PERF-01). With the memory
+ * backend — or for legacy tokens without `jti` — the Postgres row remains the
+ * source of truth so cross-replica revocation still works.
  */
-export const isAccessTokenBlacklisted = async (token: string): Promise<boolean> => {
+export const isAccessTokenBlacklisted = async (
+  token: string,
+  jti?: string,
+  iatSec?: number,
+  userType?: string,
+  userId?: string,
+): Promise<boolean> => {
   if (process.env.JEST_WORKER_ID !== undefined || process.env.NODE_ENV === 'test') {
     return false;
   }
-  const row = await queryOne<{ authTokenBlacklistId: string }>(
-    `SELECT "authTokenBlacklistId" FROM "identityTokenBlacklist" WHERE "token" = $1 AND "expiresAt" > NOW()`,
-    [token],
+  if (await isJtiRevoked(jti)) {
+    return true;
+  }
+  const epochVerdict = await revokedByCachedEpoch(userType, userId, iatSec);
+  if (epochVerdict === true) {
+    return true;
+  }
+  if (jti && isBlacklistDistributed()) {
+    return false;
+  }
+  // PG fallback (memory backend / legacy jti-less tokens): match the hashed or
+  // legacy plaintext token row, plus the per-principal epoch sentinel row.
+  const sentinel = userType && userId ? epochSentinelToken(userType, userId) : '';
+  const rows = await query<{ token: string; invalidatedAt: Date }[]>(
+    `SELECT "token", "invalidatedAt" FROM "identityTokenBlacklist" WHERE "token" IN ($1, $2, $3) AND "expiresAt" > NOW()`,
+    [token, sha256Token(token), sentinel],
   );
-  return Boolean(row);
+  return (rows ?? []).some(row =>
+    row.token.startsWith('epoch:') ? typeof iatSec !== 'number' || iatSec * 1000 <= row.invalidatedAt.getTime() : true,
+  );
 };
 
 /**
@@ -64,13 +94,28 @@ export const verifyAccessJwt = (token: string, secret: string): HttpUser => {
   return decoded as HttpUser;
 };
 
+/** Extract the epoch-check tuple (iat, userType, userId) from a verified JWT payload. */
+const epochClaims = (decoded: HttpUser): { iat?: number; userType?: string; userId?: string } => {
+  const payload = decoded as Record<string, unknown>;
+  return {
+    iat: payload.iat as number | undefined,
+    userType: (decoded.role ?? decoded.type ?? payload.userType) as string | undefined,
+    userId: decoded.id ?? decoded.userId ?? (payload.sub as string | undefined) ?? (payload.subjectId as string | undefined),
+  };
+};
+
+/** Verified-token revocation check: jti, then per-principal epoch, then PG fallback. */
+const isRevokedAccessToken = async (token: string, decoded: HttpUser): Promise<boolean> => {
+  const { iat, userType, userId } = epochClaims(decoded);
+  return isAccessTokenBlacklisted(token, decoded.jti, iat, userType, userId);
+};
+
 /**
  * Authenticate API requests via JWT
  */
 const authenticateToken = async (req: HttpRequest, res: HttpResponse, next: HttpNext, secret: string): Promise<void> => {
-  // Get token from header
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN format
+  // Get token from header (enforce Bearer scheme — SEC-04)
+  const token = extractBearerToken(req);
 
   if (!token) {
     res.status(401).json({ success: false, message: 'Access token is required' });
@@ -80,9 +125,24 @@ const authenticateToken = async (req: HttpRequest, res: HttpResponse, next: Http
   try {
     // Verify token signature/claims and ensure it has not been revoked
     const decoded = verifyAccessJwt(token, secret);
-    if (await isAccessTokenBlacklisted(token)) {
+    if (await isRevokedAccessToken(token, decoded)) {
       res.status(401).json({ success: false, message: 'Token has been revoked' });
       return;
+    }
+    // Normalize org principals: org-owner JWTs carry the org id in `id` (or
+    // `subjectId`), not `organizationId`. Tenant scoping (requireStoreAccess,
+    // assertStoreChannelAccess, RBAC conditions) reads organizationId — an
+    // undefined value silently disables the check (SEC-02).
+    if (!decoded.organizationId) {
+      const payload = decoded as Record<string, unknown>;
+      if (decoded.role === 'organization' || decoded.type === 'organization' || payload.userType === 'organization') {
+        decoded.organizationId =
+          (payload.organizationId as string | undefined) ??
+          decoded.id ??
+          decoded.userId ??
+          (payload.sub as string | undefined) ??
+          (payload.subjectId as string | undefined);
+      }
     }
     req.user = decoded;
     return next();
@@ -136,7 +196,9 @@ const authenticateSession = async (
       name: session.name,
       role: session.role,
       type: session.userType,
-      organizationId: session.organizationId,
+      // Org sessions for org-owner logins may omit organizationId — the
+      // user id IS the org id in that shape (SEC-02).
+      organizationId: session.organizationId ?? (session.userType === 'organization' ? session.userId : undefined),
       companyId: session.companyId,
       storeId: session.storeId,
       storeRole: session.storeRole,
@@ -194,13 +256,12 @@ export const isCustomerLoggedIn = async (req: HttpRequest, res: HttpResponse, ne
 };
 
 export const optionalCustomerAuth = async (req: HttpRequest, res: HttpResponse, next: HttpNext) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const token = extractBearerToken(req);
 
   if (token) {
     try {
       const decoded = verifyAccessJwt(token, CUSTOMER_JWT_SECRET);
-      if (!(await isAccessTokenBlacklisted(token))) {
+      if (!(await isRevokedAccessToken(token, decoded))) {
         req.user = decoded;
       }
     } catch {

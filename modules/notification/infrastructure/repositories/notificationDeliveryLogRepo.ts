@@ -13,6 +13,7 @@ import type {
   NotificationDeliveryLogCreateParams,
   NotificationDeliveryLogUpdateParams,
 } from '../../domain/repositories/NotificationDeliveryLogRepository';
+import { NOTIFICATION_DELIVERY_LOG_COLUMNS } from 'libs/db/columns';
 export type {} from '../../domain/repositories/NotificationDeliveryLogRepository';
 
 const toDate = (d: Date | string | null | undefined): Date | undefined => (d == null ? undefined : d instanceof Date ? d : new Date(d));
@@ -46,7 +47,7 @@ class NotificationDeliveryLogRepo {
    */
   async findById(notificationDeliveryLogId: string): Promise<NotificationDeliveryLog | null> {
     const row = await queryOne<DbNotificationDeliveryLog>(
-      `SELECT * FROM "notificationDeliveryLog" WHERE "notificationDeliveryLogId" = $1`,
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "notificationDeliveryLogId" = $1`,
       [notificationDeliveryLogId],
     );
     return row ? mapToDeliveryLog(row) : null;
@@ -57,8 +58,7 @@ class NotificationDeliveryLogRepo {
    */
   async findByNotificationId(notificationId: string): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" 
-       WHERE "notificationId" = $1 
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "notificationId" = $1 
        ORDER BY "createdAt" DESC`,
       [notificationId],
     );
@@ -70,8 +70,7 @@ class NotificationDeliveryLogRepo {
    */
   async findByUserId(userId: string, limit: number = 50, offset: number = 0): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" 
-       WHERE "userId" = $1 
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "userId" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [userId, limit, offset],
@@ -84,7 +83,7 @@ class NotificationDeliveryLogRepo {
    */
   async findByBatchId(batchId: string, limit: number = 100): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" WHERE "notificationId" IN (
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "notificationId" IN (
         SELECT "notificationId" FROM "notification" WHERE "notificationBatchId" = $1
       ) ORDER BY "createdAt" DESC LIMIT $2`,
       [batchId, limit],
@@ -97,8 +96,7 @@ class NotificationDeliveryLogRepo {
    */
   async findByStatus(status: DeliveryStatus, limit: number = 100, offset: number = 0): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" 
-       WHERE "status" = $1 
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "status" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [status, limit, offset],
@@ -111,8 +109,7 @@ class NotificationDeliveryLogRepo {
    */
   async findByChannel(channel: NotificationChannel, limit: number = 100, offset: number = 0): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" 
-       WHERE "channel" = $1 
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "channel" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [channel, limit, offset],
@@ -125,8 +122,7 @@ class NotificationDeliveryLogRepo {
    */
   async findByProvider(provider: string, limit: number = 100, offset: number = 0): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" 
-       WHERE "provider" = $1 
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "provider" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [provider, limit, offset],
@@ -139,8 +135,7 @@ class NotificationDeliveryLogRepo {
    */
   async findFailed(limit: number = 100, offset: number = 0): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" 
-       WHERE "status" IN ('failed', 'bounced', 'blocked') 
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "status" IN ('failed', 'bounced', 'blocked') 
        ORDER BY "createdAt" DESC 
        LIMIT $1 OFFSET $2`,
       [limit, offset],
@@ -153,8 +148,7 @@ class NotificationDeliveryLogRepo {
    */
   async findPending(limit: number = 100): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
-      `SELECT * FROM "notificationDeliveryLog" 
-       WHERE "status" = 'pending' 
+      `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "status" = 'pending' 
        ORDER BY "createdAt" ASC 
        LIMIT $1`,
       [limit],

@@ -1,6 +1,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   activateCountry,
   activateLocale,
@@ -27,7 +28,8 @@ import {
 } from '../controllers/localizationBusinessController';
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use(['/locales', '/countries'], isOrganizationLoggedIn);
+router.use(['/locales', '/countries'], requireResourceAccess('localization'), requireStoreAccess());
 
 // ========== LOCALE ROUTES ==========
 
@@ -46,8 +48,8 @@ router.delete('/locales/:id', asyncHandler(deleteLocale));
 
 // Locale status management
 router.post('/locales/:id/default', asyncHandler(setDefaultLocale));
-router.post('/locales/:id/activate', asyncHandler(activateLocale));
-router.post('/locales/:id/deactivate', asyncHandler(deactivateLocale));
+router.post('/locales/:id/activate', requirePermission('localization', 'update'), asyncHandler(activateLocale));
+router.post('/locales/:id/deactivate', requirePermission('localization', 'update'), asyncHandler(deactivateLocale));
 
 // ========== COUNTRY ROUTES ==========
 
@@ -62,7 +64,7 @@ router.put('/countries/:id', asyncHandler(updateCountry));
 router.delete('/countries/:id', asyncHandler(deleteCountry));
 
 // Country status management
-router.post('/countries/:id/activate', asyncHandler(activateCountry));
-router.post('/countries/:id/deactivate', asyncHandler(deactivateCountry));
+router.post('/countries/:id/activate', requirePermission('localization', 'update'), asyncHandler(activateCountry));
+router.post('/countries/:id/deactivate', requirePermission('localization', 'update'), asyncHandler(deactivateCountry));
 
 export const localizationMerchantRouter = router;

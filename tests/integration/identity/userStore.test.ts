@@ -9,8 +9,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { randomUUID } from 'node:crypto';
+import { createTestClient } from '../testUtils';
 
 describe('User-Store Assignment API', () => {
   let client: AxiosInstance;
@@ -29,8 +30,6 @@ describe('User-Store Assignment API', () => {
 
   describe('POST /business/auth/users/:userId/stores', () => {
     it('should assign a user to a store', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         `/business/auth/users/${TEST_USER_ID}/stores`,
         {
@@ -45,16 +44,12 @@ describe('User-Store Assignment API', () => {
     });
 
     it('should reject assignment with missing storeId', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(`/business/auth/users/${TEST_USER_ID}/stores`, { role: 'staff' }, { headers: authHeaders() });
 
       expectStatus(response, 400);
     });
 
     it('should reject assignment with missing role', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         `/business/auth/users/${TEST_USER_ID}/stores`,
         { storeId: TEST_STORE_ID },
@@ -67,8 +62,6 @@ describe('User-Store Assignment API', () => {
 
   describe('GET /business/auth/users/:userId/stores', () => {
     it('should get stores for a user', async () => {
-      if (!adminToken) return;
-
       const response = await client.get(`/business/auth/users/${TEST_USER_ID}/stores`, { headers: authHeaders() });
 
       expect(response.status).toBe(200);
@@ -78,8 +71,6 @@ describe('User-Store Assignment API', () => {
 
   describe('GET /business/auth/stores/:storeId/users', () => {
     it('should list users for a store', async () => {
-      if (!adminToken) return;
-
       const response = await client.get(`/business/auth/stores/${TEST_STORE_ID}/users`, { headers: authHeaders() });
 
       expect(response.status).toBe(200);
@@ -89,8 +80,6 @@ describe('User-Store Assignment API', () => {
 
   describe('DELETE /business/auth/users/:userId/stores/:storeId', () => {
     it('should remove a user from a store', async () => {
-      if (!adminToken) return;
-
       const response = await client.delete(`/business/auth/users/${TEST_USER_ID}/stores/${TEST_STORE_ID}`, { headers: authHeaders() });
 
       expect(response.status).toBe(200);

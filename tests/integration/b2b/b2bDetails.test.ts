@@ -14,8 +14,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { randomUUID } from 'node:crypto';
+import { createTestClient } from '../testUtils';
 
 const SEEDED = {
   COMPANY_OPS: '01945000-0000-7000-8000-000000000002',

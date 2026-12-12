@@ -73,7 +73,31 @@ exports.down = async function (knex) {
     const violations = validateMigrationFile('20260823000000_product_alterProduct.js', content);
     const dropViolations = violations.filter(v => v.rule === 'DROP_COLUMN');
     expect(dropViolations.length).toBeGreaterThan(0);
-    expect(dropViolations[0].severity).toBe('error');
+    expect(dropViolations[0]?.severity).toBe('error');
+  });
+
+  it('does not flag DROP COLUMN inside exports.down rollback', () => {
+    const content = `
+exports.up = async function (knex) {
+  const hasCol = await knex.schema.hasColumn('supplier', 'organizationId');
+  if (!hasCol) {
+    await knex.schema.alterTable('supplier', t => {
+      t.uuid('organizationId').nullable();
+    });
+  }
+};
+
+exports.down = async function (knex) {
+  const hasCol = await knex.schema.hasColumn('supplier', 'organizationId');
+  if (hasCol) {
+    await knex.schema.alterTable('supplier', t => {
+      t.dropColumn('organizationId');
+    });
+  }
+};
+`;
+    const violations = validateMigrationFile('20261201000001_supplier_addOrganizationId.js', content);
+    expect(violations).toHaveLength(0);
   });
 
   it('detects missing exports.down', () => {
@@ -87,7 +111,7 @@ exports.up = function (knex) {
     const violations = validateMigrationFile('20260823000000_test_createTestTable.js', content);
     const missingDown = violations.filter(v => v.rule === 'MISSING_DOWN');
     expect(missingDown.length).toBeGreaterThan(0);
-    expect(missingDown[0].severity).toBe('error');
+    expect(missingDown[0]?.severity).toBe('error');
   });
 
   it('detects unguarded DROP TABLE', () => {
@@ -105,7 +129,7 @@ exports.down = function (knex) {
     const violations = validateMigrationFile('20260823000000_test_dropOldTable.js', content);
     const dropTableViolations = violations.filter(v => v.rule === 'DROP_TABLE_UNGUARDED');
     expect(dropTableViolations.length).toBeGreaterThan(0);
-    expect(dropTableViolations[0].severity).toBe('error');
+    expect(dropTableViolations[0]?.severity).toBe('error');
   });
 
   it('does not flag guarded DROP TABLE', () => {
@@ -144,7 +168,7 @@ exports.down = function (knex) {
     const violations = validateMigrationFile('20260823000000_product_alterProduct.js', content);
     const guardViolations = violations.filter(v => v.rule === 'NO_GUARD_IN_ALTER');
     expect(guardViolations.length).toBeGreaterThan(0);
-    expect(guardViolations[0].severity).toBe('warning');
+    expect(guardViolations[0]?.severity).toBe('warning');
   });
 
   it('warns about CREATE INDEX without CONCURRENTLY', () => {
@@ -160,7 +184,7 @@ exports.down = async function (knex) {
     const violations = validateMigrationFile('20260823000000_product_alterProduct.js', content);
     const indexViolations = violations.filter(v => v.rule === 'INDEX_WITHOUT_CONCURRENTLY');
     expect(indexViolations.length).toBeGreaterThan(0);
-    expect(indexViolations[0].severity).toBe('warning');
+    expect(indexViolations[0]?.severity).toBe('warning');
   });
 
   it('does not flag CREATE INDEX CONCURRENTLY', () => {
@@ -195,7 +219,7 @@ exports.down = function (knex) {
     const violations = validateMigrationFile('20260823000000_product_alterProduct.js', content);
     const renameViolations = violations.filter(v => v.rule === 'RENAME_COLUMN');
     expect(renameViolations.length).toBeGreaterThan(0);
-    expect(renameViolations[0].severity).toBe('warning');
+    expect(renameViolations[0]?.severity).toBe('warning');
   });
 });
 

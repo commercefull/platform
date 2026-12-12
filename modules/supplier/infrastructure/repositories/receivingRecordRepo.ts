@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateSupplierEntityError } from '../../domain/errors/SupplierErrors';
 import type { SupplierReceivingRecord as DbSupplierReceivingRecord } from '../../../../libs/db/types';
 
+import { SUPPLIER_RECEIVING_RECORD_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -31,6 +32,12 @@ export type SupplierReceivingRecordUpdateParams = Partial<
   >
 >;
 
+/** Tenant scope — records reach an org through their warehouse; NULL-org warehouses are platform-shared (SEC-02). */
+const rrScopeClause = (organizationId: string | undefined, paramIndex: number): string =>
+  organizationId
+    ? `AND EXISTS (SELECT 1 FROM "distributionWarehouse" w WHERE w."distributionWarehouseId" = "supplierReceivingRecord"."distributionWarehouseId" AND (w."organizationId" IS NULL OR w."organizationId" = $${paramIndex}))`
+    : '';
+
 export class SupplierReceivingRecordRepo {
   private async generateReceiptNumber(): Promise<string> {
     const timestamp = Date.now().toString(36).toUpperCase();
@@ -38,64 +45,75 @@ export class SupplierReceivingRecordRepo {
     return `RCV-${timestamp}-${random}`;
   }
 
-  async findById(id: string): Promise<SupplierReceivingRecord | null> {
-    return await queryOne<DbSupplierReceivingRecord>(`SELECT * FROM "supplierReceivingRecord" WHERE "supplierReceivingRecordId" = $1`, [
-      id,
-    ]);
+  async findById(id: string, organizationId?: string): Promise<SupplierReceivingRecord | null> {
+    const scope = organizationId
+      ? ` AND EXISTS (SELECT 1 FROM "distributionWarehouse" w WHERE w."distributionWarehouseId" = "supplierReceivingRecord"."distributionWarehouseId" AND (w."organizationId" IS NULL OR w."organizationId" = $2))`
+      : '';
+    return await queryOne<DbSupplierReceivingRecord>(
+      `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" WHERE "supplierReceivingRecordId" = $1${scope}`,
+      organizationId ? [id, organizationId] : [id],
+    );
   }
 
   async findByReceiptNumber(receiptNumber: string): Promise<SupplierReceivingRecord | null> {
-    return await queryOne<DbSupplierReceivingRecord>(`SELECT * FROM "supplierReceivingRecord" WHERE "receiptNumber" = $1`, [receiptNumber]);
+    return await queryOne<DbSupplierReceivingRecord>(
+      `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" WHERE "receiptNumber" = $1`,
+      [receiptNumber],
+    );
   }
 
   async findByPurchaseOrderId(supplierPurchaseOrderId: string): Promise<SupplierReceivingRecord[]> {
     return (
       (await query<DbSupplierReceivingRecord[]>(
-        `SELECT * FROM "supplierReceivingRecord" WHERE "supplierPurchaseOrderId" = $1 ORDER BY "createdAt" DESC`,
+        `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" WHERE "supplierPurchaseOrderId" = $1 ORDER BY "createdAt" DESC`,
         [supplierPurchaseOrderId],
       )) || []
     );
   }
 
-  async findByWarehouseId(warehouseId: string, limit = 50): Promise<SupplierReceivingRecord[]> {
+  async findByWarehouseId(warehouseId: string, limit = 50, organizationId?: string): Promise<SupplierReceivingRecord[]> {
     return (
       (await query<DbSupplierReceivingRecord[]>(
-        `SELECT * FROM "supplierReceivingRecord" WHERE "distributionWarehouseId" = $1 ORDER BY "receivedDate" DESC LIMIT $2`,
-        [warehouseId, limit],
+        `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" WHERE "distributionWarehouseId" = $1 ${rrScopeClause(organizationId, 3)} ORDER BY "receivedDate" DESC LIMIT $2`,
+        organizationId ? [warehouseId, limit, organizationId] : [warehouseId, limit],
       )) || []
     );
   }
 
-  async findBySupplierId(supplierId: string, limit = 50): Promise<SupplierReceivingRecord[]> {
+  async findBySupplierId(supplierId: string, limit = 50, organizationId?: string): Promise<SupplierReceivingRecord[]> {
     return (
       (await query<DbSupplierReceivingRecord[]>(
-        `SELECT * FROM "supplierReceivingRecord" WHERE "supplierId" = $1 ORDER BY "receivedDate" DESC LIMIT $2`,
-        [supplierId, limit],
+        `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" WHERE "supplierId" = $1 ${rrScopeClause(organizationId, 3)} ORDER BY "receivedDate" DESC LIMIT $2`,
+        organizationId ? [supplierId, limit, organizationId] : [supplierId, limit],
       )) || []
     );
   }
 
-  async findByStatus(status: SupplierReceivingStatus, limit = 100): Promise<SupplierReceivingRecord[]> {
+  async findByStatus(status: SupplierReceivingStatus, limit = 100, organizationId?: string): Promise<SupplierReceivingRecord[]> {
     return (
       (await query<DbSupplierReceivingRecord[]>(
-        `SELECT * FROM "supplierReceivingRecord" WHERE "status" = $1 ORDER BY "receivedDate" DESC LIMIT $2`,
-        [status, limit],
+        `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" WHERE "status" = $1 ${rrScopeClause(organizationId, 3)} ORDER BY "receivedDate" DESC LIMIT $2`,
+        organizationId ? [status, limit, organizationId] : [status, limit],
       )) || []
     );
   }
 
-  async findAll(limit = 100): Promise<SupplierReceivingRecord[]> {
+  async findAll(limit = 100, organizationId?: string): Promise<SupplierReceivingRecord[]> {
+    const scope = organizationId
+      ? `WHERE EXISTS (SELECT 1 FROM "distributionWarehouse" w WHERE w."distributionWarehouseId" = "supplierReceivingRecord"."distributionWarehouseId" AND (w."organizationId" IS NULL OR w."organizationId" = $2))`
+      : '';
     return (
-      (await query<DbSupplierReceivingRecord[]>(`SELECT * FROM "supplierReceivingRecord" ORDER BY "receivedDate" DESC LIMIT $1`, [
-        limit,
-      ])) || []
+      (await query<DbSupplierReceivingRecord[]>(
+        `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" ${scope} ORDER BY "receivedDate" DESC LIMIT $1`,
+        organizationId ? [limit, organizationId] : [limit],
+      )) || []
     );
   }
 
   async findWithDiscrepancies(): Promise<SupplierReceivingRecord[]> {
     return (
       (await query<DbSupplierReceivingRecord[]>(
-        `SELECT * FROM "supplierReceivingRecord" WHERE "discrepancies" = true ORDER BY "receivedDate" DESC`,
+        `SELECT ${SUPPLIER_RECEIVING_RECORD_COLUMNS} FROM "supplierReceivingRecord" WHERE "discrepancies" = true ORDER BY "receivedDate" DESC`,
       )) || []
     );
   }

@@ -4,6 +4,7 @@ import type { IntegrationSubscription as DbIntegrationSubscription } from '../..
 import { IntegrationEventSubscription, type IntegrationEventSubscriptionProps } from '../../domain/entities/IntegrationEventSubscription';
 import type { IntegrationSubscriptionRepository } from '../../domain/repositories/IntegrationRepository';
 
+import { INTEGRATION_SUBSCRIPTION_COLUMNS } from 'libs/db/columns';
 type SubscriptionDbRow = DbIntegrationSubscription;
 
 export class IntegrationSubscriptionRepositoryImpl implements IntegrationSubscriptionRepository {
@@ -32,16 +33,17 @@ export class IntegrationSubscriptionRepositoryImpl implements IntegrationSubscri
   }
 
   async findById(subscriptionId: string): Promise<IntegrationEventSubscription | null> {
-    const row = await queryOne<SubscriptionDbRow>(`SELECT * FROM "${Table.IntegrationSubscription}" WHERE "subscriptionId" = $1`, [
-      subscriptionId,
-    ]);
+    const row = await queryOne<SubscriptionDbRow>(
+      `SELECT ${INTEGRATION_SUBSCRIPTION_COLUMNS} FROM "${Table.IntegrationSubscription}" WHERE "subscriptionId" = $1`,
+      [subscriptionId],
+    );
     if (!row) return null;
     return IntegrationEventSubscription.reconstitute(this.mapRowToProps(row));
   }
 
   async findByIntegration(integrationId: string): Promise<IntegrationEventSubscription[]> {
     const rows = await query<SubscriptionDbRow[]>(
-      `SELECT * FROM "${Table.IntegrationSubscription}" WHERE "integrationId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${INTEGRATION_SUBSCRIPTION_COLUMNS} FROM "${Table.IntegrationSubscription}" WHERE "integrationId" = $1 ORDER BY "createdAt" DESC`,
       [integrationId],
     );
     return (rows ?? []).map(r => IntegrationEventSubscription.reconstitute(this.mapRowToProps(r)));
@@ -49,7 +51,7 @@ export class IntegrationSubscriptionRepositoryImpl implements IntegrationSubscri
 
   async findByEventType(eventType: string): Promise<IntegrationEventSubscription[]> {
     const rows = await query<SubscriptionDbRow[]>(
-      `SELECT * FROM "${Table.IntegrationSubscription}" WHERE "isActive" = true AND ("eventType" = $1 OR "eventType" = '*' OR "eventType" LIKE '%.*')`,
+      `SELECT ${INTEGRATION_SUBSCRIPTION_COLUMNS} FROM "${Table.IntegrationSubscription}" WHERE "isActive" = true AND ("eventType" = $1 OR "eventType" = '*' OR "eventType" LIKE '%.*')`,
       [eventType],
     );
     return (rows ?? [])

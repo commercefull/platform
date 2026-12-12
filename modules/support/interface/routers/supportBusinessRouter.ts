@@ -6,6 +6,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   // Agents
   getAgents,
@@ -44,7 +45,8 @@ import {
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/support', isOrganizationLoggedIn);
+router.use('/support', requireResourceAccess('support'), requireStoreAccess());
 
 // ============================================================================
 // Agent Routes
@@ -62,9 +64,9 @@ router.put('/support/agents/:id', asyncHandler(updateAgent));
 router.get('/support/tickets', asyncHandler(getTickets));
 router.get('/support/tickets/:id', asyncHandler(getTicket));
 router.put('/support/tickets/:id', asyncHandler(updateTicket));
-router.post('/support/tickets/:id/assign', asyncHandler(assignTicket));
+router.post('/support/tickets/:id/assign', requirePermission('support', 'update'), asyncHandler(assignTicket));
 router.post('/support/tickets/:id/resolve', asyncHandler(resolveTicket));
-router.post('/support/tickets/:id/close', asyncHandler(closeTicket));
+router.post('/support/tickets/:id/close', requirePermission('support', 'update'), asyncHandler(closeTicket));
 router.post('/support/tickets/:id/escalate', asyncHandler(escalateTicket));
 router.post('/support/tickets/:id/messages', asyncHandler(addAgentMessage));
 
@@ -86,8 +88,8 @@ router.get('/support/faq/articles', asyncHandler(getFaqArticles));
 router.get('/support/faq/articles/:id', asyncHandler(getFaqArticle));
 router.post('/support/faq/articles', asyncHandler(createFaqArticle));
 router.put('/support/faq/articles/:id', asyncHandler(updateFaqArticle));
-router.post('/support/faq/articles/:id/publish', asyncHandler(publishFaqArticle));
-router.post('/support/faq/articles/:id/unpublish', asyncHandler(unpublishFaqArticle));
+router.post('/support/faq/articles/:id/publish', requirePermission('support', 'publish'), asyncHandler(publishFaqArticle));
+router.post('/support/faq/articles/:id/unpublish', requirePermission('support', 'publish'), asyncHandler(unpublishFaqArticle));
 router.delete('/support/faq/articles/:id', asyncHandler(deleteFaqArticle));
 
 // ============================================================================
@@ -96,7 +98,7 @@ router.delete('/support/faq/articles/:id', asyncHandler(deleteFaqArticle));
 
 router.get('/support/alerts/stock', asyncHandler(getStockAlerts));
 router.get('/support/alerts/price', asyncHandler(getPriceAlerts));
-router.post('/support/alerts/stock/notify', asyncHandler(notifyStockAlerts));
-router.post('/support/alerts/price/notify', asyncHandler(notifyPriceAlerts));
+router.post('/support/alerts/stock/notify', requirePermission('support', 'update'), asyncHandler(notifyStockAlerts));
+router.post('/support/alerts/price/notify', requirePermission('support', 'update'), asyncHandler(notifyPriceAlerts));
 
 export const supportBusinessRouter = router;

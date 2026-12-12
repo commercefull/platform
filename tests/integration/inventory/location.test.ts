@@ -1,7 +1,8 @@
 import { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
 import { SEEDED_INVENTORY_LOCATION_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Inventory Location Tests', () => {
   let client: AxiosInstance;

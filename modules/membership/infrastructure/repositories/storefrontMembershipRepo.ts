@@ -6,6 +6,7 @@ import type {
   MembershipSubscription as DbMembershipSubscription,
 } from '../../../../libs/db/types';
 
+import { MEMBERSHIP_PLAN_COLUMNS, MEMBERSHIP_SUBSCRIPTION_COLUMNS } from 'libs/db/columns';
 type MembershipPlanWithCountRow = DbMembershipPlan & { benefitCount: string };
 type MembershipWithPlanRow = DbMembershipSubscription & {
   planName: string | null;
@@ -28,7 +29,10 @@ export async function findActivePlansWithBenefitCount(): Promise<unknown[]> {
 }
 
 export async function findPlanById(planId: string): Promise<unknown | null> {
-  return await queryOne<DbMembershipPlan>(`SELECT * FROM "membershipPlan" WHERE "membershipPlanId" = $1 AND "isActive" = true`, [planId]);
+  return await queryOne<DbMembershipPlan>(
+    `SELECT ${MEMBERSHIP_PLAN_COLUMNS} FROM "membershipPlan" WHERE "membershipPlanId" = $1 AND "isActive" = true`,
+    [planId],
+  );
 }
 
 export async function findBenefitsByPlanId(planId: string): Promise<unknown[]> {
@@ -55,7 +59,7 @@ export async function findActiveMembershipWithPlan(customerId: string): Promise<
 
 export async function findActiveMembershipByCustomerId(customerId: string): Promise<unknown | null> {
   return await queryOne<DbMembershipSubscription>(
-    `SELECT * FROM "membershipSubscription" WHERE "customerId" = $1 AND "status" = 'active'`,
+    `SELECT ${MEMBERSHIP_SUBSCRIPTION_COLUMNS} FROM "membershipSubscription" WHERE "customerId" = $1 AND "status" = 'active'`,
     [customerId],
   );
 }

@@ -198,7 +198,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function deleteCampaign(campaignId, campaignName) {
   document.getElementById('deleteCampaignName').textContent = campaignName;
   document.getElementById('confirmDeleteBtn').onclick = function() {

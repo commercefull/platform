@@ -5,6 +5,7 @@ import type {
   LoyaltyReward as DbLoyaltyReward,
 } from '../../../../libs/db/types';
 
+import { LOYALTY_REWARD_COLUMNS, LOYALTY_TRANSACTION_COLUMNS } from 'libs/db/columns';
 type MemberWithTierRow = DbLoyaltyPoints & {
   pointsBalance: number;
   tierName: string | null;
@@ -26,7 +27,7 @@ async function findMemberWithTier(customerId: string): Promise<unknown | null> {
 
 async function findCustomerTransactions(customerId: string, limit: number, offset: number): Promise<unknown[]> {
   const results = await query<DbLoyaltyTransaction[]>(
-    `SELECT * FROM "loyaltyTransaction" WHERE "customerId" = $1 ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
+    `SELECT ${LOYALTY_TRANSACTION_COLUMNS} FROM "loyaltyTransaction" WHERE "customerId" = $1 ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
     [customerId, limit, offset],
   );
   return results || [];
@@ -41,14 +42,17 @@ async function countCustomerTransactions(customerId: string): Promise<number> {
 
 async function findAvailableRewards(pointsBalance: number): Promise<unknown[]> {
   const results = await query<DbLoyaltyReward[]>(
-    `SELECT * FROM "loyaltyReward" WHERE "isActive" = true AND "pointsCost" <= $1 ORDER BY "pointsCost" ASC`,
+    `SELECT ${LOYALTY_REWARD_COLUMNS} FROM "loyaltyReward" WHERE "isActive" = true AND "pointsCost" <= $1 ORDER BY "pointsCost" ASC`,
     [pointsBalance],
   );
   return results || [];
 }
 
 async function findRewardById(rewardId: string): Promise<unknown | null> {
-  return await queryOne<DbLoyaltyReward>(`SELECT * FROM "loyaltyReward" WHERE "rewardId" = $1 AND "isActive" = true`, [rewardId]);
+  return await queryOne<DbLoyaltyReward>(
+    `SELECT ${LOYALTY_REWARD_COLUMNS} FROM "loyaltyReward" WHERE "rewardId" = $1 AND "isActive" = true`,
+    [rewardId],
+  );
 }
 
 async function findMemberByCustomerId(customerId: string): Promise<unknown | null> {

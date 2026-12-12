@@ -92,7 +92,7 @@ The Subscription feature manages recurring billing products, subscription plans,
 | GET    | `/business/subscriptions`                                   | `asyncHandler(getCustomerSubscriptions)`         | —                           |
 | GET    | `/business/subscriptions/:id`                               | `asyncHandler(getCustomerSubscription)`          | —                           |
 | POST   | `/business/subscriptions/:id/bill`                          | `asyncHandler(processBillingCycle)`              | —                           |
-| POST   | `/business/subscriptions/:id/cancel`                        | `asyncHandler(cancelSubscriptionAdmin)`          | —                           |
+| POST   | `/business/subscriptions/:id/cancel`                        | `requirePermission('subscription', 'update')`    | —                           |
 | POST   | `/business/subscriptions/:id/pause`                         | `asyncHandler(pauseSubscriptionAdmin)`           | —                           |
 | POST   | `/business/subscriptions/:id/resume`                        | `asyncHandler(resumeSubscriptionAdmin)`          | —                           |
 | PUT    | `/business/subscriptions/:id/status`                        | `asyncHandler(updateSubscriptionStatus)`         | —                           |

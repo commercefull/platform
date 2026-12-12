@@ -101,24 +101,34 @@ async function create(input: CreateShippingLabelInput): Promise<ShippingLabel> {
 }
 
 async function findById(shippingLabelId: string): Promise<ShippingLabel | null> {
-  const row = await queryOne<DbShippingLabel>('SELECT * FROM "shippingLabel" WHERE "shippingLabelId" = $1', [shippingLabelId]);
+  const row = await queryOne<DbShippingLabel>(
+    'SELECT "shippingLabelId", "shippingCarrierId", "carrierName", "carrierService", "trackingNumber", "labelUrl", "labelFormat", "status", "orderId", "fulfillmentId", "shipFromName", "shipToName", "shipToAddressLine1", "shipToCity", "shipToState", "shipToPostalCode", "shipToCountry", "weight", "dimensions", "shippingCostCents", "voidReason", "voidedAt", "createdAt", "updatedAt" FROM "shippingLabel" WHERE "shippingLabelId" = $1',
+    [shippingLabelId],
+  );
   return row ? rowToLabel(row) : null;
 }
 
 async function findByTrackingNumber(trackingNumber: string): Promise<ShippingLabel | null> {
-  const row = await queryOne<DbShippingLabel>('SELECT * FROM "shippingLabel" WHERE "trackingNumber" = $1', [trackingNumber]);
+  const row = await queryOne<DbShippingLabel>(
+    'SELECT "shippingLabelId", "shippingCarrierId", "carrierName", "carrierService", "trackingNumber", "labelUrl", "labelFormat", "status", "orderId", "fulfillmentId", "shipFromName", "shipToName", "shipToAddressLine1", "shipToCity", "shipToState", "shipToPostalCode", "shipToCountry", "weight", "dimensions", "shippingCostCents", "voidReason", "voidedAt", "createdAt", "updatedAt" FROM "shippingLabel" WHERE "trackingNumber" = $1',
+    [trackingNumber],
+  );
   return row ? rowToLabel(row) : null;
 }
 
 async function findByOrderId(orderId: string): Promise<ShippingLabel[]> {
-  const result = await query<DbShippingLabel[]>('SELECT * FROM "shippingLabel" WHERE "orderId" = $1 ORDER BY "createdAt" DESC', [orderId]);
+  const result = await query<DbShippingLabel[]>(
+    'SELECT "shippingLabelId", "shippingCarrierId", "carrierName", "carrierService", "trackingNumber", "labelUrl", "labelFormat", "status", "orderId", "fulfillmentId", "shipFromName", "shipToName", "shipToAddressLine1", "shipToCity", "shipToState", "shipToPostalCode", "shipToCountry", "weight", "dimensions", "shippingCostCents", "voidReason", "voidedAt", "createdAt", "updatedAt" FROM "shippingLabel" WHERE "orderId" = $1 ORDER BY "createdAt" DESC',
+    [orderId],
+  );
   return (result || []).map(rowToLabel);
 }
 
 async function findByFulfillmentId(fulfillmentId: string): Promise<ShippingLabel[]> {
-  const result = await query<DbShippingLabel[]>('SELECT * FROM "shippingLabel" WHERE "fulfillmentId" = $1 ORDER BY "createdAt" DESC', [
-    fulfillmentId,
-  ]);
+  const result = await query<DbShippingLabel[]>(
+    'SELECT "shippingLabelId", "shippingCarrierId", "carrierName", "carrierService", "trackingNumber", "labelUrl", "labelFormat", "status", "orderId", "fulfillmentId", "shipFromName", "shipToName", "shipToAddressLine1", "shipToCity", "shipToState", "shipToPostalCode", "shipToCountry", "weight", "dimensions", "shippingCostCents", "voidReason", "voidedAt", "createdAt", "updatedAt" FROM "shippingLabel" WHERE "fulfillmentId" = $1 ORDER BY "createdAt" DESC',
+    [fulfillmentId],
+  );
   return (result || []).map(rowToLabel);
 }
 
@@ -132,10 +142,10 @@ async function voidLabel(shippingLabelId: string, reason?: string): Promise<Ship
 }
 
 async function findAll(limit = 50, offset = 0): Promise<ShippingLabel[]> {
-  const result = await query<DbShippingLabel[]>('SELECT * FROM "shippingLabel" ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2', [
-    limit,
-    offset,
-  ]);
+  const result = await query<DbShippingLabel[]>(
+    'SELECT "shippingLabelId", "shippingCarrierId", "carrierName", "carrierService", "trackingNumber", "labelUrl", "labelFormat", "status", "orderId", "fulfillmentId", "shipFromName", "shipToName", "shipToAddressLine1", "shipToCity", "shipToState", "shipToPostalCode", "shipToCountry", "weight", "dimensions", "shippingCostCents", "voidReason", "voidedAt", "createdAt", "updatedAt" FROM "shippingLabel" ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2',
+    [limit, offset],
+  );
   return (result || []).map(rowToLabel);
 }
 

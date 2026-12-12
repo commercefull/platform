@@ -18,10 +18,12 @@ import {
   deleteTaxZone,
 } from '../controllers/taxBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/tax', isOrganizationLoggedIn);
+router.use('/tax', requireResourceAccess('tax'), requireStoreAccess());
 
 // -------------------- Tax Rate Routes --------------------
 router.get('/tax/rates', asyncHandler(getAllTaxRates));

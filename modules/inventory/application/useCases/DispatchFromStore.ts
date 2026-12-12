@@ -21,8 +21,9 @@ export class DispatchFromStoreUseCase {
     dispatchId: string,
     dispatchedBy: string,
     dispatchedItems?: Array<{ dispatchItemId: string; dispatchedQuantity: number }>,
+    organizationId?: string,
   ): Promise<Record<string, unknown>> {
-    const dispatch = await this.dispatchRepository.findById(dispatchId);
+    const dispatch = await this.dispatchRepository.findById(dispatchId, organizationId);
     if (!dispatch) {
       throw new StoreDispatchNotFoundError(dispatchId);
     }

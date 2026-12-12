@@ -11,7 +11,8 @@
 
 import { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Product Variant Operations Tests', () => {
   let client: AxiosInstance;

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 /**
  * Role Policy Repository
  *
@@ -6,11 +5,11 @@
  * Falls back to system default policies when no org-specific policy exists.
  */
 
-import { query, queryOne } from '../db';
+import { query } from '../db';
 import { logger } from '../logger';
 import type { RolePolicy, PermissionRule } from './types';
-import { DEFAULT_ROLE_POLICIES } from './defaultRoles';
 import { setOrgPolicyCache, clearOrgPolicyCache } from './checkPermission';
+import { createCache, resolveCacheBackendType } from '../cache';
 import type { IdentityRolePolicy as DbIdentityRolePolicy } from '../db/types';
 
 function rowToPolicy(row: DbIdentityRolePolicy): RolePolicy {
@@ -27,10 +26,20 @@ function rowToPolicy(row: DbIdentityRolePolicy): RolePolicy {
  * Load all org-specific role policies from the database and populate the cache.
  * Called on app boot and can be refreshed on-demand.
  */
+// Cross-replica invalidation: writers bump `version` in the shared cache;
+// replicas compare it against `lastSeenVersion` (throttled) and reload on drift.
+// On the memory backend the version is process-local, so the periodic refresher
+// below reloads unconditionally — Postgres is the only cross-replica channel.
+const policyVersionCache = createCache<string>({ namespace: 'orgpolicy', ttlMs: 24 * 60 * 60 * 1000 });
+let lastSeenVersion: string | undefined;
+let lastFreshnessCheckAt = 0;
+const FRESHNESS_CHECK_INTERVAL_MS = 10_000;
+const REFRESHER_INTERVAL_MS = 60_000;
+
 export async function loadOrgRolePolicies(): Promise<void> {
   try {
     const rows = await query<DbIdentityRolePolicy[]>(
-      'SELECT * FROM "identityRolePolicy" WHERE "isActive" = true AND "organizationId" IS NOT NULL',
+      'SELECT "rolePolicyId", "createdAt", "updatedAt", "organizationId", "storeId", "roleName", "description", "permissions", "isSystem", "isActive" FROM "identityRolePolicy" WHERE "isActive" = true AND "organizationId" IS NOT NULL',
     );
 
     const cache = new Map<string, RolePolicy[]>();
@@ -44,6 +53,8 @@ export async function loadOrgRolePolicies(): Promise<void> {
     }
 
     setOrgPolicyCache(cache);
+    // Align lastSeenVersion so a version-diff-triggered reload doesn't retrigger.
+    lastSeenVersion = (await policyVersionCache.get('version')) ?? lastSeenVersion;
     logger.info('Organization role policies loaded', { orgCount: cache.size });
   } catch (err: unknown) {
     logger.warn('Failed to load org role policies, using defaults only', {
@@ -54,80 +65,53 @@ export async function loadOrgRolePolicies(): Promise<void> {
 }
 
 /**
- * Get all role policies for a given organization.
- * Combines org-specific overrides with system defaults.
+ * Reload org policies when the shared version has drifted. Throttled to one
+ * cache lookup per `FRESHNESS_CHECK_INTERVAL_MS` per process — call freely on
+ * the request hot path. `force` (periodic refresher) also reloads on the
+ * memory backend, where version bumps never cross replica boundaries.
  */
-async function getRolePoliciesForOrg(organizationId: string): Promise<RolePolicy[]> {
-  const rows = await query<DbIdentityRolePolicy[]>('SELECT * FROM "identityRolePolicy" WHERE "organizationId" = $1 AND "isActive" = true', [
-    organizationId,
-  ]);
-
-  const orgPolicies = (rows ?? []).map(rowToPolicy);
-  const systemPolicies = DEFAULT_ROLE_POLICIES;
-
-  // Org policies override system defaults with the same roleName
-  const byName = new Map<string, RolePolicy>();
-  for (const p of systemPolicies) {
-    byName.set(p.roleName, p);
+export async function refreshOrgPoliciesIfStale(force = false): Promise<void> {
+  if (!force && Date.now() - lastFreshnessCheckAt < FRESHNESS_CHECK_INTERVAL_MS) return;
+  lastFreshnessCheckAt = Date.now();
+  try {
+    const version = await policyVersionCache.get('version');
+    if (version !== undefined && version !== lastSeenVersion) {
+      await loadOrgRolePolicies();
+      return;
+    }
+    lastSeenVersion = version ?? lastSeenVersion;
+    if (force && resolveCacheBackendType() !== 'redis') {
+      await loadOrgRolePolicies();
+    }
+  } catch {
+    // Fail open — a stale policy cache is better than a failed request.
   }
-  for (const p of orgPolicies) {
-    byName.set(p.roleName, p);
-  }
-
-  return Array.from(byName.values());
 }
 
 /**
- * Create or update a role policy for a specific organization.
+ * Bump the shared org-policy cache version and reload locally so all replicas
+ * converge on the next freshness check (SEC-02). Call after mutating
+ * `identityRolePolicy` rows.
  */
-async function upsertOrgRolePolicy(
-  organizationId: string,
-  roleName: string,
-  permissions: PermissionRule[],
-  description?: string,
-): Promise<RolePolicy> {
-  const existing = await queryOne<{ rolePolicyId: string }>(
-    'SELECT "rolePolicyId" FROM "identityRolePolicy" WHERE "organizationId" = $1 AND "roleName" = $2',
-    [organizationId, roleName],
-  );
-
-  if (existing) {
-    const row = await queryOne<DbIdentityRolePolicy>(
-      `UPDATE "identityRolePolicy" SET "permissions" = $1, "description" = $2, "updatedAt" = NOW()
-       WHERE "rolePolicyId" = $3 RETURNING *`,
-      [JSON.stringify(permissions), description ?? null, existing.rolePolicyId],
-    );
-    await loadOrgRolePolicies();
-    return rowToPolicy(row!);
+export async function invalidateOrgRolePolicies(): Promise<void> {
+  const nextVersion = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    await policyVersionCache.set('version', nextVersion);
+  } catch {
+    // Best-effort — local reload still runs below.
   }
-
-  const row = await queryOne<DbIdentityRolePolicy>(
-    `INSERT INTO "identityRolePolicy" ("organizationId", "roleName", "description", "permissions", "isSystem", "isActive")
-     VALUES ($1, $2, $3, $4, false, true) RETURNING *`,
-    [organizationId, roleName, description ?? null, JSON.stringify(permissions)],
-  );
-  await loadOrgRolePolicies();
-  return rowToPolicy(row!);
-}
-
-/**
- * Delete a custom org-specific role policy.
- * The system default will take effect after deletion.
- */
-async function deleteOrgRolePolicy(organizationId: string, roleName: string): Promise<void> {
-  await queryOne(`DELETE FROM "identityRolePolicy" WHERE "organizationId" = $1 AND "roleName" = $2 AND "isSystem" = false`, [
-    organizationId,
-    roleName,
-  ]);
   await loadOrgRolePolicies();
 }
 
 /**
- * List all role policies (system + org-specific) for display.
+ * Periodic convergence for callers that never pass through the async
+ * middleware (use-case-level `checkPermission`). Returns the timer so tests
+ * and shutdown can cancel it.
  */
-async function listAllRolePolicies(organizationId?: string): Promise<RolePolicy[]> {
-  if (organizationId) {
-    return getRolePoliciesForOrg(organizationId);
-  }
-  return DEFAULT_ROLE_POLICIES;
+export function startOrgPolicyRefresher(intervalMs = REFRESHER_INTERVAL_MS): NodeJS.Timeout {
+  const timer = setInterval(() => {
+    void refreshOrgPoliciesIfStale(true);
+  }, intervalMs);
+  timer.unref();
+  return timer;
 }

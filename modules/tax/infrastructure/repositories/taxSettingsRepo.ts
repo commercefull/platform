@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateTaxError } from '../../domain/errors/TaxErrors';
 import type { TaxSettings as DbTaxSettings } from '../../../../libs/db/types';
 
+import { TAX_SETTINGS_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -49,11 +50,11 @@ function taxSettingsInsertValues(params: TaxSettingsCreateParams, now: string): 
 
 class TaxSettingsRepo {
   async findById(id: string): Promise<TaxSettings | null> {
-    return await queryOne<DbTaxSettings>(`SELECT * FROM "taxSettings" WHERE "taxSettingsId" = $1`, [id]);
+    return await queryOne<DbTaxSettings>(`SELECT ${TAX_SETTINGS_COLUMNS} FROM "taxSettings" WHERE "taxSettingsId" = $1`, [id]);
   }
 
   async findByMerchant(organizationId: string): Promise<TaxSettings | null> {
-    return await queryOne<DbTaxSettings>(`SELECT * FROM "taxSettings" WHERE "organizationId" = $1`, [organizationId]);
+    return await queryOne<DbTaxSettings>(`SELECT ${TAX_SETTINGS_COLUMNS} FROM "taxSettings" WHERE "organizationId" = $1`, [organizationId]);
   }
 
   async create(params: TaxSettingsCreateParams): Promise<TaxSettings> {

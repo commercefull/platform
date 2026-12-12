@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateSupplierEntityError } from '../../domain/errors/SupplierErrors';
 import type { SupplierProduct as DbSupplierProduct } from '../../../../libs/db/types';
 
+import { SUPPLIER_PRODUCT_COLUMNS } from 'libs/db/columns';
 type SupplierProductStatus = 'active' | 'inactive' | 'discontinued' | 'pending';
 
 type SupplierProduct = DbSupplierProduct;
@@ -14,18 +15,20 @@ export type SupplierProductUpdateParams = Partial<
 
 class SupplierProductRepo {
   async findById(id: string): Promise<SupplierProduct | null> {
-    return await queryOne<DbSupplierProduct>(`SELECT * FROM "supplierProduct" WHERE "supplierProductId" = $1`, [id]);
+    return await queryOne<DbSupplierProduct>(`SELECT ${SUPPLIER_PRODUCT_COLUMNS} FROM "supplierProduct" WHERE "supplierProductId" = $1`, [
+      id,
+    ]);
   }
 
   async findBySupplierId(supplierId: string, activeOnly = false): Promise<SupplierProduct[]> {
-    let sql = `SELECT * FROM "supplierProduct" WHERE "supplierId" = $1`;
+    let sql = `SELECT ${SUPPLIER_PRODUCT_COLUMNS} FROM "supplierProduct" WHERE "supplierId" = $1`;
     if (activeOnly) sql += ` AND "status" = 'active'`;
     sql += ` ORDER BY "isPreferred" DESC, "unitCostCents" ASC`;
     return (await query<DbSupplierProduct[]>(sql, [supplierId])) || [];
   }
 
   async findByProduct(productId: string, productVariantId?: string): Promise<SupplierProduct[]> {
-    let sql = `SELECT * FROM "supplierProduct" WHERE "productId" = $1`;
+    let sql = `SELECT ${SUPPLIER_PRODUCT_COLUMNS} FROM "supplierProduct" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
 
     if (productVariantId) {
@@ -38,15 +41,24 @@ class SupplierProductRepo {
   }
 
   async findBySku(sku: string): Promise<SupplierProduct[]> {
-    return (await query<DbSupplierProduct[]>(`SELECT * FROM "supplierProduct" WHERE "sku" = $1 ORDER BY "unitCostCents" ASC`, [sku])) || [];
+    return (
+      (await query<DbSupplierProduct[]>(
+        `SELECT ${SUPPLIER_PRODUCT_COLUMNS} FROM "supplierProduct" WHERE "sku" = $1 ORDER BY "unitCostCents" ASC`,
+        [sku],
+      )) || []
+    );
   }
 
   async findBySupplierSku(supplierSku: string): Promise<SupplierProduct[]> {
-    return (await query<DbSupplierProduct[]>(`SELECT * FROM "supplierProduct" WHERE "supplierSku" = $1`, [supplierSku])) || [];
+    return (
+      (await query<DbSupplierProduct[]>(`SELECT ${SUPPLIER_PRODUCT_COLUMNS} FROM "supplierProduct" WHERE "supplierSku" = $1`, [
+        supplierSku,
+      ])) || []
+    );
   }
 
   async findPreferred(productId: string, productVariantId?: string): Promise<SupplierProduct | null> {
-    let sql = `SELECT * FROM "supplierProduct" WHERE "productId" = $1 AND "isPreferred" = true AND "status" = 'active'`;
+    let sql = `SELECT ${SUPPLIER_PRODUCT_COLUMNS} FROM "supplierProduct" WHERE "productId" = $1 AND "isPreferred" = true AND "status" = 'active'`;
     const params: unknown[] = [productId];
 
     if (productVariantId) {
@@ -60,10 +72,10 @@ class SupplierProductRepo {
 
   async findByStatus(status: SupplierProductStatus, limit = 100): Promise<SupplierProduct[]> {
     return (
-      (await query<DbSupplierProduct[]>(`SELECT * FROM "supplierProduct" WHERE "status" = $1 ORDER BY "supplierId" LIMIT $2`, [
-        status,
-        limit,
-      ])) || []
+      (await query<DbSupplierProduct[]>(
+        `SELECT ${SUPPLIER_PRODUCT_COLUMNS} FROM "supplierProduct" WHERE "status" = $1 ORDER BY "supplierId" LIMIT $2`,
+        [status, limit],
+      )) || []
     );
   }
 

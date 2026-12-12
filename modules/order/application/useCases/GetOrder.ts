@@ -16,6 +16,7 @@ export class GetOrderCommand {
     public readonly orderId?: string,
     public readonly orderNumber?: string,
     public readonly customerId?: string, // For authorization check
+    public readonly organizationId?: string, // Tenant scope — order's store must belong to this org
   ) {
     if (!orderId && !orderNumber) {
       throw new OrderIdOrNumberRequiredError();
@@ -123,9 +124,9 @@ export class GetOrderUseCase {
     let order: Order | null = null;
 
     if (command.orderId) {
-      order = await this.orderRepository.findById(command.orderId);
+      order = await this.orderRepository.findById(command.orderId, command.organizationId);
     } else if (command.orderNumber) {
-      order = await this.orderRepository.findByOrderNumber(command.orderNumber);
+      order = await this.orderRepository.findByOrderNumber(command.orderNumber, command.organizationId);
     }
 
     if (!order) {

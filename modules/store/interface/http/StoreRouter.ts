@@ -7,6 +7,7 @@ import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { StoreController } from './StoreController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess } from '../../../../libs/rbac/middleware';
 import {
   assignSalesChannel,
   createSalesChannel,
@@ -30,7 +31,8 @@ import {
 const router = createHttpRouter();
 const storeController = new StoreController();
 
-router.use(isOrganizationLoggedIn);
+router.use(['/stores', '/markets'], isOrganizationLoggedIn);
+router.use(['/stores', '/markets'], requireResourceAccess('store'));
 
 router.get('/stores/channels', asyncHandler(listSalesChannels));
 router.post('/stores/channels', asyncHandler(createSalesChannel));

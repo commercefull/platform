@@ -28,6 +28,13 @@ jest.mock('../../../libs/uuid', () => ({
   generateUUID: jest.fn(() => 'checkout-uuid-123'),
 }));
 
+jest.mock('../../../libs/db', () => ({
+  query: jest.fn(),
+  queryOne: jest.fn(),
+  // In-memory doubles don't lock — run the closure directly (INT-04).
+  withTransaction: async (fn: (client?: unknown) => Promise<unknown>) => fn(),
+}));
+
 jest.mock('../../../libs/logger', () => ({
   logger: { warn: jest.fn(), warning: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
@@ -39,8 +46,11 @@ function lazyMock<T extends object>(): jest.Mocked<T> {
   return new Proxy({} as jest.Mocked<T>, {
     get(target, prop) {
       if (prop === 'then') return undefined;
-      if (!cache.has(prop)) cache.set(prop, jest.fn());
-      return cache.get(prop);
+      // Lock-read doubles (e.g. findByIdForUpdate) share the base mock —
+      // in-memory test doubles have no row locking (INT-04).
+      const base = typeof prop === 'string' && prop.endsWith('ForUpdate') ? prop.slice(0, -'ForUpdate'.length) : prop;
+      if (!cache.has(base)) cache.set(base, jest.fn());
+      return cache.get(base);
     },
     // `in` checks (e.g. `'send' in service`) must see every port method
     has(target, prop) {

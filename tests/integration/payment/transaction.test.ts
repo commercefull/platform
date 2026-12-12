@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { SEEDED_METHOD_CONFIG_ID, SEEDED_ORDER_ID } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Payment Transaction Tests', () => {
   let client: AxiosInstance;

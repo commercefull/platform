@@ -16,6 +16,7 @@ import {
   rebuildRecommendationsUseCase,
 } from '../../application/useCases/wired';
 import { GetRecommendationsCommand } from '../../application/useCases/GetRecommendations';
+import { parsePagination } from 'libs/validation';
 
 function orgId(req: HttpRequest): string {
   const user = req.user as { organizationId?: string; id?: string } | undefined;
@@ -62,7 +63,7 @@ export const previewPlacement = async (req: HttpRequest, res: HttpResponse): Pro
       placement as string,
       [req.params.productId],
       { organizationId: orgId(req) },
-      limit ? parseInt(limit as string, 10) : undefined,
+      limit ? parsePagination({ limit }).limit : undefined,
     ),
   );
   successResponse(res, result);

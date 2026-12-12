@@ -2,14 +2,14 @@ import type { ReturnRequest, ReturnStatus, ReturnType, ReturnItem } from '../ent
 import type { StoreCreditLedgerEntry, CustomerStoreCreditBalance } from '../entities/StoreCredit';
 
 export interface ReturnRequestRepository {
-  findById(id: string): Promise<ReturnRequest | null>;
-  findByReturnNumber(returnNumber: string): Promise<ReturnRequest | null>;
-  findByOrderId(orderId: string): Promise<ReturnRequest[]>;
-  findByCustomerId(customerId: string, limit?: number, offset?: number): Promise<ReturnRequest[]>;
-  findByStatus(status: ReturnStatus, limit?: number, offset?: number): Promise<ReturnRequest[]>;
-  findPending(limit?: number): Promise<ReturnRequest[]>;
-  findInTransit(limit?: number): Promise<ReturnRequest[]>;
-  findNeedingInspection(limit?: number): Promise<ReturnRequest[]>;
+  findById(id: string, organizationId?: string): Promise<ReturnRequest | null>;
+  findByReturnNumber(returnNumber: string, organizationId?: string): Promise<ReturnRequest | null>;
+  findByOrderId(orderId: string, organizationId?: string): Promise<ReturnRequest[]>;
+  findByCustomerId(customerId: string, limit?: number, offset?: number, organizationId?: string, cursor?: string): Promise<ReturnRequest[]>;
+  findByStatus(status: ReturnStatus, limit?: number, offset?: number, organizationId?: string, cursor?: string): Promise<ReturnRequest[]>;
+  findPending(limit?: number, organizationId?: string): Promise<ReturnRequest[]>;
+  findInTransit(limit?: number, organizationId?: string): Promise<ReturnRequest[]>;
+  findNeedingInspection(limit?: number, organizationId?: string): Promise<ReturnRequest[]>;
 
   create(returnRequest: ReturnRequest): Promise<ReturnRequest>;
   update(returnRequest: ReturnRequest): Promise<ReturnRequest | null>;

@@ -107,3 +107,4 @@ export const createTaxRateUseCase = new CreateTaxRateUseCase(taxCommandAdapter);
 export { taxQueryRepository, taxCommandRepository };
 
 export { TaxQueryRepository };
+export { CalculateOrderTaxCommand } from './useCases/CalculateOrderTax';

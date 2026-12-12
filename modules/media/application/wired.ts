@@ -24,7 +24,11 @@ export const downloadImageUseCase = new DownloadImageUseCase(processImageUseCase
 export const damIntegrationService = new HttpDamIntegrationService();
 export const listDamAssetsUseCase = new ListDamAssetsUseCase(damIntegrationService);
 export const importDamAssetUseCase = new ImportDamAssetUseCase(damIntegrationService, processImageUseCase);
-export const linkDamAssetUseCase = new LinkDamAssetUseCase(damIntegrationService, mediaRepository, process.env.DAM_DELIVERY_MODE === 'proxy' ? 'proxy' : 'public');
+export const linkDamAssetUseCase = new LinkDamAssetUseCase(
+  damIntegrationService,
+  mediaRepository,
+  process.env.DAM_DELIVERY_MODE === 'proxy' ? 'proxy' : 'public',
+);
 export const proxyDamImageUseCase = new ProxyDamImageUseCase(damIntegrationService);
 export const downloadDamAssetPreviewUseCase = new DownloadDamAssetPreviewUseCase(damIntegrationService);
 export const uploadMediaUseCase = new UploadMediaUseCase(mediaRepository as unknown as ConstructorParameters<typeof UploadMediaUseCase>[0]);

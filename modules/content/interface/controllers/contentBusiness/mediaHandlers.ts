@@ -18,6 +18,7 @@ import type {
   UpdateMediaFolderBody,
   TrackMediaUsageBody,
 } from './types';
+import { parsePagination } from 'libs/validation';
 
 /** Media, media-folder, and media-usage handlers. */
 export class MediaHandlers {
@@ -26,8 +27,8 @@ export class MediaHandlers {
   // Media Handlers
 
   getMedia = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = parsePagination(req.query, 20).offset;
     const folderId = req.query.folderId as string | undefined;
     const fileType = req.query.fileType as string | undefined;
 

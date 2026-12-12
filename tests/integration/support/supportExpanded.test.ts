@@ -36,7 +36,8 @@
 
 import { AxiosInstance } from 'axios';
 import { createTestAgent } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 const TEST_PRODUCT_ID = '00000000-0000-0000-0000-000000000001';
 

@@ -101,7 +101,10 @@ async function createPool(input: {
 }
 
 async function findPoolById(poolId: string): Promise<InventoryPool | null> {
-  const row = await queryOne<DbInventoryPool>('SELECT * FROM "inventoryPool" WHERE "inventoryPoolId" = $1', [poolId]);
+  const row = await queryOne<DbInventoryPool>(
+    'SELECT "inventoryPoolId", "name", "ownerType", "ownerId", "poolType", "allocationStrategy", "reservationPolicy", "isActive", "createdAt", "updatedAt" FROM "inventoryPool" WHERE "inventoryPoolId" = $1',
+    [poolId],
+  );
   if (!row) return null;
 
   const locationRows = await query<DbInventoryPoolLocation[]>(

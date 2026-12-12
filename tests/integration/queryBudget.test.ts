@@ -10,8 +10,9 @@
  */
 
 import type { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, loginTestUser } from './testUtils';
+import { loginTestAdmin, loginTestUser } from './testUtils';
 import { expectQueryBudget } from './helpers/queryBudget';
+import { createTestClient } from './testUtils';
 
 describe('Endpoint query-count budget tests', () => {
   let client: AxiosInstance;

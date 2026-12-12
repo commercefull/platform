@@ -41,7 +41,9 @@ export class StorageServiceFactory {
     const baseUrl = process.env.MEDIA_BASE_URL || process.env.STORAGE_LOCAL_URL || 'http://localhost:3000/uploads';
 
     if (process.env.NODE_ENV === 'production' && !process.env.MEDIA_BASE_URL) {
-      logger.warn('MEDIA_BASE_URL is not set — uploads will be served from the app origin (sandboxed, but a dedicated media origin is recommended)');
+      logger.warn(
+        'MEDIA_BASE_URL is not set — uploads will be served from the app origin (sandboxed, but a dedicated media origin is recommended)',
+      );
     }
 
     return new LocalStorageService(baseDir, baseUrl);

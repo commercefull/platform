@@ -10,11 +10,11 @@ export class ManageAdminBasketUseCase {
   async findExpiredBaskets() {
     return this.repo.findExpiredBaskets();
   }
-  async findById(basketId: string) {
-    return this.repo.findById(basketId);
+  async findById(basketId: string, organizationId?: string) {
+    return this.repo.findById(basketId, organizationId);
   }
-  async findSummaries(limit?: number, offset?: number) {
-    return this.repo.findSummaries(limit, offset);
+  async findSummaries(limit?: number, offset?: number, organizationId?: string) {
+    return this.repo.findSummaries(limit, offset, organizationId);
   }
   async getOrCreateForMerge(basketId: string): Promise<{ basket: Basket; isNew: boolean }> {
     const existing = await this.repo.findById(basketId);

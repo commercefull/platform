@@ -15,8 +15,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, expectStatus } from '../testUtils';
+import { expectStatus } from '../testUtils';
 import { randomUUID } from 'node:crypto';
+import { createTestClient } from '../testUtils';
 
 describe('SCIM 2.0 API', () => {
   let client: AxiosInstance;

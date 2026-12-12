@@ -1,15 +1,8 @@
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { ADMIN_CREDENTIALS } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Content Media & Redirects API', () => {
   let client: AxiosInstance;
@@ -27,7 +20,6 @@ describe('Content Media & Redirects API', () => {
         headers: { 'X-Test-Request': 'true' },
       });
       adminToken = loginResponse.data?.accessToken || '';
-      if (!adminToken) return;
     } catch {
       adminToken = '';
       return;

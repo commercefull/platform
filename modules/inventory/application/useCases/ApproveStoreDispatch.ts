@@ -15,8 +15,8 @@ export class ApproveStoreDispatchUseCase {
     private readonly inventoryRepository: ApproveDispatchInventoryPort,
   ) {}
 
-  async execute(dispatchId: string, approvedBy: string): Promise<Record<string, unknown>> {
-    const dispatch = await this.dispatchRepository.findById(dispatchId);
+  async execute(dispatchId: string, approvedBy: string, organizationId?: string): Promise<Record<string, unknown>> {
+    const dispatch = await this.dispatchRepository.findById(dispatchId, organizationId);
     if (!dispatch) {
       throw new StoreDispatchNotFoundError(dispatchId);
     }

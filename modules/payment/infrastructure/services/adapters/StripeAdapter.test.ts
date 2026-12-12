@@ -161,4 +161,167 @@ describe('StripeAdapter', () => {
       expect(result.errorCode).toBe('card_declined');
     });
   });
+
+  describe('normalize', () => {
+    it('should return null without an object id', () => {
+      expect(adapter.normalize({ type: 'payment_intent.succeeded', data: { object: {} } })).toBeNull();
+    });
+
+    it.each([
+      ['payment_intent.succeeded', 'payment_succeeded'],
+      ['payment_intent.payment_failed', 'payment_failed'],
+      ['charge.refunded', 'refund_completed'],
+    ])('should map %s to %s', (type, expected) => {
+      const event = adapter.normalize({ type, data: { object: { id: 'pi_1' } } });
+      expect(event?.type).toBe(expected);
+      expect(event?.externalTransactionId).toBe('pi_1');
+    });
+
+    it('should map last_payment_error fields on failed payments', () => {
+      const event = adapter.normalize({
+        type: 'payment_intent.payment_failed',
+        data: { object: { id: 'pi_2', last_payment_error: { code: 'card_declined', message: 'No funds' } } },
+      });
+      expect(event?.errorCode).toBe('card_declined');
+      expect(event?.errorMessage).toBe('No funds');
+    });
+
+    it('should fall back to default error fields when last_payment_error is absent', () => {
+      const event = adapter.normalize({ type: 'payment_intent.payment_failed', data: { object: { id: 'pi_3' } } });
+      expect(event?.errorCode).toBe('payment_failed');
+      expect(event?.errorMessage).toBe('Payment failed');
+    });
+
+    it('should return null for unmapped event types', () => {
+      expect(adapter.normalize({ type: 'customer.created', data: { object: { id: 'c_1' } } })).toBeNull();
+    });
+  });
+
+  describe('HTTP operations', () => {
+    const cfg = { apiKey: 'sk_test', webhookSecret: 'whsec', testMode: true };
+    const req = { orderId: 'o-1', amountCents: 1000, currency: 'usd' };
+    const jsonRes = (body: unknown, ok = true, status = 200) => ({ ok, status, json: () => Promise.resolve(body) }) as unknown as Response;
+    const mockFetch = (r: Response) => {
+      global.fetch = jest.fn(async () => r) as unknown as typeof fetch;
+      return global.fetch as jest.Mock;
+    };
+
+    it('should report pending for non-authorized statuses and surface next_action url', async () => {
+      mockFetch(jsonRes({ id: 'pi_1', status: 'requires_action', next_action: { url: 'https://3ds' } }));
+      const res = await adapter.initiatePayment(req, cfg);
+      expect(res.status).toBe('pending');
+      expect(res.redirectUrl).toBe('https://3ds');
+    });
+
+    it('should report authorized for requires_capture', async () => {
+      mockFetch(jsonRes({ id: 'pi_2', status: 'requires_capture' }));
+      const res = await adapter.initiatePayment(req, cfg);
+      expect(res.status).toBe('authorized');
+    });
+
+    it('should fall back to generic error fields on initiate failure', async () => {
+      mockFetch(jsonRes({}, false, 500));
+      const res = await adapter.initiatePayment(req, cfg);
+      expect(res.errorCode).toBe('stripe_error');
+      expect(res.errorMessage).toBe('Stripe API error');
+    });
+
+    it('should capture with amount_to_capture', async () => {
+      const m = mockFetch(jsonRes({}));
+      const res = await adapter.capturePayment({ externalTransactionId: 'pi_1', amountCents: 300 }, cfg);
+      const body = (m.mock.calls[0] as [string, { body?: string; headers?: Record<string, string> }])[1].body as unknown as URLSearchParams;
+      expect(body.get('amount_to_capture')).toBe('300');
+      expect(res.success).toBe(true);
+    });
+
+    it('should capture without amount_to_capture when absent', async () => {
+      const m = mockFetch(jsonRes({}));
+      await adapter.capturePayment({ externalTransactionId: 'pi_1' }, cfg);
+      const body = (m.mock.calls[0] as [string, { body?: string; headers?: Record<string, string> }])[1].body as unknown as URLSearchParams;
+      expect(body.get('amount_to_capture')).toBeNull();
+    });
+
+    it('should map capture failures', async () => {
+      mockFetch(jsonRes({ error: { code: 'exp', message: 'gone' } }, false, 400));
+      const res = await adapter.capturePayment({ externalTransactionId: 'pi_1' }, cfg);
+      expect(res.errorCode).toBe('exp');
+      expect(res.errorMessage).toBe('gone');
+    });
+
+    it('should fall back to generic capture error fields', async () => {
+      mockFetch(jsonRes({}, false, 500));
+      const res = await adapter.capturePayment({ externalTransactionId: 'pi_1' }, cfg);
+      expect(res.errorMessage).toBe('Capture failed');
+    });
+
+    it('should void with the provided cancellation reason', async () => {
+      const m = mockFetch(jsonRes({}));
+      const res = await adapter.voidPayment({ externalTransactionId: 'pi_1', reason: 'fraudulent' }, cfg);
+      const body = (m.mock.calls[0] as [string, { body?: string; headers?: Record<string, string> }])[1].body as unknown as URLSearchParams;
+      expect(body.get('cancellation_reason')).toBe('fraudulent');
+      expect(res.success).toBe(true);
+    });
+
+    it('should default the void cancellation reason', async () => {
+      const m = mockFetch(jsonRes({}));
+      await adapter.voidPayment({ externalTransactionId: 'pi_1' }, cfg);
+      const body = (m.mock.calls[0] as [string, { body?: string; headers?: Record<string, string> }])[1].body as unknown as URLSearchParams;
+      expect(body.get('cancellation_reason')).toBe('requested_by_customer');
+    });
+
+    it('should map void failures', async () => {
+      mockFetch(jsonRes({ error: { code: 'v', message: 'no' } }, false, 400));
+      const res = await adapter.voidPayment({ externalTransactionId: 'pi_1' }, cfg);
+      expect(res.errorCode).toBe('v');
+    });
+
+    it('should refund with reason and return the refund id', async () => {
+      const m = mockFetch(jsonRes({ id: 're_1' }));
+      const res = await adapter.refundPayment(
+        { externalTransactionId: 'pi_1', amountCents: 200, currency: 'usd', reason: 'duplicate' },
+        cfg,
+      );
+      const body = (m.mock.calls[0] as [string, { body?: string; headers?: Record<string, string> }])[1].body as unknown as URLSearchParams;
+      expect(body.get('reason')).toBe('duplicate');
+      expect(body.get('amount')).toBe('200');
+      expect(res.externalRefundId).toBe('re_1');
+    });
+
+    it('should omit reason when absent', async () => {
+      const m = mockFetch(jsonRes({ id: 're_2' }));
+      await adapter.refundPayment({ externalTransactionId: 'pi_1', amountCents: 1, currency: 'usd' }, cfg);
+      const body = (m.mock.calls[0] as [string, { body?: string; headers?: Record<string, string> }])[1].body as unknown as URLSearchParams;
+      expect(body.get('reason')).toBeNull();
+    });
+
+    it('should map refund failures', async () => {
+      mockFetch(jsonRes({ error: { code: 'r', message: 'no' } }, false, 400));
+      const res = await adapter.refundPayment({ externalTransactionId: 'pi_1', amountCents: 1, currency: 'usd' }, cfg);
+      expect(res.errorCode).toBe('r');
+    });
+
+    it.each([200, 500])('checkHealth should reflect res.ok for status %s', async status => {
+      mockFetch(jsonRes({}, status === 200, status));
+      const res = await adapter.checkHealth(cfg);
+      expect(res.healthy).toBe(status === 200);
+      expect(res.message).toBe(status === 200 ? undefined : `Stripe API returned ${status}`);
+    });
+
+    it('checkHealth should be unhealthy on fetch throw', async () => {
+      global.fetch = jest.fn(async () => {
+        throw new Error('dns');
+      }) as unknown as typeof fetch;
+      const res = await adapter.checkHealth(cfg);
+      expect(res.healthy).toBe(false);
+      expect(res.message).toBe('dns');
+    });
+
+    it('checkHealth should fall back to a generic message for non-Error throws', async () => {
+      global.fetch = jest.fn(async () => {
+        throw 'string';
+      }) as unknown as typeof fetch;
+      const res = await adapter.checkHealth(cfg);
+      expect(res.message).toBe('Stripe health check failed');
+    });
+  });
 });

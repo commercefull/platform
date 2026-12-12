@@ -1,6 +1,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   activateWarehouse,
   addShippingMethod,
@@ -45,7 +46,8 @@ import {
 } from '../controllers/warehouseBusinessController';
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use(['/warehouses', '/organizations/:organizationId/warehouses'], isOrganizationLoggedIn);
+router.use(['/warehouses', '/organizations/:organizationId/warehouses'], requireResourceAccess('warehouse'), requireStoreAccess());
 
 // ========== WAREHOUSE CRUD ROUTES ==========
 
@@ -67,8 +69,8 @@ router.delete('/warehouses/:id', asyncHandler(deleteWarehouse));
 
 // Warehouse status management
 router.post('/warehouses/:id/default', asyncHandler(setDefaultWarehouse));
-router.post('/warehouses/:id/activate', asyncHandler(activateWarehouse));
-router.post('/warehouses/:id/deactivate', asyncHandler(deactivateWarehouse));
+router.post('/warehouses/:id/activate', requirePermission('warehouse', 'update'), asyncHandler(activateWarehouse));
+router.post('/warehouses/:id/deactivate', requirePermission('warehouse', 'update'), asyncHandler(deactivateWarehouse));
 
 // Shipping method management
 router.post('/warehouses/:id/shipping-methods', asyncHandler(addShippingMethod));
@@ -98,7 +100,7 @@ router.delete('/warehouses/:id/bins/:binId', asyncHandler(deleteBin));
 router.post('/warehouses/:id/receiving', asyncHandler(createReceiving));
 router.get('/warehouses/:id/receiving', asyncHandler(getReceiving));
 router.get('/warehouses/:id/receiving/:receivingId', asyncHandler(getReceivingById));
-router.post('/warehouses/:id/receiving/:receivingId/complete', asyncHandler(completeReceiving));
+router.post('/warehouses/:id/receiving/:receivingId/complete', requirePermission('warehouse', 'update'), asyncHandler(completeReceiving));
 
 // ========== PICK/PACK ROUTES ==========
 
@@ -106,9 +108,17 @@ router.post('/warehouses/:id/pick-pack', asyncHandler(createPickPack));
 router.get('/warehouses/:id/pick-pack', asyncHandler(getPickPacks));
 router.get('/warehouses/:id/pick-pack/:pickPackId', asyncHandler(getPickPackById));
 router.post('/warehouses/:id/pick-pack/:pickPackId/start-picking', asyncHandler(startPicking));
-router.post('/warehouses/:id/pick-pack/:pickPackId/complete-picking', asyncHandler(completePicking));
+router.post(
+  '/warehouses/:id/pick-pack/:pickPackId/complete-picking',
+  requirePermission('warehouse', 'update'),
+  asyncHandler(completePicking),
+);
 router.post('/warehouses/:id/pick-pack/:pickPackId/start-packing', asyncHandler(startPacking));
-router.post('/warehouses/:id/pick-pack/:pickPackId/complete-packing', asyncHandler(completePacking));
-router.post('/warehouses/:id/pick-pack/:pickPackId/assign', asyncHandler(assignPickPack));
+router.post(
+  '/warehouses/:id/pick-pack/:pickPackId/complete-packing',
+  requirePermission('warehouse', 'update'),
+  asyncHandler(completePacking),
+);
+router.post('/warehouses/:id/pick-pack/:pickPackId/assign', requirePermission('warehouse', 'update'), asyncHandler(assignPickPack));
 
 export const warehouseMerchantRouter = router;

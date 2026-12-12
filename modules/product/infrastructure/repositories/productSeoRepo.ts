@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { ProductValidationError, FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductSeo as DbProductSeo } from '../../../../libs/db/types';
 
+import { PRODUCT_SEO_COLUMNS } from 'libs/db/columns';
 export type ProductSeo = DbProductSeo;
 
 export type ProductSeoCreateParams = Omit<ProductSeo, 'productSeoId' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
@@ -32,19 +33,24 @@ function seoInsertValues(params: ProductSeoCreateParams, now: string): unknown[]
 
 class ProductSeoRepo {
   async findById(id: string): Promise<ProductSeo | null> {
-    return await queryOne<DbProductSeo>(`SELECT * FROM "productSeo" WHERE "productSeoId" = $1 AND "deletedAt" IS NULL`, [id]);
+    return await queryOne<DbProductSeo>(
+      `SELECT ${PRODUCT_SEO_COLUMNS} FROM "productSeo" WHERE "productSeoId" = $1 AND "deletedAt" IS NULL`,
+      [id],
+    );
   }
 
   async findByProductId(productId: string): Promise<ProductSeo | null> {
-    return await queryOne<DbProductSeo>(`SELECT * FROM "productSeo" WHERE "productId" = $1 AND "deletedAt" IS NULL`, [productId]);
+    return await queryOne<DbProductSeo>(`SELECT ${PRODUCT_SEO_COLUMNS} FROM "productSeo" WHERE "productId" = $1 AND "deletedAt" IS NULL`, [
+      productId,
+    ]);
   }
 
   async findAll(limit = 100, offset = 0): Promise<ProductSeo[]> {
     return (
-      (await query<DbProductSeo[]>(`SELECT * FROM "productSeo" WHERE "deletedAt" IS NULL ORDER BY "updatedAt" DESC LIMIT $1 OFFSET $2`, [
-        limit,
-        offset,
-      ])) || []
+      (await query<DbProductSeo[]>(
+        `SELECT ${PRODUCT_SEO_COLUMNS} FROM "productSeo" WHERE "deletedAt" IS NULL ORDER BY "updatedAt" DESC LIMIT $1 OFFSET $2`,
+        [limit, offset],
+      )) || []
     );
   }
 

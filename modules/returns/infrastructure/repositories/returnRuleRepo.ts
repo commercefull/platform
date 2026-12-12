@@ -8,6 +8,7 @@ import { ReturnRule, type ReturnRuleProps, type ReturnRuleScope, type RefundMeth
 import type { AttributeCondition } from '../../../../libs/rules/conditions';
 import type { ReturnRule as DbReturnRule } from '../../../../libs/db/types';
 
+import { RETURN_RULE_COLUMNS } from 'libs/db/columns';
 type ReturnRuleRow = DbReturnRule;
 
 function mapToEntity(row: ReturnRuleRow): ReturnRule {
@@ -34,12 +35,14 @@ function mapToEntity(row: ReturnRuleRow): ReturnRule {
 }
 
 async function findActiveRules(): Promise<ReturnRule[]> {
-  const rows = await query<DbReturnRule[]>(`SELECT * FROM "returnRule" WHERE "isActive" = true ORDER BY "priority" DESC`);
+  const rows = await query<DbReturnRule[]>(
+    `SELECT ${RETURN_RULE_COLUMNS} FROM "returnRule" WHERE "isActive" = true ORDER BY "priority" DESC`,
+  );
   return (rows || []).map(mapToEntity);
 }
 
 async function findByScope(scope: ReturnRuleScope, activeOnly = true): Promise<ReturnRule[]> {
-  let sql = `SELECT * FROM "returnRule" WHERE "scope" = $1`;
+  let sql = `SELECT ${RETURN_RULE_COLUMNS} FROM "returnRule" WHERE "scope" = $1`;
   const params: unknown[] = [scope];
   if (activeOnly) {
     sql += ` AND "isActive" = true`;
@@ -50,7 +53,7 @@ async function findByScope(scope: ReturnRuleScope, activeOnly = true): Promise<R
 }
 
 async function findByCategory(categoryId: string, activeOnly = true): Promise<ReturnRule[]> {
-  let sql = `SELECT * FROM "returnRule" WHERE "scope" = 'category' AND "categoryId" = $1`;
+  let sql = `SELECT ${RETURN_RULE_COLUMNS} FROM "returnRule" WHERE "scope" = 'category' AND "categoryId" = $1`;
   const params: unknown[] = [categoryId];
   if (activeOnly) {
     sql += ` AND "isActive" = true`;
@@ -60,7 +63,7 @@ async function findByCategory(categoryId: string, activeOnly = true): Promise<Re
 }
 
 async function findByProduct(productId: string, activeOnly = true): Promise<ReturnRule[]> {
-  let sql = `SELECT * FROM "returnRule" WHERE "scope" = 'product' AND "productId" = $1`;
+  let sql = `SELECT ${RETURN_RULE_COLUMNS} FROM "returnRule" WHERE "scope" = 'product' AND "productId" = $1`;
   const params: unknown[] = [productId];
   if (activeOnly) {
     sql += ` AND "isActive" = true`;
@@ -70,7 +73,7 @@ async function findByProduct(productId: string, activeOnly = true): Promise<Retu
 }
 
 async function findById(returnRuleId: string): Promise<ReturnRule | null> {
-  const row = await queryOne<DbReturnRule>(`SELECT * FROM "returnRule" WHERE "returnRuleId" = $1`, [returnRuleId]);
+  const row = await queryOne<DbReturnRule>(`SELECT ${RETURN_RULE_COLUMNS} FROM "returnRule" WHERE "returnRuleId" = $1`, [returnRuleId]);
   return row ? mapToEntity(row) : null;
 }
 

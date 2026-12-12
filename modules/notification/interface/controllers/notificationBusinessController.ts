@@ -12,6 +12,7 @@ import {
   manageNotificationRecordsUseCase,
 } from '../../application/useCases/wired';
 import { successResponse, errorResponse } from '../../../../libs/apiResponse';
+import { parsePagination } from 'libs/validation';
 
 // Typed body interfaces
 interface CreateNotificationBody {
@@ -73,8 +74,8 @@ interface UserRequest extends HttpRequest {
 // ============================================================================
 
 export const getAllNotifications = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
   const type = req.query.type as string | undefined;
   const notifications = await manageNotificationRecordsUseCase.list(limit, offset, type);
   jsonResponse(res, 200, {
@@ -144,7 +145,7 @@ export const getRecentNotifications = async (req: UserRequest, res: HttpResponse
     jsonResponse(res, 401, { success: false, message: 'User not authenticated' });
     return;
   }
-  const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+  const limit = parsePagination(req.query, 50).limit;
   const notifications = await manageNotificationRecordsUseCase.findByUser(userId, limit);
   jsonResponse(res, 200, { success: true, data: notifications });
 };
@@ -201,8 +202,8 @@ export const getUnreadCount = async (req: UserRequest, res: HttpResponse): Promi
  * GET /business/notifications/batches
  */
 export const listBatches = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
   const batches = await manageNotificationBatchesUseCase.findAll(limit, offset);
   successResponse(res, { batches, limit, offset });
 };

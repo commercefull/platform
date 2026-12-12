@@ -2,6 +2,8 @@ import { query as poolQuery, queryOne as poolQueryOne } from './pool';
 import { query as clientQuery, queryOne as clientQueryOne } from './client';
 export { withTransaction } from './transaction';
 export type { TxClient } from './transaction';
+export { getTransactionClient } from './transactionContext';
+export { isDatabaseConfigured } from './poolConfig';
 
 export const query = async <T>(text: string, params?: Array<unknown>): Promise<T | null> => {
   if (process.env.SERVERLESS === '1') {

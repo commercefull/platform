@@ -1,16 +1,9 @@
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { TEST_CONTENT_TYPE_ID, TEST_CONTENT_PAGE_ID, TEST_CONTENT_TEMPLATE_ID, ADMIN_CREDENTIALS } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
 // Create axios client for tests
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = () => createTestClient();
 
 describe('Content Feature Tests', () => {
   let client: AxiosInstance;
@@ -27,9 +20,6 @@ describe('Content Feature Tests', () => {
     try {
       const loginResponse = await client.post('/business/auth/login', ADMIN_CREDENTIALS, { headers: { 'X-Test-Request': 'true' } });
       adminToken = loginResponse.data?.accessToken || '';
-      if (!adminToken) {
-        return;
-      }
     } catch {
       adminToken = '';
       return;

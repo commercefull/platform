@@ -5,6 +5,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import type { CustomerCurrencyPreference as DbCustomerCurrencyPreference } from '../../../../libs/db/types';
 import { CustomerValidationError, FailedToCreateCustomerError } from '../../domain/errors/CustomerErrors';
 
+import { CUSTOMER_CURRENCY_PREFERENCE_COLUMNS } from 'libs/db/columns';
 // Re-export DB type
 type CustomerCurrencyPreference = DbCustomerCurrencyPreference;
 
@@ -15,27 +16,32 @@ type CustomerCurrencyPreferenceUpdateParams = Partial<Pick<CustomerCurrencyPrefe
 class CustomerCurrencyPreferenceRepo {
   async findById(id: string): Promise<CustomerCurrencyPreference | null> {
     return await queryOne<DbCustomerCurrencyPreference>(
-      `SELECT * FROM "customerCurrencyPreference" WHERE "customerCurrencyPreferenceId" = $1`,
+      `SELECT ${CUSTOMER_CURRENCY_PREFERENCE_COLUMNS} FROM "customerCurrencyPreference" WHERE "customerCurrencyPreferenceId" = $1`,
       [id],
     );
   }
 
   async findByCustomerId(customerId: string): Promise<CustomerCurrencyPreference | null> {
-    return await queryOne<DbCustomerCurrencyPreference>(`SELECT * FROM "customerCurrencyPreference" WHERE "customerId" = $1`, [customerId]);
+    return await queryOne<DbCustomerCurrencyPreference>(
+      `SELECT ${CUSTOMER_CURRENCY_PREFERENCE_COLUMNS} FROM "customerCurrencyPreference" WHERE "customerId" = $1`,
+      [customerId],
+    );
   }
 
   async findByCurrencyId(currencyId: string, limit = 100): Promise<CustomerCurrencyPreference[]> {
     return (
-      (await query<DbCustomerCurrencyPreference[]>(`SELECT * FROM "customerCurrencyPreference" WHERE "currencyId" = $1 LIMIT $2`, [
-        currencyId,
-        limit,
-      ])) || []
+      (await query<DbCustomerCurrencyPreference[]>(
+        `SELECT ${CUSTOMER_CURRENCY_PREFERENCE_COLUMNS} FROM "customerCurrencyPreference" WHERE "currencyId" = $1 LIMIT $2`,
+        [currencyId, limit],
+      )) || []
     );
   }
 
   async findWithAutoDetection(): Promise<CustomerCurrencyPreference[]> {
     return (
-      (await query<DbCustomerCurrencyPreference[]>(`SELECT * FROM "customerCurrencyPreference" WHERE "automaticDetection" = true`)) || []
+      (await query<DbCustomerCurrencyPreference[]>(
+        `SELECT ${CUSTOMER_CURRENCY_PREFERENCE_COLUMNS} FROM "customerCurrencyPreference" WHERE "automaticDetection" = true`,
+      )) || []
     );
   }
 

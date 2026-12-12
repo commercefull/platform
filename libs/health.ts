@@ -16,6 +16,13 @@ interface HealthDependencies {
   checkRedis: () => Promise<void>;
   requiresRedis: boolean;
   timeoutMs?: number;
+  /**
+   * How long a probe result is reused before re-checking, in ms (default
+   * 3000). `/health` and `/ready` are unauthenticated and mounted before
+   * rate limiting — without caching, a request flood amplifies directly
+   * into `SELECT 1` + `PING` load on PostgreSQL/Redis (SEC-04).
+   */
+  checkCacheMs?: number;
 }
 
 const withTimeout = (check: () => Promise<void>, timeoutMs: number): Promise<void> =>
@@ -37,6 +44,22 @@ export function createHealthService(dependencies: HealthDependencies) {
   let started = false;
   let draining = false;
 
+  const cacheMs = dependencies.checkCacheMs ?? 3_000;
+  let cachedChecks: { checks: HealthReport['checks']; expiresAt: number } | null = null;
+  let inflightChecks: Promise<HealthReport['checks']> | null = null;
+
+  const runChecks = async (): Promise<HealthReport['checks']> => {
+    const checks: HealthReport['checks'] = { startup: 'ok', redis: dependencies.requiresRedis ? 'failed' : 'not_required' };
+    const timeoutMs = dependencies.timeoutMs ?? 2_000;
+    const results = await Promise.allSettled([
+      withTimeout(dependencies.checkDatabase, timeoutMs),
+      dependencies.requiresRedis ? withTimeout(dependencies.checkRedis, timeoutMs) : Promise.resolve(),
+    ]);
+    checks.database = results[0].status === 'fulfilled' ? 'ok' : 'failed';
+    if (dependencies.requiresRedis) checks.redis = results[1].status === 'fulfilled' ? 'ok' : 'failed';
+    return checks;
+  };
+
   return {
     markStarted(): void {
       started = true;
@@ -57,16 +80,22 @@ export function createHealthService(dependencies: HealthDependencies) {
         return { status: 'unavailable', timestamp: new Date().toISOString(), checks: { startup } };
       }
 
-      const checks: HealthReport['checks'] = { startup, redis: dependencies.requiresRedis ? 'failed' : 'not_required' };
-      const timeoutMs = dependencies.timeoutMs ?? 2_000;
-      const results = await Promise.allSettled([
-        withTimeout(dependencies.checkDatabase, timeoutMs),
-        dependencies.requiresRedis ? withTimeout(dependencies.checkRedis, timeoutMs) : Promise.resolve(),
-      ]);
-      checks.database = results[0].status === 'fulfilled' ? 'ok' : 'failed';
-      if (dependencies.requiresRedis) checks.redis = results[1].status === 'fulfilled' ? 'ok' : 'failed';
-      const status = checks.database === 'ok' && checks.redis !== 'failed' ? 'ok' : 'unavailable';
-      return { status, timestamp: new Date().toISOString(), checks };
+      // Single-flight + short cache: concurrent/flooded probes share one
+      // in-flight check and reuse the result for `checkCacheMs`.
+      let checks: HealthReport['checks'];
+      if (cachedChecks && cachedChecks.expiresAt > Date.now()) {
+        checks = cachedChecks.checks;
+      } else {
+        inflightChecks ??= runChecks().finally(() => {
+          inflightChecks = null;
+        });
+        checks = await inflightChecks;
+        cachedChecks = { checks, expiresAt: Date.now() + cacheMs };
+      }
+
+      const merged: HealthReport['checks'] = { ...checks, startup };
+      const status = merged.database === 'ok' && merged.redis !== 'failed' ? 'ok' : 'unavailable';
+      return { status, timestamp: new Date().toISOString(), checks: merged };
     },
   };
 }

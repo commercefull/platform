@@ -5,6 +5,7 @@ import type { TriggerType, RuleCondition, ConditionMatchMode, RuleAction, Action
 import { AutomationValidationError } from '../../domain/errors/AutomationErrors';
 import type { AutomationRule as DbAutomationRule, AutomationExecutionLog as DbAutomationExecutionLog } from '../../../../libs/db/types';
 
+import { AUTOMATION_EXECUTION_LOG_COLUMNS, AUTOMATION_RULE_COLUMNS } from 'libs/db/columns';
 type RuleDbRow = DbAutomationRule;
 
 function rowToEntity(row: RuleDbRow): AutomationRule {
@@ -20,14 +21,15 @@ function rowToEntity(row: RuleDbRow): AutomationRule {
 
 export class AutomationRuleRepositoryImpl implements AutomationRuleRepository {
   async findById(id: string): Promise<AutomationRule | null> {
-    const row = await queryOne<DbAutomationRule>(`SELECT * FROM "automationRule" WHERE "automationRuleId" = $1 AND "deletedAt" IS NULL`, [
-      id,
-    ]);
+    const row = await queryOne<DbAutomationRule>(
+      `SELECT ${AUTOMATION_RULE_COLUMNS} FROM "automationRule" WHERE "automationRuleId" = $1 AND "deletedAt" IS NULL`,
+      [id],
+    );
     return row ? rowToEntity(row) : null;
   }
 
   async findAll(activeOnly = false): Promise<AutomationRule[]> {
-    let sql = `SELECT * FROM "automationRule" WHERE "deletedAt" IS NULL`;
+    let sql = `SELECT ${AUTOMATION_RULE_COLUMNS} FROM "automationRule" WHERE "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "priority" DESC, "createdAt" DESC`;
     const rows = await query<RuleDbRow[]>(sql);
@@ -35,7 +37,7 @@ export class AutomationRuleRepositoryImpl implements AutomationRuleRepository {
   }
 
   async findByTriggerType(triggerType: TriggerType, activeOnly = false): Promise<AutomationRule[]> {
-    let sql = `SELECT * FROM "automationRule" WHERE "triggerType" = $1 AND "deletedAt" IS NULL`;
+    let sql = `SELECT ${AUTOMATION_RULE_COLUMNS} FROM "automationRule" WHERE "triggerType" = $1 AND "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "priority" DESC`;
     const rows = await query<RuleDbRow[]>(sql, [triggerType]);
@@ -43,7 +45,7 @@ export class AutomationRuleRepositoryImpl implements AutomationRuleRepository {
   }
 
   async findByOrganization(organizationId: string, activeOnly = false): Promise<AutomationRule[]> {
-    let sql = `SELECT * FROM "automationRule" WHERE "organizationId" = $1 AND "deletedAt" IS NULL`;
+    let sql = `SELECT ${AUTOMATION_RULE_COLUMNS} FROM "automationRule" WHERE "organizationId" = $1 AND "deletedAt" IS NULL`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "priority" DESC, "createdAt" DESC`;
     const rows = await query<RuleDbRow[]>(sql, [organizationId]);
@@ -207,7 +209,7 @@ export class ExecutionLogRepositoryImpl implements ExecutionLogRepository {
 
   async findByRule(ruleId: string, limit = 50): Promise<unknown[]> {
     const rows = await query<DbAutomationExecutionLog[]>(
-      `SELECT * FROM "automationExecutionLog" WHERE "automationRuleId" = $1 ORDER BY "startedAt" DESC LIMIT $2`,
+      `SELECT ${AUTOMATION_EXECUTION_LOG_COLUMNS} FROM "automationExecutionLog" WHERE "automationRuleId" = $1 ORDER BY "startedAt" DESC LIMIT $2`,
       [ruleId, limit],
     );
     return rows || [];
@@ -215,16 +217,17 @@ export class ExecutionLogRepositoryImpl implements ExecutionLogRepository {
 
   async findByCorrelationId(correlationId: string): Promise<unknown[]> {
     const rows = await query<DbAutomationExecutionLog[]>(
-      `SELECT * FROM "automationExecutionLog" WHERE "correlationId" = $1 ORDER BY "startedAt" DESC`,
+      `SELECT ${AUTOMATION_EXECUTION_LOG_COLUMNS} FROM "automationExecutionLog" WHERE "correlationId" = $1 ORDER BY "startedAt" DESC`,
       [correlationId],
     );
     return rows || [];
   }
 
   async findRecent(limit = 50): Promise<unknown[]> {
-    const rows = await query<DbAutomationExecutionLog[]>(`SELECT * FROM "automationExecutionLog" ORDER BY "startedAt" DESC LIMIT $1`, [
-      limit,
-    ]);
+    const rows = await query<DbAutomationExecutionLog[]>(
+      `SELECT ${AUTOMATION_EXECUTION_LOG_COLUMNS} FROM "automationExecutionLog" ORDER BY "startedAt" DESC LIMIT $1`,
+      [limit],
+    );
     return rows || [];
   }
 

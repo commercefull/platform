@@ -18,6 +18,7 @@ import type {
   OrderFulfillmentPackageCreateParams,
   OrderFulfillmentPackageTrackingParams,
 } from '../../domain/repositories/OrderFulfillmentPackageRepository';
+import { ORDER_FULFILLMENT_COLUMNS, ORDER_FULFILLMENT_PACKAGE_COLUMNS } from 'libs/db/columns';
 const toDate = (d: Date | string | null | undefined): Date | undefined => (d == null ? undefined : d instanceof Date ? d : new Date(d));
 const toDateReq = (d: Date | string): Date => (d instanceof Date ? d : new Date(d));
 
@@ -116,9 +117,10 @@ class OrderFulfillmentRepo {
    * Find fulfillment by ID
    */
   async findById(orderFulfillmentId: string): Promise<OrderFulfillment | null> {
-    const row = await queryOne<DbOrderFulfillment>(`SELECT * FROM "orderFulfillment" WHERE "orderFulfillmentId" = $1`, [
-      orderFulfillmentId,
-    ]);
+    const row = await queryOne<DbOrderFulfillment>(
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "orderFulfillmentId" = $1`,
+      [orderFulfillmentId],
+    );
     return row ? mapToFulfillment(row) : null;
   }
 
@@ -126,7 +128,10 @@ class OrderFulfillmentRepo {
    * Find fulfillment by number
    */
   async findByFulfillmentNumber(fulfillmentNumber: string): Promise<OrderFulfillment | null> {
-    const row = await queryOne<DbOrderFulfillment>(`SELECT * FROM "orderFulfillment" WHERE "fulfillmentNumber" = $1`, [fulfillmentNumber]);
+    const row = await queryOne<DbOrderFulfillment>(
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "fulfillmentNumber" = $1`,
+      [fulfillmentNumber],
+    );
     return row ? mapToFulfillment(row) : null;
   }
 
@@ -134,9 +139,10 @@ class OrderFulfillmentRepo {
    * Find all fulfillments for an order
    */
   async findByOrderId(orderId: string): Promise<OrderFulfillment[]> {
-    const results = await query<DbOrderFulfillment[]>(`SELECT * FROM "orderFulfillment" WHERE "orderId" = $1 ORDER BY "createdAt" DESC`, [
-      orderId,
-    ]);
+    const results = await query<DbOrderFulfillment[]>(
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "orderId" = $1 ORDER BY "createdAt" DESC`,
+      [orderId],
+    );
     return (results || []).map(mapToFulfillment);
   }
 
@@ -145,8 +151,7 @@ class OrderFulfillmentRepo {
    */
   async findByStatus(status: FulfillmentStatus, limit: number = 50, offset: number = 0): Promise<OrderFulfillment[]> {
     const results = await query<DbOrderFulfillment[]>(
-      `SELECT * FROM "orderFulfillment" 
-       WHERE "status" = $1 
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "status" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [status, limit, offset],
@@ -158,7 +163,10 @@ class OrderFulfillmentRepo {
    * Find fulfillments by tracking number
    */
   async findByTrackingNumber(trackingNumber: string): Promise<OrderFulfillment[]> {
-    const results = await query<DbOrderFulfillment[]>(`SELECT * FROM "orderFulfillment" WHERE "trackingNumber" = $1`, [trackingNumber]);
+    const results = await query<DbOrderFulfillment[]>(
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "trackingNumber" = $1`,
+      [trackingNumber],
+    );
     return (results || []).map(mapToFulfillment);
   }
 
@@ -167,8 +175,7 @@ class OrderFulfillmentRepo {
    */
   async findByCarrier(carrierCode: string, limit: number = 50, offset: number = 0): Promise<OrderFulfillment[]> {
     const results = await query<DbOrderFulfillment[]>(
-      `SELECT * FROM "orderFulfillment" 
-       WHERE "carrierCode" = $1 
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "carrierCode" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [carrierCode, limit, offset],
@@ -338,8 +345,7 @@ class OrderFulfillmentRepo {
   async findOverdue(): Promise<OrderFulfillment[]> {
     const now = unixTimestamp();
     const results = await query<DbOrderFulfillment[]>(
-      `SELECT * FROM "orderFulfillment" 
-       WHERE "status" NOT IN ('delivered', 'cancelled') 
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "status" NOT IN ('delivered', 'cancelled') 
        AND "estimatedDeliveryDate" IS NOT NULL 
        AND "estimatedDeliveryDate" < $1
        ORDER BY "estimatedDeliveryDate" ASC`,
@@ -353,8 +359,7 @@ class OrderFulfillmentRepo {
    */
   async findShippedToday(): Promise<OrderFulfillment[]> {
     const results = await query<DbOrderFulfillment[]>(
-      `SELECT * FROM "orderFulfillment" 
-       WHERE "status" = 'shipped' 
+      `SELECT ${ORDER_FULFILLMENT_COLUMNS} FROM "orderFulfillment" WHERE "status" = 'shipped' 
        AND DATE("shippedAt") = CURRENT_DATE
        ORDER BY "shippedAt" DESC`,
       [],
@@ -379,7 +384,7 @@ class OrderFulfillmentRepo {
 
   async findPackagesByFulfillment(orderFulfillmentId: string): Promise<OrderFulfillmentPackage[]> {
     const results = await query<DbOrderFulfillmentPackage[]>(
-      `SELECT * FROM "orderFulfillmentPackage" WHERE "orderFulfillmentId" = $1 ORDER BY "createdAt" ASC`,
+      `SELECT ${ORDER_FULFILLMENT_PACKAGE_COLUMNS} FROM "orderFulfillmentPackage" WHERE "orderFulfillmentId" = $1 ORDER BY "createdAt" ASC`,
       [orderFulfillmentId],
     );
     return (results || []).map(mapToPackage);
@@ -444,7 +449,7 @@ class OrderFulfillmentRepo {
 
     if (fields.length === 0) {
       const row = await queryOne<DbOrderFulfillmentPackage>(
-        `SELECT * FROM "orderFulfillmentPackage" WHERE "orderFulfillmentPackageId" = $1`,
+        `SELECT ${ORDER_FULFILLMENT_PACKAGE_COLUMNS} FROM "orderFulfillmentPackage" WHERE "orderFulfillmentPackageId" = $1`,
         [orderFulfillmentPackageId],
       );
       return row ? mapToPackage(row) : null;

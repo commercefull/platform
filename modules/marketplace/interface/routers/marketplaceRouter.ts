@@ -1,9 +1,16 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import { marketplaceController } from '../../application/useCases/wired';
 
 export const marketplaceBusinessRouter = createHttpRouter();
+marketplaceBusinessRouter.use(
+  ['/vendors', '/commission-rules', '/payouts'],
+  isOrganizationLoggedIn,
+  requireResourceAccess('marketplace'),
+  requireStoreAccess(),
+);
 
 // Vendor CRUD + lifecycle
 marketplaceBusinessRouter.get('/vendors', isOrganizationLoggedIn, asyncHandler(marketplaceController.listVendors));

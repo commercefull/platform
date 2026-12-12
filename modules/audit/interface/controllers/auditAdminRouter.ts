@@ -7,16 +7,18 @@
 
 import { createHttpRouter } from 'libs/http';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission } from '../../../../libs/rbac/middleware';
 import { AuditAdminController } from './auditAdminController';
 
 const router = createHttpRouter();
 const controller = new AuditAdminController();
 
-router.use(isOrganizationLoggedIn);
+router.use('/audit', isOrganizationLoggedIn);
+router.use('/audit', requireResourceAccess('audit'));
 
 router.get('/audit', controller.listLogs);
 router.get('/audit/stats', controller.getStats);
-router.get('/audit/verify', controller.verifyChain);
+router.get('/audit/verify', requirePermission('audit', 'update'), controller.verifyChain);
 router.get('/audit/correlation/:correlationId', controller.findByCorrelationId);
 router.get('/audit/:id', controller.getLog);
 

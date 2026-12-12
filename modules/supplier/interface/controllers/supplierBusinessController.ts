@@ -12,6 +12,33 @@ import {
   SupplierAddressUpdateParams,
   SupplierProductUpdateParams,
 } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
+
+/** SEC-02: caller's org — NULL-org suppliers are platform-shared, org-owned rows restricted. */
+function orgScope(req: HttpRequest, res: HttpResponse): string | null {
+  const organizationId = resolveOrganizationId(req.user);
+  if (!organizationId) {
+    errorResponse(res, 'Forbidden: organization scope required', 403);
+    return null;
+  }
+  return organizationId;
+}
+
+const withinScope = (supplier: { organizationId?: string | null }, organizationId: string): boolean =>
+  !supplier.organizationId || supplier.organizationId === organizationId;
+
+/** SEC-02: verify the supplier belongs to the caller's org before mutating. */
+async function requireOwnedSupplier(req: HttpRequest, res: HttpResponse, id: string): Promise<boolean> {
+  const orgId = orgScope(req, res);
+  if (!orgId) return false;
+  const supplier = await manageSupplierDirectoryUseCase.getSupplierById(id);
+  if (!supplier || !withinScope(supplier as { organizationId?: string | null }, orgId)) {
+    errorResponse(res, 'Supplier not found', 404);
+    return false;
+  }
+  return true;
+}
 
 export const getSuppliers = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { status, isActive, isApproved, minRating, category, tag, currency, search, limit = '50', offset = '0' } = req.query;
@@ -25,21 +52,29 @@ export const getSuppliers = async (req: HttpRequest, res: HttpResponse): Promise
   if (tag) filters.tag = tag as string;
   if (currency) filters.currency = currency as string;
 
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
+
   const suppliers = await manageSupplierDirectoryUseCase.listSuppliers({
     search: search as string | undefined,
     filters: filters as Record<string, unknown>,
-    limit: parseInt(limit as string),
-    offset: parseInt(offset as string),
+    limit: parsePagination({ limit }).limit,
+    offset: parsePagination({ offset }).offset,
   });
 
-  successResponse(res, suppliers);
+  successResponse(
+    res,
+    suppliers.filter(s => withinScope(s as { organizationId?: string | null }, orgId)),
+  );
 };
 
 export const getSupplierById = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   const supplier = await manageSupplierDirectoryUseCase.getSupplierById(id);
 
-  if (!supplier) {
+  if (!supplier || !withinScope(supplier as { organizationId?: string | null }, orgId)) {
     errorResponse(res, `Supplier with ID ${id} not found`, 404);
     return;
   }
@@ -49,9 +84,11 @@ export const getSupplierById = async (req: HttpRequest, res: HttpResponse): Prom
 
 export const getSupplierByCode = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { code } = req.params;
+  const orgId = orgScope(req, res);
+  if (!orgId) return;
   const supplier = await manageSupplierDirectoryUseCase.getSupplierByCode(code);
 
-  if (!supplier) {
+  if (!supplier || !withinScope(supplier as { organizationId?: string | null }, orgId)) {
     errorResponse(res, `Supplier with code ${code} not found`, 404);
     return;
   }
@@ -92,7 +129,12 @@ export const createSupplier = async (req: HttpRequest, res: HttpResponse): Promi
   const body = req.body as SupplierCreateParams & { currency?: string };
 
   try {
-    const supplier = await manageSupplierDirectoryUseCase.createSupplier(buildSupplierCreateParams(body));
+    const orgId = orgScope(req, res);
+    if (!orgId) return;
+    const supplier = await manageSupplierDirectoryUseCase.createSupplier({
+      ...buildSupplierCreateParams(body),
+      organizationId: orgId,
+    });
     successResponse(res, supplier, 201);
   } catch (error) {
     if (error instanceof SupplierValidationError) {
@@ -105,6 +147,7 @@ export const createSupplier = async (req: HttpRequest, res: HttpResponse): Promi
 
 export const updateSupplier = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedSupplier(req, res, id))) return;
   const updateParams = req.body as SupplierUpdateParams;
 
   const supplier = await manageSupplierDirectoryUseCase.updateSupplier(id, updateParams as Record<string, unknown>);
@@ -119,6 +162,7 @@ export const updateSupplier = async (req: HttpRequest, res: HttpResponse): Promi
 
 export const deleteSupplier = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedSupplier(req, res, id))) return;
   const deleted = await manageSupplierDirectoryUseCase.deleteSupplier(id);
 
   if (!deleted) {
@@ -131,6 +175,7 @@ export const deleteSupplier = async (req: HttpRequest, res: HttpResponse): Promi
 
 export const updateSupplierStatus = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedSupplier(req, res, id))) return;
   const { status } = req.body as { status?: SupplierStatus };
 
   const supplier = await manageSupplierDirectoryUseCase.updateSupplierStatus(id, status);
@@ -145,6 +190,7 @@ export const updateSupplierStatus = async (req: HttpRequest, res: HttpResponse):
 
 export const updateSupplierVisibility = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedSupplier(req, res, id))) return;
   const { isVisible } = req.body as { isVisible?: boolean };
 
   const supplier = await manageSupplierDirectoryUseCase.setSupplierVisibility(id, isVisible);
@@ -159,6 +205,7 @@ export const updateSupplierVisibility = async (req: HttpRequest, res: HttpRespon
 
 export const approveSupplier = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedSupplier(req, res, id))) return;
   const supplier = await manageSupplierDirectoryUseCase.approveSupplier(id);
 
   if (!supplier) {
@@ -171,6 +218,7 @@ export const approveSupplier = async (req: HttpRequest, res: HttpResponse): Prom
 
 export const suspendSupplier = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id } = req.params;
+  if (!(await requireOwnedSupplier(req, res, id))) return;
   const supplier = await manageSupplierDirectoryUseCase.suspendSupplier(id);
 
   if (!supplier) {
@@ -190,12 +238,14 @@ export const getSupplierStatistics = async (req: HttpRequest, res: HttpResponse)
 
 export const getSupplierAddresses = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id: supplierId } = req.params;
+  if (!(await requireOwnedSupplier(req, res, supplierId))) return;
   const addresses = await manageSupplierDirectoryUseCase.listAddresses(supplierId);
   successResponse(res, addresses);
 };
 
 export const createSupplierAddress = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id: supplierId } = req.params;
+  if (!(await requireOwnedSupplier(req, res, supplierId))) return;
   const { name, addressLine1, city, state, postalCode, country, addressType, isDefault, contactName, contactEmail, contactPhone, notes } =
     req.body as {
       name: string;
@@ -240,8 +290,19 @@ export const createSupplierAddress = async (req: HttpRequest, res: HttpResponse)
   }
 };
 
+/** SEC-02: resolve a supplier address to its parent supplier and verify org ownership. */
+async function requireOwnedSupplierAddress(req: HttpRequest, res: HttpResponse, addressId: string): Promise<boolean> {
+  const address = (await manageSupplierDirectoryUseCase.getAddress(addressId)) as { supplierId?: string } | null;
+  if (!address?.supplierId) {
+    errorResponse(res, 'Supplier address not found', 404);
+    return false;
+  }
+  return requireOwnedSupplier(req, res, address.supplierId);
+}
+
 export const updateSupplierAddress = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id: supplierAddressId } = req.params;
+  if (!(await requireOwnedSupplierAddress(req, res, supplierAddressId))) return;
   const address = await manageSupplierDirectoryUseCase.updateAddress(
     supplierAddressId,
     req.body as SupplierAddressUpdateParams as Record<string, unknown>,
@@ -257,6 +318,7 @@ export const updateSupplierAddress = async (req: HttpRequest, res: HttpResponse)
 
 export const deleteSupplierAddress = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { id: supplierAddressId } = req.params;
+  if (!(await requireOwnedSupplierAddress(req, res, supplierAddressId))) return;
   const deleted = await manageSupplierDirectoryUseCase.deleteAddress(supplierAddressId);
 
   if (!deleted) {

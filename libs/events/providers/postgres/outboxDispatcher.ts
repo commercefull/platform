@@ -17,10 +17,13 @@
  */
 
 import { getActivePool } from '../../../db/pool';
+import { isDatabaseConfigured } from '../../../db/poolConfig';
 import { outboxRowToPayload, type OutboxEvent } from './outboxWriter';
 import type { EventPayload } from '../../eventTypes';
 import { logger } from '../../../logger';
 
+import { PLATFORM_EVENT_OUTBOX_COLUMNS } from 'libs/db/columns';
+import { propagation, context as otelContext } from '@opentelemetry/api';
 export type OutboxDispatchFn = (payload: EventPayload) => Promise<void>;
 
 const POLL_INTERVAL_MS = 500;
@@ -62,7 +65,7 @@ export function startOutboxDispatcher(intervalMs: number = POLL_INTERVAL_MS, dis
     }
   };
 
-  poll();
+  void poll();
 }
 
 /**
@@ -90,65 +93,62 @@ export async function stopOutboxDispatcher(): Promise<void> {
  * Uses FOR UPDATE SKIP LOCKED for multi-node safety.
  */
 async function dispatchBatch(dispatch: OutboxDispatchFn): Promise<void> {
-  // Skip when no DB is configured (e.g. unit test environment)
-  if (!process.env.POSTGRES_HOST) return;
+  // Skip when no DB is configured (e.g. unit test environment). DATABASE_URL
+  // counts too — Azure/GCP deployments don't set POSTGRES_HOST.
+  if (!isDatabaseConfigured()) return;
 
   const pool = getActivePool();
-  const client = await pool.connect();
 
+  // Re-queue events stranded in 'processing' by a crashed worker. The lock
+  // auto-expires after STALE_LOCK_MS so rows never get stuck forever.
+  const recovered = await pool.query(
+    `UPDATE "platformEventOutbox"
+     SET "status" = 'pending',
+         "lockedBy" = NULL,
+         "lockedAt" = NULL,
+         "updatedAt" = now()
+     WHERE "status" = 'processing'
+       AND "lockedAt" < now() - ($1 || ' milliseconds')::interval
+     RETURNING "eventOutboxId"`,
+    [String(STALE_LOCK_MS)],
+  );
+  if (recovered.rows.length > 0) {
+    logger.warn('Re-queued stale processing outbox events', { count: recovered.rows.length });
+  }
+
+  // Claim pending events. Single atomic UPDATE — no held connection, so slow
+  // handlers below can never starve the pool the way a checked-out
+  // PoolClient multiplexed across parallel updates did (INT-03).
+  const claimResult = await pool.query(
+    `UPDATE "platformEventOutbox"
+     SET "status" = 'processing',
+         "lockedBy" = $1,
+         "lockedAt" = now(),
+         "attempts" = "attempts" + 1,
+         "updatedAt" = now()
+     WHERE "eventOutboxId" IN (
+       SELECT "eventOutboxId" FROM "platformEventOutbox"
+       WHERE "status" = 'pending'
+         AND "nextRetryAt" <= now()
+       ORDER BY "createdAt"
+       LIMIT $2
+       FOR UPDATE SKIP LOCKED
+     )
+     RETURNING *`,
+    [nodeId, BATCH_SIZE],
+  );
+
+  if (claimResult.rows.length === 0) return;
+
+  logger.debug('Outbox dispatcher claimed events', { count: claimResult.rows.length });
+
+  // Dispatch each event — handlers run in parallel for throughput. Status
+  // updates go through the pool, not a held client.
+  inFlight += claimResult.rows.length;
   try {
-    // Re-queue events stranded in 'processing' by a crashed worker. The lock
-    // auto-expires after STALE_LOCK_MS so rows never get stuck forever.
-    const recovered = await client.query(
-      `UPDATE "platformEventOutbox"
-       SET "status" = 'pending',
-           "lockedBy" = NULL,
-           "lockedAt" = NULL,
-           "updatedAt" = now()
-       WHERE "status" = 'processing'
-         AND "lockedAt" < now() - ($1 || ' milliseconds')::interval
-       RETURNING "eventOutboxId"`,
-      [String(STALE_LOCK_MS)],
-    );
-    if (recovered.rows.length > 0) {
-      logger.warn('Re-queued stale processing outbox events', { count: recovered.rows.length });
-    }
-
-    // Claim pending events
-    const claimResult = await client.query(
-      `UPDATE "platformEventOutbox"
-       SET "status" = 'processing',
-           "lockedBy" = $1,
-           "lockedAt" = now(),
-           "attempts" = "attempts" + 1,
-           "updatedAt" = now()
-       WHERE "eventOutboxId" IN (
-         SELECT "eventOutboxId" FROM "platformEventOutbox"
-         WHERE "status" = 'pending'
-           AND "nextRetryAt" <= now()
-         ORDER BY "createdAt"
-         LIMIT $2
-         FOR UPDATE SKIP LOCKED
-       )
-       RETURNING *`,
-      [nodeId, BATCH_SIZE],
-    );
-
-    if (claimResult.rows.length === 0) return;
-
-    logger.debug('Outbox dispatcher claimed events', { count: claimResult.rows.length });
-
-    // Dispatch each event — handlers run in parallel for throughput
-    const dispatchPromises = claimResult.rows.map(row => dispatchOne(client, row as unknown as OutboxEvent, dispatch));
-
-    inFlight += dispatchPromises.length;
-    try {
-      await Promise.all(dispatchPromises);
-    } finally {
-      inFlight -= dispatchPromises.length;
-    }
+    await Promise.all(claimResult.rows.map(row => dispatchOne(row as unknown as OutboxEvent, dispatch)));
   } finally {
-    client.release();
+    inFlight -= claimResult.rows.length;
   }
 }
 
@@ -156,15 +156,21 @@ async function dispatchBatch(dispatch: OutboxDispatchFn): Promise<void> {
  * Dispatch a single outbox event to all registered handlers.
  * Marks the event as 'processed' on success, or schedules a retry on failure.
  */
-async function dispatchOne(client: import('pg').PoolClient, row: OutboxEvent, dispatch: OutboxDispatchFn): Promise<void> {
+async function dispatchOne(row: OutboxEvent, dispatch: OutboxDispatchFn): Promise<void> {
   const payload = outboxRowToPayload(row);
+  const pool = getActivePool();
 
   try {
-    // Dispatch to the eventBus — handlers run with error boundaries
-    await dispatch(payload);
+    // Continue the producer's trace when the row carries W3C context —
+    // outbox dispatch spans join the originating HTTP/GraphQL trace.
+    const carrier: Record<string, string> = {};
+    if (row.traceparent) carrier.traceparent = row.traceparent;
+    if (row.tracestate) carrier.tracestate = row.tracestate;
+    const extracted = propagation.extract(otelContext.active(), carrier);
+    await otelContext.with(extracted, () => dispatch(payload));
 
     // Mark as processed
-    await client.query(
+    await pool.query(
       `UPDATE "platformEventOutbox"
        SET "status" = 'processed',
            "processedAt" = now(),
@@ -187,7 +193,7 @@ async function dispatchOne(client: import('pg').PoolClient, row: OutboxEvent, di
 
     if (row.attempts >= maxAttempts) {
       // Move to dead-letter
-      await client.query(
+      await pool.query(
         `UPDATE "platformEventOutbox"
          SET "status" = 'dead_letter',
              "lastError" = $2,
@@ -208,7 +214,7 @@ async function dispatchOne(client: import('pg').PoolClient, row: OutboxEvent, di
       const backoff = Math.min(BASE_BACKOFF_MS * Math.pow(2, row.attempts - 1), MAX_BACKOFF_MS);
       const nextRetry = new Date(Date.now() + backoff);
 
-      await client.query(
+      await pool.query(
         `UPDATE "platformEventOutbox"
          SET "status" = 'pending',
              "lastError" = $2,
@@ -318,8 +324,7 @@ export async function getOutboxStats(): Promise<{
 export async function listDeadLetterEvents(limit: number = 50): Promise<OutboxEvent[]> {
   const pool = getActivePool();
   const result = await pool.query(
-    `SELECT * FROM "platformEventOutbox"
-     WHERE "status" = 'dead_letter'
+    `SELECT ${PLATFORM_EVENT_OUTBOX_COLUMNS} FROM "platformEventOutbox" WHERE "status" = 'dead_letter'
      ORDER BY "updatedAt" DESC
      LIMIT $1`,
     [limit],

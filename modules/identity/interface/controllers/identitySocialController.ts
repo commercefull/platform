@@ -8,10 +8,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { SocialProvider, SocialProfileData } from '../../domain/entities/SocialAccount';
-import {
-  SocialTokenVerifier,
-  type VerifiedSocialProfile,
-} from '../../domain/services/SocialTokenVerifier';
+import { SocialTokenVerifier, type VerifiedSocialProfile } from '../../domain/services/SocialTokenVerifier';
 import { generateAccessToken } from '../../utils/jwtHelpers';
 import {
   customerSocialLoginUseCase,
@@ -43,11 +40,7 @@ const socialVerifyStub = process.env.SOCIAL_VERIFY_STUB === '1' && process.env.N
  * `profile` payload. Responds 400 and returns null when the stubbed
  * profile is missing id/email.
  */
-async function verifySocialTokens(
-  req: HttpRequest,
-  res: HttpResponse,
-  provider: SocialProvider,
-): Promise<VerifiedSocialProfile | null> {
+async function verifySocialTokens(req: HttpRequest, res: HttpResponse, provider: SocialProvider): Promise<VerifiedSocialProfile | null> {
   const { accessToken, idToken } = req.body as SocialLoginBody;
   if (!socialVerifyStub) return socialTokenVerifier.verify(provider, { accessToken, idToken });
   const p = ((req.body as SocialLoginBody).profile ?? {}) as Record<string, unknown>;

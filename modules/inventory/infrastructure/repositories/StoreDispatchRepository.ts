@@ -2,8 +2,22 @@ import { query, queryOne } from '../../../../libs/db';
 import { StoreDispatch, StoreDispatchItemProps } from '../../domain/entities/StoreDispatch';
 import { StoreDispatchRepository as IStoreDispatchRepository, DispatchFilters } from '../../domain/repositories/StoreDispatchRepository';
 import { PaginationOptions, PaginatedResult } from 'libs/types/pagination';
+import { keysetPredicate, nextCursorFor } from '../../../../libs/db/pagination';
 import { StoreDispatch as DbStoreDispatch, StoreDispatchItem as DbStoreDispatchItem } from '../../../../libs/db/types';
 import { isUuid } from '../../../../libs/uuid';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+import { STORE_DISPATCH_COLUMNS } from 'libs/db/columns';
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const DISPATCH_SORTABLE_COLUMNS = [
+  'dispatchNumber',
+  'status',
+  'requestedAt',
+  'approvedAt',
+  'dispatchedAt',
+  'createdAt',
+  'updatedAt',
+] as const;
 
 // JSONB columns arrive pre-parsed or as JSON strings depending on driver
 // config — normalise both to objects; falsy values map to undefined.
@@ -21,8 +35,14 @@ function toDate(value: string | Date | null | undefined): Date | undefined {
 }
 
 export class StoreDispatchRepository implements IStoreDispatchRepository {
-  async findById(dispatchId: string): Promise<StoreDispatch | null> {
-    const row = await queryOne<DbStoreDispatch>('SELECT * FROM "storeDispatch" WHERE "dispatchId" = $1', [dispatchId]);
+  async findById(dispatchId: string, organizationId?: string): Promise<StoreDispatch | null> {
+    const scope = organizationId
+      ? ` AND EXISTS (SELECT 1 FROM "store" s WHERE s."organizationId" = $2 AND (s."storeId" = "storeDispatch"."fromStoreId" OR s."storeId" = "storeDispatch"."toStoreId"))`
+      : '';
+    const row = await queryOne<DbStoreDispatch>(
+      `SELECT ${STORE_DISPATCH_COLUMNS} FROM "storeDispatch" WHERE "dispatchId" = $1${scope}`,
+      organizationId ? [dispatchId, organizationId] : [dispatchId],
+    );
     if (!row) return null;
 
     const items = await this.findItems(dispatchId);
@@ -30,7 +50,10 @@ export class StoreDispatchRepository implements IStoreDispatchRepository {
   }
 
   async findByNumber(dispatchNumber: string): Promise<StoreDispatch | null> {
-    const row = await queryOne<DbStoreDispatch>('SELECT * FROM "storeDispatch" WHERE "dispatchNumber" = $1', [dispatchNumber]);
+    const row = await queryOne<DbStoreDispatch>(
+      'SELECT "dispatchId", "fromStoreId", "toStoreId", "dispatchNumber", "status", "requestedBy", "approvedBy", "dispatchedBy", "receivedBy", "requestedAt", "approvedAt", "dispatchedAt", "receivedAt", "notes", "metadata", "createdAt", "updatedAt" FROM "storeDispatch" WHERE "dispatchNumber" = $1',
+      [dispatchNumber],
+    );
     if (!row) return null;
 
     const items = await this.findItems(row.dispatchId);
@@ -40,24 +63,37 @@ export class StoreDispatchRepository implements IStoreDispatchRepository {
   async findAll(filters?: DispatchFilters, pagination?: PaginationOptions): Promise<PaginatedResult<StoreDispatch>> {
     const limit = pagination?.limit || 20;
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDirection = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, DISPATCH_SORTABLE_COLUMNS, 'createdAt');
     const { whereClause, params } = this.buildWhereClause(filters);
+
+    if (pagination?.cursor) {
+      const rows = await query<DbStoreDispatch[]>(
+        `SELECT ${STORE_DISPATCH_COLUMNS} FROM "storeDispatch" ${whereClause}${keysetPredicate('dispatchId', params.length + 1)} ORDER BY "dispatchId" DESC LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const itemsByDispatch = await this.findItemsForDispatches((rows || []).map(r => r.dispatchId));
+      const dispatches = (rows || []).map((row: DbStoreDispatch) => this.mapToDispatch(row, itemsByDispatch.get(row.dispatchId) ?? []));
+      return {
+        data: dispatches,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: dispatches.length === limit,
+        length: dispatches.length,
+        nextCursor: nextCursorFor(dispatches, d => d.dispatchId, limit),
+      };
+    }
 
     const countRow = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "storeDispatch" ${whereClause}`, params);
     const total = parseInt(countRow?.count || '0', 10);
 
     const rows = await query<DbStoreDispatch[]>(
-      `SELECT * FROM "storeDispatch" ${whereClause} ORDER BY "${orderBy}" ${orderDirection.toUpperCase()} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      `SELECT ${STORE_DISPATCH_COLUMNS} FROM "storeDispatch" ${whereClause} ORDER BY ${orderClause} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );
 
-    const dispatches = await Promise.all(
-      (rows || []).map(async (row: DbStoreDispatch) => {
-        const items = await this.findItems(row.dispatchId);
-        return this.mapToDispatch(row, items);
-      }),
-    );
+    const itemsByDispatch = await this.findItemsForDispatches((rows || []).map(r => r.dispatchId));
+    const dispatches = (rows || []).map((row: DbStoreDispatch) => this.mapToDispatch(row, itemsByDispatch.get(row.dispatchId) ?? []));
 
     return {
       data: dispatches,
@@ -236,11 +272,32 @@ export class StoreDispatchRepository implements IStoreDispatchRepository {
   }
 
   private async findItems(dispatchId: string): Promise<StoreDispatchItemProps[]> {
-    const rows = await query<DbStoreDispatchItem[]>('SELECT * FROM "storeDispatchItem" WHERE "dispatchId" = $1 ORDER BY "createdAt" ASC', [
-      dispatchId,
-    ]);
+    const rows = await query<DbStoreDispatchItem[]>(
+      'SELECT "dispatchItemId", "dispatchId", "productId", "variantId", "sku", "productName", "requestedQuantity", "dispatchedQuantity", "receivedQuantity", "notes", "createdAt", "updatedAt" FROM "storeDispatchItem" WHERE "dispatchId" = $1 ORDER BY "createdAt" ASC',
+      [dispatchId],
+    );
 
-    return (rows || []).map((row: DbStoreDispatchItem) => ({
+    return (rows || []).map((row: DbStoreDispatchItem) => this.mapItemRow(row));
+  }
+
+  /** Batch item fetch — one query for a whole page of dispatches (PERF-03 N+1). */
+  private async findItemsForDispatches(dispatchIds: string[]): Promise<Map<string, StoreDispatchItemProps[]>> {
+    const map = new Map<string, StoreDispatchItemProps[]>();
+    if (!dispatchIds.length) return map;
+    const rows = await query<DbStoreDispatchItem[]>(
+      'SELECT "dispatchItemId", "dispatchId", "productId", "variantId", "sku", "productName", "requestedQuantity", "dispatchedQuantity", "receivedQuantity", "notes", "createdAt", "updatedAt" FROM "storeDispatchItem" WHERE "dispatchId" = ANY($1) ORDER BY "createdAt" ASC',
+      [dispatchIds],
+    );
+    for (const row of rows || []) {
+      const list = map.get(row.dispatchId) ?? [];
+      list.push(this.mapItemRow(row));
+      map.set(row.dispatchId, list);
+    }
+    return map;
+  }
+
+  private mapItemRow(row: DbStoreDispatchItem): StoreDispatchItemProps {
+    return {
       dispatchItemId: row.dispatchItemId,
       dispatchId: row.dispatchId,
       productId: row.productId,
@@ -251,12 +308,20 @@ export class StoreDispatchRepository implements IStoreDispatchRepository {
       dispatchedQuantity: row.dispatchedQuantity,
       receivedQuantity: row.receivedQuantity,
       notes: row.notes ?? undefined,
-    }));
+    };
   }
 
   private buildWhereClause(filters?: DispatchFilters): { whereClause: string; params: unknown[] } {
     const conditions: string[] = [];
     const params: unknown[] = [];
+
+    // Tenant scope — a dispatch belongs to an org if either endpoint store does.
+    if (filters?.organizationId) {
+      conditions.push(
+        `EXISTS (SELECT 1 FROM "store" s WHERE s."organizationId" = $${params.length + 1} AND (s."storeId" = "storeDispatch"."fromStoreId" OR s."storeId" = "storeDispatch"."toStoreId"))`,
+      );
+      params.push(filters.organizationId);
+    }
 
     if (filters?.fromStoreId) {
       conditions.push(`"fromStoreId" = $${params.length + 1}`);

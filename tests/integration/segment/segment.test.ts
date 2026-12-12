@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Segment Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -18,7 +19,6 @@ describe('Segment Module Integration Tests', () => {
 
   describe('Segment CRUD', () => {
     it('POST /business/segment creates a segment', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/segment',
         {
@@ -33,7 +33,6 @@ describe('Segment Module Integration Tests', () => {
     });
 
     it('GET /business/segment returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/segment', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -52,7 +51,6 @@ describe('Segment Module Integration Tests', () => {
     });
 
     it('GET /business/segment/unknown-id → 404', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/segment/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -90,7 +88,6 @@ describe('Segment Module Integration Tests', () => {
 
   describe('Customer profiles', () => {
     it('GET /business/segment/profiles returns profiles list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/segment/profiles', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -98,7 +95,6 @@ describe('Segment Module Integration Tests', () => {
     });
 
     it('GET /business/segment/profiles/:customerId returns profile', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/segment/profiles/00000000-0000-0000-0000-000000000001', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -106,7 +102,6 @@ describe('Segment Module Integration Tests', () => {
     });
 
     it('POST /business/segment/profiles/:customerId/compute computes profile', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/segment/profiles/00000000-0000-0000-0000-000000000001/compute',
         {},
@@ -116,13 +111,11 @@ describe('Segment Module Integration Tests', () => {
     });
 
     it('POST /business/segment/profiles/recompute-all recomputes all profiles', async () => {
-      if (!orgToken) return;
       const resp = await client.post('/business/segment/profiles/recompute-all', {}, { headers: { Authorization: `Bearer ${orgToken}` } });
       expect(resp.status).toBe(200);
     });
 
     it('GET /business/segment/profiles/:customerId/segments returns membership', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/segment/profiles/00000000-0000-0000-0000-000000000001/segments', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

@@ -18,8 +18,8 @@ jobs:
     name: Lint, Type Check & Deps
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'yarn'
@@ -30,8 +30,8 @@ jobs:
     name: Unit Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'yarn'
@@ -70,8 +70,8 @@ jobs:
       # Social-login tests use stubbed token verification (no real OAuth).
       SOCIAL_VERIFY_STUB: '1'
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'yarn'
@@ -84,32 +84,142 @@ jobs:
       - run: yarn install --frozen-lockfile
       - run: yarn db:migrate
       - run: yarn db:seed
-      - name: Start server
-        run: |
-          npx tsx app.ts &
-          echo $! > .server.pid
-          for i in $(seq 1 30); do
-            if curl -sf http://localhost:3000/health > /dev/null 2>&1; then
-              echo "Server is ready"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Server failed to start"
-          exit 1
+      # No server step: integration tests run in-process via supertest
+      # (tests/integration/appClient.ts), binding an ephemeral port only for
+      # the self-referential media-download case.
       - run: yarn test:int
-      - name: Stop server
-        if: always()
-        run: kill $(cat .server.pid) 2>/dev/null || true
 
   docs-check:
     name: Documentation Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'yarn'
       - run: yarn install --frozen-lockfile
       - run: yarn docs:check
+
+  format-check:
+    name: Prettier Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn format:check
+
+  dead-code:
+    name: Knip (Dead Code)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn code:lint
+
+  indexed-access-ratchet:
+    name: noUncheckedIndexedAccess Ratchet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: npx tsx scripts/check-indexed-access.ts
+
+  storefront-tests:
+    name: Storefront Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn test:storefront
+
+  production-build:
+    name: Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - run: yarn prd:build
+
+  migration-validation:
+    name: Migration Validation (changed files)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - name: 'Validate changed migrations only (ratchet — historical debt excluded)'
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: |
+          BASE="$BASE_REF"
+          git fetch origin "$BASE" --depth=1 || true
+          CHANGED=$(git diff --name-only --diff-filter=AM "origin/$BASE"...HEAD | grep '^migrations/.*\.js$' | xargs -r -n1 basename | paste -sd, - || true)
+          if [ -n "$CHANGED" ]; then
+            echo "Changed migrations: $CHANGED"
+            yarn tsx scripts/validate-migrations.ts --files "$CHANGED"
+          else
+            echo "No migration changes — skipping"
+          fi
+
+  dependency-security:
+    name: Dependency Vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+      - run: yarn install --frozen-lockfile
+      - name: Yarn audit (high severity)
+        run: yarn sec:check
+      - name: OSV-Scanner
+        uses: docker://ghcr.io/google/osv-scanner:v2.7.1
+        with:
+          args: scan source --lockfile=yarn.lock --format=table
+
+  semgrep:
+    name: Semgrep SAST
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.94.0
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # baseline scanning needs the base commit in history
+          fetch-depth: 0
+      - name: 'Semgrep scan (baseline ratchet — new findings block)'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git rev-parse --verify "$BASE_SHA" >/dev/null 2>&1; then
+            semgrep scan --config p/default --metrics=off --baseline-commit "$BASE_SHA"
+          else
+            semgrep scan --config p/default --metrics=off
+          fi

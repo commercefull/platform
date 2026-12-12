@@ -272,7 +272,7 @@ export const setDefaultAddress = async (req: HttpRequest, res: HttpResponse): Pr
 // ============================================================================
 
 export const listCustomers = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { limit = 20, offset = 0, search, status, isVerified } = req.query;
+  const { limit = 20, offset = 0, cursor, search, status, isVerified } = req.query;
 
   const filters: { search?: string; status?: 'active' | 'inactive' | 'suspended'; isVerified?: boolean } = {};
   if (search) filters.search = search as string;
@@ -282,6 +282,7 @@ export const listCustomers = async (req: HttpRequest, res: HttpResponse): Promis
   const customers = await manageCustomersUseCase.findAll(filters, {
     limit: Number(limit),
     offset: Number(offset),
+    cursor: cursor as string | undefined,
   });
 
   respond(req, res, customers);
@@ -317,7 +318,7 @@ export const createCustomer = async (req: HttpRequest, res: HttpResponse): Promi
 };
 
 export const updateCustomer = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { customerId } = req.params;
+  const customerId = req.params.customerId!;
   const command = new UpdateCustomerCommand(
     customerId,
     req.body as {
@@ -338,7 +339,7 @@ export const updateCustomer = async (req: HttpRequest, res: HttpResponse): Promi
 };
 
 export const deleteCustomer = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { customerId } = req.params;
+  const customerId = req.params.customerId!;
   const { reason } = (req.body || {}) as { reason?: string };
 
   const command = new DeleteCustomerCommand(customerId, reason);
@@ -349,7 +350,7 @@ export const deleteCustomer = async (req: HttpRequest, res: HttpResponse): Promi
 };
 
 export const verifyCustomer = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { customerId } = req.params;
+  const customerId = req.params.customerId!;
   const { verificationType = 'email' } = req.body as { verificationType?: 'email' | 'phone' };
 
   const command = new VerifyCustomerCommand(customerId, verificationType);
@@ -360,7 +361,7 @@ export const verifyCustomer = async (req: HttpRequest, res: HttpResponse): Promi
 };
 
 export const deactivateCustomer = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { customerId } = req.params;
+  const customerId = req.params.customerId!;
   const { reason } = (req.body || {}) as { reason?: string };
 
   const command = new DeactivateCustomerCommand(customerId, reason);
@@ -371,7 +372,7 @@ export const deactivateCustomer = async (req: HttpRequest, res: HttpResponse): P
 };
 
 export const reactivateCustomer = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { customerId } = req.params;
+  const customerId = req.params.customerId!;
 
   const command = new ReactivateCustomerCommand(customerId);
   const useCase = reactivateCustomerUseCase;
@@ -400,7 +401,7 @@ const changePassword = async (req: HttpRequest, res: HttpResponse): Promise<void
 // ============================================================================
 
 export const getCustomerAddresses = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { customerId } = req.params;
+  const customerId = req.params.customerId!;
   const useCase = manageAddressesUseCase;
   const addresses = await useCase.getAddresses(customerId);
 
@@ -408,7 +409,7 @@ export const getCustomerAddresses = async (req: HttpRequest, res: HttpResponse):
 };
 
 export const addCustomerAddress = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { customerId } = req.params;
+  const customerId = req.params.customerId!;
   const {
     addressLine1,
     addressLine2,

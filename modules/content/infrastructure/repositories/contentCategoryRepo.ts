@@ -27,15 +27,22 @@ export type ContentCategoryUpdateParams = Partial<Omit<ContentCategory, 'content
 
 export class ContentCategoryRepo {
   async findCategoryById(id: string): Promise<ContentCategory | null> {
-    return queryOne<DbContentCategory>('SELECT * FROM "contentCategory" WHERE "contentCategoryId" = $1', [id]);
+    return queryOne<DbContentCategory>(
+      'SELECT "contentCategoryId", "name", "slug", "parentId", "description", "featuredImage", "metaTitle", "metaDescription", "sortOrder", "isActive", "path", "depth", "createdAt", "updatedAt" FROM "contentCategory" WHERE "contentCategoryId" = $1',
+      [id],
+    );
   }
 
   async findCategoryBySlug(slug: string): Promise<ContentCategory | null> {
-    return queryOne<DbContentCategory>('SELECT * FROM "contentCategory" WHERE "slug" = $1', [slug]);
+    return queryOne<DbContentCategory>(
+      'SELECT "contentCategoryId", "name", "slug", "parentId", "description", "featuredImage", "metaTitle", "metaDescription", "sortOrder", "isActive", "path", "depth", "createdAt", "updatedAt" FROM "contentCategory" WHERE "slug" = $1',
+      [slug],
+    );
   }
 
   async findAllCategories(parentId?: string, isActive?: boolean, limit: number = 100, offset: number = 0): Promise<ContentCategory[]> {
-    let sql = 'SELECT * FROM "contentCategory"';
+    let sql =
+      'SELECT "contentCategoryId", "name", "slug", "parentId", "description", "featuredImage", "metaTitle", "metaDescription", "sortOrder", "isActive", "path", "depth", "createdAt", "updatedAt" FROM "contentCategory"';
     const conditions: string[] = [];
     const params: unknown[] = [];
     let paramIndex = 1;
@@ -74,7 +81,8 @@ export class ContentCategoryRepo {
   }
 
   async getCategoryTree(isActive?: boolean): Promise<ContentCategory[]> {
-    let sql = 'SELECT * FROM "contentCategory"';
+    let sql =
+      'SELECT "contentCategoryId", "name", "slug", "parentId", "description", "featuredImage", "metaTitle", "metaDescription", "sortOrder", "isActive", "path", "depth", "createdAt", "updatedAt" FROM "contentCategory"';
     const params: unknown[] = [];
 
     if (isActive !== undefined) {
@@ -93,7 +101,7 @@ export class ContentCategoryRepo {
 
     // Check slug uniqueness within parent
     const existing = await queryOne<DbContentCategory>(
-      'SELECT * FROM "contentCategory" WHERE "slug" = $1 AND ("parentId" = $2 OR ($2 IS NULL AND "parentId" IS NULL))',
+      'SELECT "contentCategoryId", "name", "slug", "parentId", "description", "featuredImage", "metaTitle", "metaDescription", "sortOrder", "isActive", "path", "depth", "createdAt", "updatedAt" FROM "contentCategory" WHERE "slug" = $1 AND ("parentId" = $2 OR ($2 IS NULL AND "parentId" IS NULL))',
       [params.slug, params.parentId || null],
     );
     if (existing) {

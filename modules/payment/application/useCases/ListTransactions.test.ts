@@ -43,7 +43,7 @@ describe('ListTransactionsUseCase', () => {
   });
 
   it('should pass filters to repository', async () => {
-    await useCase.execute(new ListTransactionsCommand({ orderId: 'o1', status: TransactionStatus.PAID }, 10, 5));
+    await useCase.execute(new ListTransactionsCommand({ orderId: 'o1', status: TransactionStatus.PAID }, { limit: 10, offset: 5 }));
 
     expect(mockRepo.findAllTransactions).toHaveBeenCalledWith(
       expect.objectContaining({ orderId: 'o1' }),

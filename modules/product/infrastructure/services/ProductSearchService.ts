@@ -1,4 +1,5 @@
 import { query } from '../../../../libs/db';
+import { sanitizeSortDirection } from '../../../../libs/db/searchHelpers';
 import { Table } from '../../../../libs/db/types';
 import { getCategoryFacets, getBrandFacets, getPriceRangeFacets, getAttributeFacets, type FacetTables } from './productSearchFacets';
 import type { Product as DbProduct } from '../../../../libs/db/types';
@@ -347,31 +348,32 @@ class ProductSearchService implements ProductSearchServicePort {
   }): { sql: string; countSql: string; params: unknown[] } {
     const { arm, filters, limit, offset, alias, secondArm } = options;
     // Build ORDER BY clause
-    let orderBy = `${alias}."createdAt" DESC`;
-    const sortOrder = filters.sortOrder || 'desc';
+    let orderClause = `${alias}."createdAt" DESC`;
+    // ORDER BY direction cannot be parameterized — validate before interpolation (SEC-01).
+    const safeDir = sanitizeSortDirection(filters.sortOrder, 'DESC');
 
     switch (filters.sortBy) {
       case 'name':
-        orderBy = `${alias}."name" ${sortOrder.toUpperCase()}`;
+        orderClause = `${alias}."name" ${safeDir}`;
         break;
       case 'price':
         // Output column from the productBasePrice LATERAL join — unqualified so
         // it resolves in both the single-arm query and the UNION wrapper.
-        orderBy = `"effectivePriceCents" ${sortOrder.toUpperCase()} NULLS LAST`;
+        orderClause = `"effectivePriceCents" ${safeDir} NULLS LAST`;
         break;
       case 'createdAt':
-        orderBy = `${alias}."createdAt" ${sortOrder.toUpperCase()}`;
+        orderClause = `${alias}."createdAt" ${safeDir}`;
         break;
       case 'popularity':
-        orderBy = `${alias}."reviewCount" ${sortOrder.toUpperCase()}, ${alias}."averageRating" ${sortOrder.toUpperCase()}`;
+        orderClause = `${alias}."reviewCount" ${safeDir}, ${alias}."averageRating" ${safeDir}`;
         break;
       case 'rating':
-        orderBy = `${alias}."averageRating" ${sortOrder.toUpperCase()} NULLS LAST`;
+        orderClause = `${alias}."averageRating" ${safeDir} NULLS LAST`;
         break;
       case 'relevance':
         if (filters.query) {
           // Relevance scoring based on text match; the search term is $1
-          orderBy = `
+          orderClause = `
             CASE
               WHEN ${alias}."name" ILIKE $1 THEN 1
               WHEN ${alias}."name" ILIKE '%' || $1 || '%' THEN 2
@@ -394,7 +396,7 @@ class ProductSearchService implements ProductSearchServicePort {
     if (!secondArm) {
       const sql = `
         ${armSql(arm, `p.*, ${PRICE_COLUMNS_SQL}`, true)}
-        ORDER BY ${orderBy}
+        ORDER BY ${orderClause}
         LIMIT $${arm.nextParamIndex} OFFSET $${arm.nextParamIndex + 1}
       `;
 
@@ -415,7 +417,7 @@ class ProductSearchService implements ProductSearchServicePort {
         UNION
         ${armSql(secondArm, `p.*, ${PRICE_COLUMNS_SQL}`, true)}
       ) t
-      ORDER BY ${orderBy}
+      ORDER BY ${orderClause}
       LIMIT $${secondArm.nextParamIndex} OFFSET $${secondArm.nextParamIndex + 1}
     `;
 

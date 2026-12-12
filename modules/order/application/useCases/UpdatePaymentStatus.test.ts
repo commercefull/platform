@@ -8,7 +8,7 @@ import { PaymentStatus } from '../../domain/valueObjects/PaymentStatus';
 
 describe('UpdatePaymentStatusUseCase', () => {
   let useCase: UpdatePaymentStatusUseCase;
-  let mockRepo: jest.Mocked<Pick<OrderRepository, 'findById' | 'save' | 'recordPaymentStatusChange'>>;
+  let mockRepo: jest.Mocked<Pick<OrderRepository, 'findById' | 'save' | 'recordPaymentStatusChange' | 'findByIdForUpdate'>>;
   let order: Order;
   let updatePaymentStatusSpy: jest.SpyInstance;
 
@@ -17,9 +17,11 @@ describe('UpdatePaymentStatusUseCase', () => {
     updatePaymentStatusSpy = jest.spyOn(order, 'updatePaymentStatus');
     mockRepo = {
       findById: jest.fn().mockResolvedValue(order),
+      findByIdForUpdate: jest.fn().mockResolvedValue(order),
       save: jest.fn().mockResolvedValue(undefined as unknown as Order),
       recordPaymentStatusChange: jest.fn().mockResolvedValue(undefined),
     };
+    mockRepo.findByIdForUpdate = mockRepo.findById as jest.Mock;
     useCase = new UpdatePaymentStatusUseCase(mockRepo as unknown as OrderRepository);
   });
 

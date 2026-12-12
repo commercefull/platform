@@ -90,7 +90,7 @@ Rate calculation is lane-aware: `CalculateShippingRates` evaluates conditions wi
 | DELETE | `/business/carriers/:id`                       | `asyncHandler(deleteCarrier)`               | —                                             |
 | POST   | `/business/labels`                             | `asyncHandler(createLabel)`                 | —                                             |
 | GET    | `/business/labels/:id`                         | `asyncHandler(getLabel)`                    | —                                             |
-| POST   | `/business/labels/:id/void`                    | `asyncHandler(voidLabel)`                   | —                                             |
+| POST   | `/business/labels/:id/void`                    | `requirePermission('shipping', 'manage')`   | —                                             |
 | GET    | `/business/labels/order/:orderId`              | `asyncHandler(getLabelsByOrder)`            | —                                             |
 | GET    | `/business/methods`                            | `asyncHandler(getMethods)`                  | —                                             |
 | POST   | `/business/methods`                            | `asyncHandler(createMethod)`                | —                                             |

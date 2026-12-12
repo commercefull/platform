@@ -61,7 +61,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 (function () {
   const strings = {
     uploading: <%- jsonForHtml(t('content:uploading')) %>,
@@ -115,7 +115,7 @@
 </script>
 
 <% if (typeof damConfigured !== 'undefined' && damConfigured) { %>
-<script>
+<script nonce="<%= cspNonce %>">
 (function () {
   const grid = document.getElementById('dam-asset-grid');
   const status = document.getElementById('dam-picker-status');

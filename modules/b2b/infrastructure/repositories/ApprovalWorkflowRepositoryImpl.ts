@@ -2,6 +2,7 @@ import { query, queryOne } from '../../../../libs/db';
 import { ApprovalWorkflow, ApprovalWorkflowProps } from '../../domain/entities/ApprovalWorkflow';
 import type { ApprovalWorkflowRepository } from '../../domain/repositories/B2BRepository';
 
+import { B2B_APPROVAL_WORKFLOW_COLUMNS } from 'libs/db/columns';
 type ApprovalWorkflowRow = Omit<ApprovalWorkflowProps, 'currency'> & { currencyCode?: string };
 
 function toProps(row: ApprovalWorkflowRow): ApprovalWorkflowProps {
@@ -11,13 +12,16 @@ function toProps(row: ApprovalWorkflowRow): ApprovalWorkflowProps {
 
 export class ApprovalWorkflowRepositoryImpl implements ApprovalWorkflowRepository {
   async findById(workflowId: string): Promise<ApprovalWorkflow | null> {
-    const row = await queryOne<ApprovalWorkflowRow>(`SELECT * FROM "b2bApprovalWorkflow" WHERE "workflowId" = $1`, [workflowId]);
+    const row = await queryOne<ApprovalWorkflowRow>(
+      `SELECT ${B2B_APPROVAL_WORKFLOW_COLUMNS} FROM "b2bApprovalWorkflow" WHERE "workflowId" = $1`,
+      [workflowId],
+    );
     return row ? ApprovalWorkflow.reconstitute(toProps(row)) : null;
   }
 
   async findByReferenceId(referenceId: string): Promise<ApprovalWorkflow | null> {
     const row = await queryOne<ApprovalWorkflowRow>(
-      `SELECT * FROM "b2bApprovalWorkflow" WHERE "referenceId" = $1 ORDER BY "createdAt" DESC LIMIT 1`,
+      `SELECT ${B2B_APPROVAL_WORKFLOW_COLUMNS} FROM "b2bApprovalWorkflow" WHERE "referenceId" = $1 ORDER BY "createdAt" DESC LIMIT 1`,
       [referenceId],
     );
     return row ? ApprovalWorkflow.reconstitute(toProps(row)) : null;
@@ -25,7 +29,7 @@ export class ApprovalWorkflowRepositoryImpl implements ApprovalWorkflowRepositor
 
   async findByCompanyId(companyId: string): Promise<ApprovalWorkflow[]> {
     const rows = await query<ApprovalWorkflowRow[]>(
-      `SELECT * FROM "b2bApprovalWorkflow" WHERE "companyId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${B2B_APPROVAL_WORKFLOW_COLUMNS} FROM "b2bApprovalWorkflow" WHERE "companyId" = $1 ORDER BY "createdAt" DESC`,
       [companyId],
     );
     return (rows ?? []).map(r => ApprovalWorkflow.reconstitute(toProps(r)));
@@ -33,7 +37,7 @@ export class ApprovalWorkflowRepositoryImpl implements ApprovalWorkflowRepositor
 
   async findByOrganizationId(organizationId: string): Promise<ApprovalWorkflow[]> {
     const rows = await query<ApprovalWorkflowRow[]>(
-      `SELECT * FROM "b2bApprovalWorkflow" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${B2B_APPROVAL_WORKFLOW_COLUMNS} FROM "b2bApprovalWorkflow" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
       [organizationId],
     );
     return (rows ?? []).map(r => ApprovalWorkflow.reconstitute(toProps(r)));
@@ -41,8 +45,7 @@ export class ApprovalWorkflowRepositoryImpl implements ApprovalWorkflowRepositor
 
   async findByApproverId(approverId: string, organizationId: string): Promise<ApprovalWorkflow[]> {
     const rows = await query<ApprovalWorkflowRow[]>(
-      `SELECT * FROM "b2bApprovalWorkflow"
-       WHERE "organizationId" = $1
+      `SELECT ${B2B_APPROVAL_WORKFLOW_COLUMNS} FROM "b2bApprovalWorkflow" WHERE "organizationId" = $1
        AND EXISTS (
          SELECT 1 FROM jsonb_array_elements("steps") AS step
          WHERE step->>'approverId' = $2 AND step->>'status' = 'pending'
@@ -55,7 +58,7 @@ export class ApprovalWorkflowRepositoryImpl implements ApprovalWorkflowRepositor
 
   async findPendingByOrganizationId(organizationId: string): Promise<ApprovalWorkflow[]> {
     const rows = await query<ApprovalWorkflowRow[]>(
-      `SELECT * FROM "b2bApprovalWorkflow" WHERE "organizationId" = $1 AND "status" = 'pending' ORDER BY "createdAt" DESC`,
+      `SELECT ${B2B_APPROVAL_WORKFLOW_COLUMNS} FROM "b2bApprovalWorkflow" WHERE "organizationId" = $1 AND "status" = 'pending' ORDER BY "createdAt" DESC`,
       [organizationId],
     );
     return (rows ?? []).map(r => ApprovalWorkflow.reconstitute(toProps(r)));

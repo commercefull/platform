@@ -34,6 +34,38 @@
 - HSTS enabled in production (1 year, `includeSubDomains`, `preload`)
 - Cross-Origin Embedder Policy disabled (to allow external resources)
 
+### CSP nonces for inline scripts
+
+Every request gets a `res.locals.cspNonce` (set before helmet in `app.ts`) and
+`script-src` includes a matching `'nonce-…'` directive. **Every inline
+`<script>` in an EJS template must declare `nonce="<%= cspNonce %>"`** —
+production `script-src` has no `'unsafe-inline'`, so scripts without the
+nonce are silently blocked. External `<script src>` tags don't need a nonce.
+Inline event handlers (`onclick=` etc.) are always blocked
+(`script-src-attr 'none'`); put behavior in `<script>` blocks or JS files
+with `addEventListener`. ~180 legacy `onclick=`/`onchange=` attributes in
+`web/**/*.ejs` are already dead under this directive — migrate them when
+touching those views instead of adding new ones.
+
+### Emitting admin-authored markup safely
+
+Values stored by admins (theme overrides, page-builder content) are untrusted
+output. When a template must emit markup instead of escaped text, pass it
+through the `libs/htmlSanitize` helpers first (registered as `app.locals`):
+
+- `isSafeHeadTag(tag)` — allowlists `meta`/`link`/`title`/`base` for
+  `theme.headTags` / `customHeadTags`.
+- `sanitizeInlineCss(css)` — neutralizes `</style` breakouts for `customCss`
+  inside `<style>` elements.
+- `isSafeBodyAttributeName(name)` — identifier + `on*` rejection for
+  `customBodyAttributes` on `<body>`.
+
+In client-side JS that builds HTML (e.g. page-builder preview), escape every
+interpolated value (`esc`), whitelist enums (`oneOf`), coerce numbers
+(`num`), restrict URLs to `https?/mailto/tel/relative` (`safeUrl`), and
+sanitize CSS values (`cssVal`) — see
+`web/admin/views/pagebuilder/preview.ejs`.
+
 ## CORS Configuration
 
 - **Production**: only origins from `ALLOWED_ORIGINS` env var

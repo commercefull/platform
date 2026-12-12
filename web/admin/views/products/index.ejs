@@ -204,7 +204,7 @@
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function deleteProduct(productId, productName) {
     if (!confirm(`Are you sure you want to delete "${productName}"?`)) return;
 

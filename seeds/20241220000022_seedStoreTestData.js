@@ -192,4 +192,8 @@ exports.seed = async function (knex) {
       });
     }
   }
+
+  // Link seeded test orders (created in an earlier seed before stores exist) to
+  // the test organization's active store so tenant-scoped business queries find them.
+  await knex('order').whereNull('storeId').where('orderNumber', 'like', 'TEST-ORDER-%').update({ storeId: TEST_STORE_IDS.ACTIVE });
 };

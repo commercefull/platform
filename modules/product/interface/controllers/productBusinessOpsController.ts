@@ -31,6 +31,7 @@ import type {
 import { successResponse, errorResponse } from '../../../../libs/apiResponse';
 import type { ProductVariantUpdateProps, ProductQaStatus, ReviewFilters } from '../../application/wired';
 import type { ProductRelationType } from '../../application/useCases/ManageProductAssets';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Request Body Interfaces
@@ -292,8 +293,8 @@ export const listReviews = async (req: HttpRequest, res: HttpResponse): Promise<
   if (status) filters.status = status as ReviewFilters['status'];
   const reviews = await manageProductReviewsUseCase.findWithFilters(
     filters,
-    parseInt(limit as string) || 50,
-    parseInt(offset as string) || 0,
+    parsePagination({ limit }, 50).limit,
+    parsePagination({ offset }).offset,
   );
   respond(req, res, reviews);
 };

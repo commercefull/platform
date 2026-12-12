@@ -18,6 +18,14 @@ jest.mock('../../application/useCases/wired', () => ({
 
 jest.mock('../../../basket/application/useCases/wired', () => ({
   mergeGuestBasketOnLoginUseCase: { execute: jest.fn().mockResolvedValue(undefined) },
+  MergeGuestBasketOnLoginCommand: jest.fn().mockImplementation(function (
+    this: Record<string, unknown>,
+    customerId: string,
+    sessionId?: string,
+  ) {
+    this.customerId = customerId;
+    this.sessionId = sessionId;
+  }),
 }));
 
 import { signIn, signOut } from './storefrontAuthController';

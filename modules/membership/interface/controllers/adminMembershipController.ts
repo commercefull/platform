@@ -13,6 +13,7 @@ import {
 } from '../../application/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { buildFormObject, FieldConfig } from '../../../../libs/formParsing';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Membership Plans Management
@@ -20,8 +21,8 @@ import { buildFormObject, FieldConfig } from '../../../../libs/formParsing';
 
 export const listMembershipPlans = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const activeOnly = req.query.activeOnly !== 'false';
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const plans = await managePlansUseCase.findAll(activeOnly);
   const stats = await managePlansUseCase.getStatistics();
@@ -222,8 +223,8 @@ export const deleteMembershipPlan = async (req: HttpRequest, res: HttpResponse):
 
 export const listMembershipBenefits = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const planId = req.query.planId as string;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   let benefits: unknown[];
 
@@ -254,8 +255,8 @@ export const listMembershipBenefits = async (req: HttpRequest, res: HttpResponse
 export const listMemberships = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const status = req.query.status as string;
   const planId = req.query.planId as string;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   // Get memberships (placeholder - membership repo may not have findAll)
   const memberships: unknown[] = []; // TODO: Implement when membership repo has findAll

@@ -1,4 +1,5 @@
 import { StoreCreditLedgerEntry } from '../../domain/entities/StoreCredit';
+import { query, withTransaction } from '../../../../libs/db';
 import { InsufficientStoreCreditError } from '../../domain/errors/ReturnErrors';
 import type { StoreCreditRepository } from '../../domain/repositories/ReturnRepository';
 
@@ -12,23 +13,28 @@ export class DebitStoreCreditUseCase {
     referenceId?: string;
     reason?: string;
   }): Promise<StoreCreditLedgerEntry> {
-    const balanceCents = await this.storeCreditRepo.getBalance(params.customerId);
+    // INT-04: per-customer advisory lock serializes the balance check + ledger
+    // write — a concurrent debit can't race it into negative territory.
+    return withTransaction(async () => {
+      await query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`storeCredit:${params.customerId}`]);
 
-    if (balanceCents.balanceCents < params.amountCents) {
-      throw new InsufficientStoreCreditError(params.customerId, params.amountCents, balanceCents.balanceCents);
-    }
+      const balanceCents = await this.storeCreditRepo.getBalance(params.customerId);
 
-    const newBalance = balanceCents.balanceCents - params.amountCents;
-    const entry = StoreCreditLedgerEntry.create({
-      customerId: params.customerId,
-      entryType: 'debit',
-      referenceType: params.referenceType,
-      referenceId: params.referenceId,
-      amountCents: params.amountCents,
-      balanceAfterCents: newBalance,
-      reason: params.reason ?? 'Store credit debit',
+      if (balanceCents.balanceCents < params.amountCents) {
+        throw new InsufficientStoreCreditError(params.customerId, params.amountCents, balanceCents.balanceCents);
+      }
+
+      const entry = StoreCreditLedgerEntry.create({
+        customerId: params.customerId,
+        entryType: 'debit',
+        referenceType: params.referenceType,
+        referenceId: params.referenceId,
+        amountCents: params.amountCents,
+        balanceAfterCents: balanceCents.balanceCents - params.amountCents,
+        reason: params.reason ?? 'Store credit debit',
+      });
+
+      return this.storeCreditRepo.addEntry(entry);
     });
-
-    return this.storeCreditRepo.addEntry(entry);
   }
 }

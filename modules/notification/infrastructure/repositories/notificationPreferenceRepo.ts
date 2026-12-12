@@ -5,6 +5,7 @@ import type {
   NotificationPreference,
   NotificationPreferenceUpsertParams,
 } from '../../domain/repositories/NotificationPreferenceRepository';
+import { NOTIFICATION_PREFERENCE_COLUMNS } from 'libs/db/columns';
 export type { NotificationPreference } from '../../domain/repositories/NotificationPreferenceRepository';
 
 function mapToPreference(row: DbNotificationPreference): NotificationPreference {
@@ -19,31 +20,34 @@ function mapToPreference(row: DbNotificationPreference): NotificationPreference 
 
 async function findByUser(userId: string, userType: string): Promise<NotificationPreference[]> {
   const rows = await query<DbNotificationPreference[]>(
-    `SELECT * FROM "notificationPreference" WHERE "userId" = $1 AND "userType" = $2 ORDER BY "updatedAt" DESC`,
+    `SELECT ${NOTIFICATION_PREFERENCE_COLUMNS} FROM "notificationPreference" WHERE "userId" = $1 AND "userType" = $2 ORDER BY "updatedAt" DESC`,
     [userId, userType],
   );
   return (rows || []).map(mapToPreference);
 }
 
 async function findById(notificationPreferenceId: string): Promise<NotificationPreference | null> {
-  const row = await queryOne<DbNotificationPreference>(`SELECT * FROM "notificationPreference" WHERE "notificationPreferenceId" = $1`, [
-    notificationPreferenceId,
-  ]);
+  const row = await queryOne<DbNotificationPreference>(
+    `SELECT ${NOTIFICATION_PREFERENCE_COLUMNS} FROM "notificationPreference" WHERE "notificationPreferenceId" = $1`,
+    [notificationPreferenceId],
+  );
   return row ? mapToPreference(row) : null;
 }
 
 async function findByUserAndType(userId: string, userType: string, type: string): Promise<NotificationPreference | null> {
   const row = await queryOne<DbNotificationPreference>(
-    `SELECT * FROM "notificationPreference" WHERE "userId" = $1 AND "userType" = $2 AND "type" = $3`,
+    `SELECT ${NOTIFICATION_PREFERENCE_COLUMNS} FROM "notificationPreference" WHERE "userId" = $1 AND "userType" = $2 AND "type" = $3`,
     [userId, userType, type],
   );
   return row ? mapToPreference(row) : null;
 }
 
 async function findAll(): Promise<NotificationPreference[]> {
-  return ((await query<DbNotificationPreference[]>(`SELECT * FROM "notificationPreference" ORDER BY "updatedAt" DESC`)) || []).map(
-    mapToPreference,
-  );
+  return (
+    (await query<DbNotificationPreference[]>(
+      `SELECT ${NOTIFICATION_PREFERENCE_COLUMNS} FROM "notificationPreference" ORDER BY "updatedAt" DESC`,
+    )) || []
+  ).map(mapToPreference);
 }
 
 async function upsert(params: NotificationPreferenceUpsertParams): Promise<NotificationPreference | null> {

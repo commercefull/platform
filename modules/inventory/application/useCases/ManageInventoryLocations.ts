@@ -30,6 +30,8 @@ export interface InventoryLocationFilter {
   status?: string;
   lowStock?: boolean;
   outOfStock?: boolean;
+  /** Tenant scope — locations at the org's stores or warehouses (SEC-02). */
+  organizationId?: string;
 }
 
 export interface InventoryLocationOpsPort {

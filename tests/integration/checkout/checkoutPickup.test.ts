@@ -13,8 +13,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestUser, expectStatus } from '../testUtils';
+import { loginTestUser, expectStatus } from '../testUtils';
 import { TEST_PICKUP_LOCATION_ID, TEST_SHIPPING_ADDRESS } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
 // Pool of seeded single-use baskets — checkout consumes a basket on initiate.
 const CHECKOUT_BASKET_POOL = Array.from({ length: 20 }, (_, i) => `00000000-0000-0000-0000-0000000031${String(i).padStart(2, '0')}`);

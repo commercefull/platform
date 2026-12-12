@@ -13,6 +13,7 @@ import {
   updateTaxZoneUseCase,
 } from '../../application/wired';
 import { isUuid } from '../../../../libs/uuid';
+import { parsePagination } from 'libs/validation';
 
 export const getTaxRate = async (req: HttpRequest, res: HttpResponse) => {
   const { id } = req.params;
@@ -35,8 +36,8 @@ export const getTaxRate = async (req: HttpRequest, res: HttpResponse) => {
 
 export const getAllTaxRates = async (req: HttpRequest, res: HttpResponse) => {
   const { country, region, status, limit, offset } = req.query;
-  const limitNum = limit ? parseInt(limit as string) : undefined;
-  const offsetNum = offset ? parseInt(offset as string) : undefined;
+  const limitNum = limit ? parsePagination({ limit }).limit : undefined;
+  const offsetNum = offset ? parsePagination({ offset }).offset : undefined;
 
   // Convert status string to boolean if needed
   let statusFilter: boolean | undefined = undefined;
@@ -201,8 +202,8 @@ export const deleteTaxCategory = async (req: HttpRequest, res: HttpResponse) => 
 // Tax Zone Methods
 export const getAllTaxZones = async (req: HttpRequest, res: HttpResponse) => {
   const { status, limit, offset } = req.query;
-  const limitNum = limit ? parseInt(limit as string) : undefined;
-  const offsetNum = offset ? parseInt(offset as string) : undefined;
+  const limitNum = limit ? parsePagination({ limit }).limit : undefined;
+  const offsetNum = offset ? parsePagination({ offset }).offset : undefined;
 
   let statusFilter: boolean | undefined = undefined;
   if (status === 'active') {

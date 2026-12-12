@@ -7,31 +7,31 @@ import type { SubscriptionOrder, SubscriptionOrderStatus } from './subscriptionT
 import { mapToSubscriptionOrder } from './subscriptionHelpers';
 import type { SubscriptionOrder as DbSubscriptionOrder } from '../../../../libs/db/types';
 
+import { SUBSCRIPTION_ORDER_COLUMNS } from 'libs/db/columns';
 export async function getSubscriptionOrder(subscriptionOrderId: string): Promise<SubscriptionOrder | null> {
-  const row = await queryOne<DbSubscriptionOrder>('SELECT * FROM "subscriptionOrder" WHERE "subscriptionOrderId" = $1', [
-    subscriptionOrderId,
-  ]);
+  const row = await queryOne<DbSubscriptionOrder>(
+    'SELECT "subscriptionOrderId", "customerSubscriptionId", "orderId", "billingCycleNumber", "periodStart", "periodEnd", "status", "subtotalCents", "discountAmountCents", "taxAmountCents", "shippingAmountCents", "totalAmountCents", "currencyCode", "scheduledAt", "processedAt", "paidAt", "failedAt", "failureReason", "retryCount", "nextRetryAt", "paymentIntentId", "invoiceId", "isProrated", "lineItems", "metadata", "createdAt", "updatedAt" FROM "subscriptionOrder" WHERE "subscriptionOrderId" = $1',
+    [subscriptionOrderId],
+  );
   return row ? mapToSubscriptionOrder(row) : null;
 }
 
 export async function getSubscriptionOrders(customerSubscriptionId: string): Promise<SubscriptionOrder[]> {
   const rows = await query<DbSubscriptionOrder[]>(
-    'SELECT * FROM "subscriptionOrder" WHERE "customerSubscriptionId" = $1 ORDER BY "billingCycleNumber" DESC',
+    'SELECT "subscriptionOrderId", "customerSubscriptionId", "orderId", "billingCycleNumber", "periodStart", "periodEnd", "status", "subtotalCents", "discountAmountCents", "taxAmountCents", "shippingAmountCents", "totalAmountCents", "currencyCode", "scheduledAt", "processedAt", "paidAt", "failedAt", "failureReason", "retryCount", "nextRetryAt", "paymentIntentId", "invoiceId", "isProrated", "lineItems", "metadata", "createdAt", "updatedAt" FROM "subscriptionOrder" WHERE "customerSubscriptionId" = $1 ORDER BY "billingCycleNumber" DESC',
     [customerSubscriptionId],
   );
   return (rows || []).map(mapToSubscriptionOrder);
 }
 
 export async function getSubscriptionOrdersPending(): Promise<SubscriptionOrder[]> {
-  const rows = await query<DbSubscriptionOrder[]>(`SELECT * FROM "subscriptionOrder" 
-     WHERE "status" = 'pending' 
+  const rows = await query<DbSubscriptionOrder[]>(`SELECT ${SUBSCRIPTION_ORDER_COLUMNS} FROM "subscriptionOrder" WHERE "status" = 'pending' 
      ORDER BY "scheduledAt" ASC`);
   return (rows || []).map(mapToSubscriptionOrder);
 }
 
 export async function getFailedSubscriptionPayments(): Promise<SubscriptionOrder[]> {
-  const rows = await query<DbSubscriptionOrder[]>(`SELECT * FROM "subscriptionOrder" 
-     WHERE "status" = 'failed' 
+  const rows = await query<DbSubscriptionOrder[]>(`SELECT ${SUBSCRIPTION_ORDER_COLUMNS} FROM "subscriptionOrder" WHERE "status" = 'failed' 
      ORDER BY "failedAt" DESC 
      LIMIT 100`);
   return (rows || []).map(mapToSubscriptionOrder);

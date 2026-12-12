@@ -142,3 +142,53 @@ export function buildSearchOrderBy(primaryColumn: string, strategy: SearchStrate
 export function getSearchStrategy(): SearchStrategy {
   return configuredStrategy;
 }
+
+// ---------- ORDER BY sanitization (SEC-01) ----------
+// `ORDER BY` columns and directions cannot be parameterized in SQL — they
+// must be validated against a compile-time allowlist before interpolation.
+// Anything else is an injection vector: `orderBy` / `orderDirection` arrive
+// from `req.query` / GraphQL args as plain strings, not just the `'asc' |
+// 'desc'` union TypeScript claims.
+
+export type SortDirection = 'ASC' | 'DESC';
+
+/**
+ * Sanitize a user-supplied sort direction. Only `'asc'` / `'desc'`
+ * (case-insensitive) are honored; anything else falls back to
+ * `fallback` (default `'DESC'`). Never returns raw input.
+ */
+export function sanitizeSortDirection(direction: string | null | undefined, fallback: SortDirection = 'DESC'): SortDirection {
+  const normalized = direction?.trim().toUpperCase();
+  if (normalized === 'ASC') return 'ASC';
+  if (normalized === 'DESC') return 'DESC';
+  return fallback;
+}
+
+/**
+ * Sanitize a user-supplied ORDER BY column against a compile-time
+ * allowlist. Unknown or empty values fall back to `fallback` — the raw
+ * input is never returned.
+ */
+export function sanitizeOrderBy<T extends string>(orderBy: string | null | undefined, allowedColumns: readonly T[], fallback: T): T {
+  return orderBy !== null && orderBy !== undefined && (allowedColumns as readonly string[]).includes(orderBy) ? (orderBy as T) : fallback;
+}
+
+/**
+ * Sanitize a user-supplied ORDER BY column + direction and return a
+ * `"column" DIR` fragment safe to interpolate into SQL.
+ *
+ * @example
+ * const SORTABLE = ['name', 'createdAt'] as const;
+ * `SELECT * FROM "brand" ORDER BY ${buildOrderClause(req.query.sort, req.query.dir, SORTABLE, 'createdAt')}`
+ * // → ORDER BY "name" ASC    (or ORDER BY "createdAt" DESC on bad input)
+ */
+export function buildOrderClause<T extends string>(
+  orderBy: string | null | undefined,
+  direction: string | null | undefined,
+  allowedColumns: readonly T[],
+  fallbackColumn: T,
+  fallbackDirection: SortDirection = 'DESC',
+): string {
+  const column = sanitizeOrderBy(orderBy, allowedColumns, fallbackColumn);
+  return `"${column}" ${sanitizeSortDirection(direction, fallbackDirection)}`;
+}

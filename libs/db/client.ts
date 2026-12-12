@@ -1,25 +1,39 @@
 import PG from 'pg';
 import { mapPgError } from './pool';
+import { resolvePoolConfig } from './poolConfig';
 import { incrementQueryCounter } from './queryCounter';
+import { logger } from '../logger';
 
 /**
  * Serverless (SERVERLESS=1) query path: a single `pg` Client shared for the
  * lifetime of the process. Lambda functions freeze between invocations, so
  * the client is created and connected lazily on first use and never closed.
  */
-let client: PG.Client | null = null;
 let connectPromise: Promise<PG.Client> | null = null;
+
+const resetClient = (): void => {
+  connectPromise = null;
+};
 
 const getClient = (): Promise<PG.Client> => {
   if (!connectPromise) {
-    client = new PG.Client({
-      port: parseInt(process.env.POSTGRES_PORT || '', 10),
-      host: process.env.POSTGRES_HOST,
-      user: process.env.POSTGRES_USER,
-      password: process.env.POSTGRES_PASSWORD,
-      database: process.env.POSTGRES_DB,
-    });
-    connectPromise = client.connect().then(() => client as PG.Client);
+    // Reuse resolvePoolConfig() so DATABASE_URL, SSL/TLS, and statement/query
+    // timeouts apply consistently in serverless mode (INT-05).
+    const config = resolvePoolConfig();
+    const instance = new PG.Client(config);
+    if (typeof instance.on === 'function') {
+      instance.on('error', (err: Error) => {
+        logger.error('Serverless PostgreSQL client error — resetting connection', { error: err.message });
+        resetClient();
+      });
+    }
+    connectPromise = instance
+      .connect()
+      .then(() => instance)
+      .catch(err => {
+        resetClient();
+        throw err;
+      });
   }
   return connectPromise;
 };

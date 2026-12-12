@@ -29,6 +29,7 @@ import { successResponse, errorResponse } from '../../../../libs/apiResponse';
 import { stockAvailabilityPort } from '../../application/wired';
 import { getErrorMessage, getErrorStatusCode } from '../../../../libs/errors';
 import type { CatalogVariantOption } from '../../application/ports/CatalogVariantPort';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Content Negotiation Helpers
@@ -71,13 +72,12 @@ export const listProducts = async (req: HttpRequest, res: HttpResponse): Promise
   if (isFeatured === 'true') filters.isFeatured = true;
   if (tags) filters.tags = (tags as string).split(',');
 
-  const command = new ListProductsCommand(
-    filters,
-    parseInt(limit as string) || 20,
-    parseInt(offset as string) || 0,
-    (orderBy as string) || 'createdAt',
-    (orderDirection as 'asc' | 'desc') || 'desc',
-  );
+  const command = new ListProductsCommand(filters, {
+    limit: parsePagination({ limit }, 20).limit,
+    offset: parsePagination({ offset }).offset,
+    orderBy: (orderBy as string) || 'createdAt',
+    orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
+  });
 
   const useCase = listProductsUseCase;
   const result = await useCase.execute(command);
@@ -138,8 +138,8 @@ const searchProducts = async (req: HttpRequest, res: HttpResponse): Promise<void
   const command = new SearchProductsCommand(
     q as string,
     filters,
-    parseInt(limit as string) || 20,
-    parseInt(offset as string) || 0,
+    parsePagination({ limit }, 20).limit,
+    parsePagination({ offset }).offset,
     (orderBy as 'relevance' | 'price_asc' | 'price_desc' | 'newest' | 'name') || 'relevance',
   );
 
@@ -189,10 +189,7 @@ export const getFeaturedProducts = async (req: HttpRequest, res: HttpResponse): 
       visibility: [ProductVisibility.VISIBLE, ProductVisibility.FEATURED],
       isFeatured: true,
     },
-    parseInt(limit as string) || 10,
-    parseInt(offset as string) || 0,
-    'createdAt',
-    'desc',
+    { limit: parsePagination({ limit }, 10).limit, offset: parsePagination({ offset }).offset },
   );
 
   const useCase = listProductsUseCase;
@@ -215,10 +212,12 @@ export const getProductsByCategory = async (req: HttpRequest, res: HttpResponse)
       status: ProductStatus.ACTIVE,
       visibility: [ProductVisibility.VISIBLE, ProductVisibility.FEATURED],
     },
-    parseInt(limit as string) || 20,
-    parseInt(offset as string) || 0,
-    (orderBy as string) || 'createdAt',
-    (orderDirection as 'asc' | 'desc') || 'desc',
+    {
+      limit: parsePagination({ limit }, 20).limit,
+      offset: parsePagination({ offset }).offset,
+      orderBy: (orderBy as string) || 'createdAt',
+      orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
+    },
   );
 
   const useCase = listProductsUseCase;
@@ -235,7 +234,7 @@ export const getRelatedProducts = async (req: HttpRequest, res: HttpResponse): P
   const { productId } = req.params;
   const { limit } = req.query;
 
-  const products = await getProductUseCase.findRelated(productId, parseInt(limit as string) || 8);
+  const products = await getProductUseCase.findRelated(productId, parsePagination({ limit }, 8).limit);
 
   respond(req, res, { products }, 200);
 };
@@ -249,8 +248,8 @@ export const getProductReviews = async (req: HttpRequest, res: HttpResponse): Pr
   const { limit, offset } = req.query;
   const result = await manageProductReviewsUseCase.getApprovedReviewsWithStats(
     productId,
-    parseInt(limit as string) || 20,
-    parseInt(offset as string) || 0,
+    parsePagination({ limit }, 20).limit,
+    parsePagination({ offset }).offset,
   );
   respond(req, res, result);
 };

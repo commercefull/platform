@@ -6,8 +6,8 @@ import { eventBus } from '../../../../libs/events/eventBus';
 export class MarkReturnInTransitUseCase {
   constructor(private returnRepo: ReturnRequestRepository) {}
 
-  async execute(returnId: string, trackingNumber?: string, trackingUrl?: string): Promise<ReturnRequest> {
-    const returnRequest = await this.returnRepo.findById(returnId);
+  async execute(returnId: string, trackingNumber?: string, trackingUrl?: string, organizationId?: string): Promise<ReturnRequest> {
+    const returnRequest = await this.returnRepo.findById(returnId, organizationId);
     if (!returnRequest) throw new ReturnNotFoundError(returnId);
 
     returnRequest.markInTransit(trackingNumber, trackingUrl);

@@ -18,6 +18,7 @@ export class UpdateOrderStatusCommand {
     public readonly orderId: string,
     public readonly newStatus: OrderStatus,
     public readonly reason?: string,
+    public readonly organizationId?: string, // Tenant scope (SEC-02)
   ) {}
 }
 
@@ -42,21 +43,22 @@ export class UpdateOrderStatusUseCase {
   constructor(private readonly orderRepository: OrderRepository) {}
 
   async execute(command: UpdateOrderStatusCommand): Promise<UpdateOrderStatusResponse> {
-    const order = await this.orderRepository.findById(command.orderId);
+    // Row lock spans read → mutate → save (INT-04).
+    const { order, previousStatus } = await withTransaction(async () => {
+      const order = await this.orderRepository.findByIdForUpdate(command.orderId, command.organizationId);
 
-    if (!order) {
-      throw new OrderNotFoundError();
-    }
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
 
-    const previousStatus = order.status;
+      const previousStatus = order.status;
 
-    // Use domain logic to update status (validates transition)
-    order.updateStatus(command.newStatus, command.reason);
+      // Use domain logic to update status (validates transition)
+      order.updateStatus(command.newStatus, command.reason);
 
-    // Save updated order and record status change in a single transaction
-    await withTransaction(async () => {
       await this.orderRepository.save(order);
       await this.orderRepository.recordStatusChange(command.orderId, command.newStatus, command.reason, previousStatus);
+      return { order, previousStatus };
     });
 
     // Emit event

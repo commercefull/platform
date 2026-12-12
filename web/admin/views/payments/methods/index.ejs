@@ -81,7 +81,7 @@
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function toggleMethod(id) {
     const res = await fetch(`/admin/payments/methods/${id}/toggle`, { method: 'POST' });
     if ((await res.json()).success) location.reload();

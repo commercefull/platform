@@ -10,6 +10,7 @@ import { IdentitySocialAccount } from '../../../../libs/db/types';
 import { SocialAccount, SocialProvider, UserType } from '../../domain/entities/SocialAccount';
 import { FailedToCreateSocialAccountError } from '../../domain/errors/IdentityErrors';
 
+import { IDENTITY_SOCIAL_ACCOUNT_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Types
 // ============================================================================
@@ -154,7 +155,7 @@ export class SocialAccountRepo {
    * Find by social account ID
    */
   async findById(socialAccountId: string): Promise<SocialAccount | null> {
-    const sql = `SELECT * FROM "identitySocialAccount" WHERE "socialAccountId" = $1`;
+    const sql = `SELECT ${IDENTITY_SOCIAL_ACCOUNT_COLUMNS} FROM "identitySocialAccount" WHERE "socialAccountId" = $1`;
     const record = await queryOne<DbSocialAccount>(sql, [socialAccountId]);
     return record ? this.toEntity(record) : null;
   }
@@ -163,7 +164,7 @@ export class SocialAccountRepo {
    * Find by provider and provider user ID
    */
   async findByProviderUserId(provider: SocialProvider, providerUserId: string): Promise<SocialAccount | null> {
-    const sql = `SELECT * FROM "identitySocialAccount" WHERE "provider" = $1 AND "providerUserId" = $2`;
+    const sql = `SELECT ${IDENTITY_SOCIAL_ACCOUNT_COLUMNS} FROM "identitySocialAccount" WHERE "provider" = $1 AND "providerUserId" = $2`;
     const record = await queryOne<DbSocialAccount>(sql, [provider, providerUserId]);
     return record ? this.toEntity(record) : null;
   }
@@ -172,7 +173,7 @@ export class SocialAccountRepo {
    * Find by provider email
    */
   async findByProviderEmail(provider: SocialProvider, email: string): Promise<SocialAccount | null> {
-    const sql = `SELECT * FROM "identitySocialAccount" WHERE "provider" = $1 AND "providerEmail" = $2`;
+    const sql = `SELECT ${IDENTITY_SOCIAL_ACCOUNT_COLUMNS} FROM "identitySocialAccount" WHERE "provider" = $1 AND "providerEmail" = $2`;
     const record = await queryOne<DbSocialAccount>(sql, [provider, email]);
     return record ? this.toEntity(record) : null;
   }
@@ -181,7 +182,7 @@ export class SocialAccountRepo {
    * Find all social accounts for a user
    */
   async findByUserId(userId: string, userType: UserType): Promise<SocialAccount[]> {
-    const sql = `SELECT * FROM "identitySocialAccount" WHERE "userId" = $1 AND "userType" = $2 ORDER BY "createdAt" ASC`;
+    const sql = `SELECT ${IDENTITY_SOCIAL_ACCOUNT_COLUMNS} FROM "identitySocialAccount" WHERE "userId" = $1 AND "userType" = $2 ORDER BY "createdAt" ASC`;
     const records = await query<DbSocialAccount[]>(sql, [userId, userType]);
     return records ? records.map(r => this.toEntity(r)) : [];
   }
@@ -190,7 +191,7 @@ export class SocialAccountRepo {
    * Find a specific provider account for a user
    */
   async findByUserAndProvider(userId: string, userType: UserType, provider: SocialProvider): Promise<SocialAccount | null> {
-    const sql = `SELECT * FROM "identitySocialAccount" WHERE "userId" = $1 AND "userType" = $2 AND "provider" = $3`;
+    const sql = `SELECT ${IDENTITY_SOCIAL_ACCOUNT_COLUMNS} FROM "identitySocialAccount" WHERE "userId" = $1 AND "userType" = $2 AND "provider" = $3`;
     const record = await queryOne<DbSocialAccount>(sql, [userId, userType, provider]);
     return record ? this.toEntity(record) : null;
   }

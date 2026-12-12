@@ -26,6 +26,7 @@ export class ProcessRefundCommand {
     public readonly amountCents: number,
     public readonly reason: string,
     public readonly transactionId?: string,
+    public readonly organizationId?: string, // Tenant scope (SEC-02)
   ) {}
 }
 
@@ -52,44 +53,45 @@ export class ProcessRefundUseCase {
   constructor(private readonly orderRepository: OrderRepository) {}
 
   async execute(command: ProcessRefundCommand): Promise<ProcessRefundResponse> {
-    const order = await this.orderRepository.findById(command.orderId);
+    // Row lock spans read → mutate → save: concurrent refunds serialize on the order row (INT-04).
+    const { order, previousPaymentStatus, isFullRefund } = await withTransaction(async () => {
+      const order = await this.orderRepository.findByIdForUpdate(command.orderId, command.organizationId);
 
-    if (!order) {
-      throw new OrderNotFoundError();
-    }
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
 
-    // Check if order can be refunded
-    if (!order.canBeRefunded) {
-      throw new OrderCannotBeRefundedError(order.status, order.paymentStatus);
-    }
+      // Check if order can be refunded
+      if (!order.canBeRefunded) {
+        throw new OrderCannotBeRefundedError(order.status, order.paymentStatus);
+      }
 
-    // Validate refund amount
-    if (command.amountCents <= 0) {
-      throw new RefundAmountMustBePositiveError();
-    }
+      // Validate refund amount
+      if (command.amountCents <= 0) {
+        throw new RefundAmountMustBePositiveError();
+      }
 
-    if (command.amountCents > order.totalAmount.cents) {
-      throw new RefundExceedsOrderTotalError();
-    }
+      if (command.amountCents > order.totalAmount.cents) {
+        throw new RefundExceedsOrderTotalError();
+      }
 
-    const previousPaymentStatus = order.paymentStatus;
-    const isFullRefund = command.amountCents >= order.totalAmount.cents;
+      const previousPaymentStatus = order.paymentStatus;
+      const isFullRefund = command.amountCents >= order.totalAmount.cents;
 
-    // Update payment status
-    if (isFullRefund) {
-      order.updatePaymentStatus(PaymentStatus.REFUNDED);
-      order.updateStatus(OrderStatus.REFUNDED, command.reason);
-    } else {
-      order.updatePaymentStatus(PaymentStatus.PARTIALLY_REFUNDED);
-    }
+      // Update payment status
+      if (isFullRefund) {
+        order.updatePaymentStatus(PaymentStatus.REFUNDED);
+        order.updateStatus(OrderStatus.REFUNDED, command.reason);
+      } else {
+        order.updatePaymentStatus(PaymentStatus.PARTIALLY_REFUNDED);
+      }
 
-    // Add admin note
-    order.addAdminNote(`Refund processed: $${(command.amountCents / 100).toFixed(2)} - Reason: ${command.reason}`);
+      // Add admin note
+      order.addAdminNote(`Refund processed: $${(command.amountCents / 100).toFixed(2)} - Reason: ${command.reason}`);
 
-    // Save updated order and record payment status change in a single transaction
-    await withTransaction(async () => {
       await this.orderRepository.save(order);
       await this.orderRepository.recordPaymentStatusChange(command.orderId, order.paymentStatus, command.transactionId);
+      return { order, previousPaymentStatus, isFullRefund };
     });
 
     // Emit event

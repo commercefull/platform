@@ -4,7 +4,16 @@
 
 import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 import { manageSalesChannelsUseCase } from '../../../store/application/useCases/wired';
+
+/**
+ * The caller's organization id, normalized across token shapes (SEC-02).
+ * Org-owner JWTs carry the org id in `id`; scoped staff carry `organizationId`.
+ */
+export function orgScopeId(req: HttpRequest): string | undefined {
+  return resolveOrganizationId(req.user);
+}
 
 export function respond(req: HttpRequest, res: HttpResponse, data: unknown, statusCode: number = 200): void {
   jsonResponse(res, statusCode, { success: true, data });
@@ -27,7 +36,7 @@ export async function storeChannelError(
   if (!storeId && !channelId) return null;
   try {
     await manageSalesChannelsUseCase.assertStoreChannelAccess({
-      organizationId: req.user?.organizationId,
+      organizationId: orgScopeId(req),
       storeId,
       channelId,
     });

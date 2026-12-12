@@ -65,27 +65,30 @@ function translationInsertValues(params: PageTranslationCreateParams): unknown[]
 
 export class ContentPageTranslationRepo {
   async findTranslationById(id: string): Promise<ContentPageTranslation | null> {
-    return queryOne<DbContentPageTranslation>('SELECT * FROM "contentPageTranslation" WHERE "contentPageTranslationId" = $1', [id]);
+    return queryOne<DbContentPageTranslation>(
+      'SELECT "contentPageTranslationId", "createdAt", "updatedAt", "contentPageId", "localeId", "title", "slug", "summary", "content", "metaTitle", "metaDescription", "metaKeywords", "openGraphTitle", "openGraphDescription", "featuredImage", "isAutoTranslated", "translationSource", "isApproved", "isPublished", "publishedAt" FROM "contentPageTranslation" WHERE "contentPageTranslationId" = $1',
+      [id],
+    );
   }
 
   async findTranslationsByPageId(pageId: string): Promise<ContentPageTranslation[]> {
     const results = await query<DbContentPageTranslation[]>(
-      'SELECT * FROM "contentPageTranslation" WHERE "contentPageId" = $1 ORDER BY "createdAt" ASC',
+      'SELECT "contentPageTranslationId", "createdAt", "updatedAt", "contentPageId", "localeId", "title", "slug", "summary", "content", "metaTitle", "metaDescription", "metaKeywords", "openGraphTitle", "openGraphDescription", "featuredImage", "isAutoTranslated", "translationSource", "isApproved", "isPublished", "publishedAt" FROM "contentPageTranslation" WHERE "contentPageId" = $1 ORDER BY "createdAt" ASC',
       [pageId],
     );
     return results || [];
   }
 
   async findTranslationByPageAndLocale(pageId: string, localeId: string): Promise<ContentPageTranslation | null> {
-    return queryOne<DbContentPageTranslation>('SELECT * FROM "contentPageTranslation" WHERE "contentPageId" = $1 AND "localeId" = $2', [
-      pageId,
-      localeId,
-    ]);
+    return queryOne<DbContentPageTranslation>(
+      'SELECT "contentPageTranslationId", "createdAt", "updatedAt", "contentPageId", "localeId", "title", "slug", "summary", "content", "metaTitle", "metaDescription", "metaKeywords", "openGraphTitle", "openGraphDescription", "featuredImage", "isAutoTranslated", "translationSource", "isApproved", "isPublished", "publishedAt" FROM "contentPageTranslation" WHERE "contentPageId" = $1 AND "localeId" = $2',
+      [pageId, localeId],
+    );
   }
 
   async findPublishedTranslationsByPageId(pageId: string): Promise<ContentPageTranslation[]> {
     const results = await query<DbContentPageTranslation[]>(
-      'SELECT * FROM "contentPageTranslation" WHERE "contentPageId" = $1 AND "isPublished" = true',
+      'SELECT "contentPageTranslationId", "createdAt", "updatedAt", "contentPageId", "localeId", "title", "slug", "summary", "content", "metaTitle", "metaDescription", "metaKeywords", "openGraphTitle", "openGraphDescription", "featuredImage", "isAutoTranslated", "translationSource", "isApproved", "isPublished", "publishedAt" FROM "contentPageTranslation" WHERE "contentPageId" = $1 AND "isPublished" = true',
       [pageId],
     );
     return results || [];

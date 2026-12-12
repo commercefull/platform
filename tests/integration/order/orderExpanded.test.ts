@@ -141,8 +141,6 @@ describe('Order Expanded Tests', () => {
 
   describe('Customer Order Views', () => {
     it('should list customer orders', async () => {
-      if (!customerToken) return;
-
       const resp = await client.get('/customer/order', {
         headers: customerAuthHeaders(),
       });
@@ -152,8 +150,6 @@ describe('Order Expanded Tests', () => {
     });
 
     it('should get order details as customer', async () => {
-      if (!customerToken) return;
-
       const resp = await client.get(`/customer/order/${SEEDED_REFUND_ORDER_ID}`, {
         headers: customerAuthHeaders(),
       });

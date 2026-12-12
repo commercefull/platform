@@ -23,7 +23,8 @@
 
 import { AxiosInstance } from 'axios';
 import { SEEDED_WAREHOUSE_IDS } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 const WAREHOUSE_ID = SEEDED_WAREHOUSE_IDS.MAIN;
 

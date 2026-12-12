@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateTaxError } from '../../domain/errors/TaxErrors';
 import type { TaxCalculationApplied as DbTaxCalculationApplied } from '../../../../libs/db/types';
 
+import { TAX_CALCULATION_APPLIED_COLUMNS } from 'libs/db/columns';
 type TaxJurisdictionLevel = 'country' | 'state' | 'county' | 'city' | 'district' | 'special';
 
 type TaxCalculationApplied = DbTaxCalculationApplied;
@@ -19,13 +20,16 @@ type TaxCalculationAppliedUpdateParams = Partial<
 
 class TaxCalculationAppliedRepo {
   async findById(id: string): Promise<TaxCalculationApplied | null> {
-    return await queryOne<DbTaxCalculationApplied>(`SELECT * FROM "taxCalculationApplied" WHERE "taxCalculationAppliedId" = $1`, [id]);
+    return await queryOne<DbTaxCalculationApplied>(
+      `SELECT ${TAX_CALCULATION_APPLIED_COLUMNS} FROM "taxCalculationApplied" WHERE "taxCalculationAppliedId" = $1`,
+      [id],
+    );
   }
 
   async findByCalculation(calculationId: string): Promise<TaxCalculationApplied[]> {
     return (
       (await query<DbTaxCalculationApplied[]>(
-        `SELECT * FROM "taxCalculationApplied" WHERE "calculationId" = $1 ORDER BY "jurisdictionLevel" ASC`,
+        `SELECT ${TAX_CALCULATION_APPLIED_COLUMNS} FROM "taxCalculationApplied" WHERE "calculationId" = $1 ORDER BY "jurisdictionLevel" ASC`,
         [calculationId],
       )) || []
     );
@@ -34,7 +38,7 @@ class TaxCalculationAppliedRepo {
   async findByCalculationLine(calculationLineId: string): Promise<TaxCalculationApplied[]> {
     return (
       (await query<DbTaxCalculationApplied[]>(
-        `SELECT * FROM "taxCalculationApplied" WHERE "calculationLineId" = $1 ORDER BY "jurisdictionLevel" ASC`,
+        `SELECT ${TAX_CALCULATION_APPLIED_COLUMNS} FROM "taxCalculationApplied" WHERE "calculationLineId" = $1 ORDER BY "jurisdictionLevel" ASC`,
         [calculationLineId],
       )) || []
     );
@@ -43,7 +47,7 @@ class TaxCalculationAppliedRepo {
   async findByJurisdiction(calculationId: string, jurisdictionLevel: TaxJurisdictionLevel): Promise<TaxCalculationApplied[]> {
     return (
       (await query<DbTaxCalculationApplied[]>(
-        `SELECT * FROM "taxCalculationApplied" WHERE "calculationId" = $1 AND "jurisdictionLevel" = $2`,
+        `SELECT ${TAX_CALCULATION_APPLIED_COLUMNS} FROM "taxCalculationApplied" WHERE "calculationId" = $1 AND "jurisdictionLevel" = $2`,
         [calculationId, jurisdictionLevel],
       )) || []
     );

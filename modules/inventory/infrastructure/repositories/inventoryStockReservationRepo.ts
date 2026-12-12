@@ -6,6 +6,7 @@ import { InventoryStockReservation as DbStockReservation } from '../../../../lib
 import { FailedToCreateInventoryError } from '../../domain/errors/InventoryErrors';
 import type { InventoryStockReservation as DbInventoryStockReservation } from '../../../../libs/db/types';
 
+import { INVENTORY_STOCK_RESERVATION_COLUMNS } from 'libs/db/columns';
 // Re-export DB type
 type StockReservation = DbStockReservation;
 
@@ -15,11 +16,14 @@ type StockReservationUpdateParams = Partial<Omit<StockReservation, 'stockReserva
 
 class StockReservationRepo {
   async findById(id: string): Promise<StockReservation | null> {
-    return await queryOne<DbInventoryStockReservation>(`SELECT * FROM "inventoryStockReservation" WHERE "stockReservationId" = $1`, [id]);
+    return await queryOne<DbInventoryStockReservation>(
+      `SELECT ${INVENTORY_STOCK_RESERVATION_COLUMNS} FROM "inventoryStockReservation" WHERE "stockReservationId" = $1`,
+      [id],
+    );
   }
 
   async findByProduct(productId: string, warehouseId?: string): Promise<StockReservation[]> {
-    let sql = `SELECT * FROM "inventoryStockReservation" WHERE "productId" = $1`;
+    let sql = `SELECT ${INVENTORY_STOCK_RESERVATION_COLUMNS} FROM "inventoryStockReservation" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
     if (warehouseId) {
       sql += ` AND "distributionWarehouseId" = $2`;
@@ -32,7 +36,7 @@ class StockReservationRepo {
   async findByReference(referenceType: string, referenceId: string): Promise<StockReservation[]> {
     return (
       (await query<DbInventoryStockReservation[]>(
-        `SELECT * FROM "inventoryStockReservation" WHERE "referenceType" = $1 AND "referenceId" = $2 ORDER BY "createdAt" DESC`,
+        `SELECT ${INVENTORY_STOCK_RESERVATION_COLUMNS} FROM "inventoryStockReservation" WHERE "referenceType" = $1 AND "referenceId" = $2 ORDER BY "createdAt" DESC`,
         [referenceType, referenceId],
       )) || []
     );
@@ -41,7 +45,7 @@ class StockReservationRepo {
   async findExpired(): Promise<StockReservation[]> {
     return (
       (await query<DbInventoryStockReservation[]>(
-        `SELECT * FROM "inventoryStockReservation" WHERE "expiresAt" IS NOT NULL AND "expiresAt" < $1 ORDER BY "expiresAt" ASC`,
+        `SELECT ${INVENTORY_STOCK_RESERVATION_COLUMNS} FROM "inventoryStockReservation" WHERE "expiresAt" IS NOT NULL AND "expiresAt" < $1 ORDER BY "expiresAt" ASC`,
         [unixTimestamp()],
       )) || []
     );

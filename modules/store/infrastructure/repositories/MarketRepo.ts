@@ -12,6 +12,7 @@ import { MarketRepository, MarketListFilter } from '../../domain/repositories/Ma
 import { Market, MarketStatus, MarketTaxDisplayMode } from '../../domain/entities/Market';
 import type { MarketCapabilityMap } from '../../domain/entities/MarketCapabilities';
 
+import { MARKET_COLUMNS } from 'libs/db/columns';
 class MarketRepo implements MarketRepository {
   async save(market: Market): Promise<void> {
     await query(
@@ -91,22 +92,24 @@ class MarketRepo implements MarketRepository {
   }
 
   async findById(marketId: string): Promise<Market | null> {
-    const row = await queryOne<DbMarket>('SELECT * FROM market WHERE "marketId" = $1 AND "deletedAt" IS NULL', [marketId]);
+    const row = await queryOne<DbMarket>(
+      'SELECT "marketId", "createdAt", "updatedAt", "organizationId", "storeId", "code", "name", "status", "version", "countryCodes", "defaultCurrencyCode", "supportedCurrencyCodes", "defaultLocaleCode", "supportedLocaleCodes", "catalogAssortmentId", "defaultPriceListId", "contractingEntityId", "taxDisplayMode", "allowDynamicFxConversion", "capabilities", "allowedPaymentMethods", "allowedFulfillmentMethods", "hostnamePatterns", "metadata", "deletedAt" FROM "market" WHERE "marketId" = $1 AND "deletedAt" IS NULL',
+      [marketId],
+    );
     return row ? this.mapToMarket(row) : null;
   }
 
   async findByCode(organizationId: string, code: string): Promise<Market | null> {
-    const row = await queryOne<DbMarket>('SELECT * FROM market WHERE "organizationId" = $1 AND code = $2 AND "deletedAt" IS NULL', [
-      organizationId,
-      code.toUpperCase(),
-    ]);
+    const row = await queryOne<DbMarket>(
+      'SELECT "marketId", "createdAt", "updatedAt", "organizationId", "storeId", "code", "name", "status", "version", "countryCodes", "defaultCurrencyCode", "supportedCurrencyCodes", "defaultLocaleCode", "supportedLocaleCodes", "catalogAssortmentId", "defaultPriceListId", "contractingEntityId", "taxDisplayMode", "allowDynamicFxConversion", "capabilities", "allowedPaymentMethods", "allowedFulfillmentMethods", "hostnamePatterns", "metadata", "deletedAt" FROM "market" WHERE "organizationId" = $1 AND code = $2 AND "deletedAt" IS NULL',
+      [organizationId, code.toUpperCase()],
+    );
     return row ? this.mapToMarket(row) : null;
   }
 
   async findByHostname(hostname: string): Promise<Market | null> {
     const row = await queryOne<DbMarket>(
-      `SELECT * FROM market
-       WHERE status = 'active' AND "deletedAt" IS NULL
+      `SELECT ${MARKET_COLUMNS} FROM "market" WHERE status = 'active' AND "deletedAt" IS NULL
          AND $1 ILIKE ANY("hostnamePatterns")
        LIMIT 1`,
       [hostname],
@@ -115,9 +118,10 @@ class MarketRepo implements MarketRepository {
   }
 
   async findByStoreId(storeId: string): Promise<Market[]> {
-    const rows = await query<DbMarket[]>('SELECT * FROM market WHERE "storeId" = $1 AND "deletedAt" IS NULL ORDER BY "createdAt" DESC', [
-      storeId,
-    ]);
+    const rows = await query<DbMarket[]>(
+      'SELECT "marketId", "createdAt", "updatedAt", "organizationId", "storeId", "code", "name", "status", "version", "countryCodes", "defaultCurrencyCode", "supportedCurrencyCodes", "defaultLocaleCode", "supportedLocaleCodes", "catalogAssortmentId", "defaultPriceListId", "contractingEntityId", "taxDisplayMode", "allowDynamicFxConversion", "capabilities", "allowedPaymentMethods", "allowedFulfillmentMethods", "hostnamePatterns", "metadata", "deletedAt" FROM "market" WHERE "storeId" = $1 AND "deletedAt" IS NULL ORDER BY "createdAt" DESC',
+      [storeId],
+    );
     return (rows || []).map(row => this.mapToMarket(row));
   }
 

@@ -6,8 +6,8 @@ import { eventBus } from '../../../../libs/events/eventBus';
 export class ApproveReturnRequestUseCase {
   constructor(private returnRepo: ReturnRequestRepository) {}
 
-  async execute(returnId: string, rmaNumber?: string): Promise<ReturnRequest> {
-    const returnRequest = await this.returnRepo.findById(returnId);
+  async execute(returnId: string, rmaNumber?: string, organizationId?: string): Promise<ReturnRequest> {
+    const returnRequest = await this.returnRepo.findById(returnId, organizationId);
     if (!returnRequest) throw new ReturnNotFoundError(returnId);
 
     returnRequest.approve(rmaNumber);

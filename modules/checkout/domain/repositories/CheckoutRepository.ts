@@ -28,6 +28,8 @@ export interface CheckoutRepository {
    * Find checkout session by ID
    */
   findById(id: string): Promise<CheckoutSession | null>;
+  /** Row-locked read — only valid inside `withTransaction`; serializes completion (INT-04). */
+  findByIdForUpdate(id: string): Promise<CheckoutSession | null>;
 
   /**
    * Find checkout session by basket ID

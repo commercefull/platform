@@ -18,6 +18,7 @@ export class CancelOrderCommand {
     public readonly orderId: string,
     public readonly reason: string,
     public readonly customerId?: string, // For authorization check
+    public readonly organizationId?: string, // Tenant scope (SEC-02)
   ) {}
 }
 
@@ -41,29 +42,30 @@ export class CancelOrderUseCase {
   constructor(private readonly orderRepository: OrderRepository) {}
 
   async execute(command: CancelOrderCommand): Promise<CancelOrderResponse> {
-    const order = await this.orderRepository.findById(command.orderId);
+    // Row lock spans read → mutate → save: a second transition waits for COMMIT (INT-04).
+    const order = await withTransaction(async () => {
+      const order = await this.orderRepository.findByIdForUpdate(command.orderId, command.organizationId);
 
-    if (!order) {
-      throw new OrderNotFoundError();
-    }
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
 
-    // Authorization check - if customerId is provided, ensure order belongs to customer
-    if (command.customerId && order.customerId !== command.customerId) {
-      throw new CancelOrderPermissionError();
-    }
+      // Authorization check - if customerId is provided, ensure order belongs to customer
+      if (command.customerId && order.customerId !== command.customerId) {
+        throw new CancelOrderPermissionError();
+      }
 
-    // Check if order can be cancelled
-    if (!order.canBeCancelled) {
-      throw new OrderCannotBeCancelledError(order.status);
-    }
+      // Check if order can be cancelled
+      if (!order.canBeCancelled) {
+        throw new OrderCannotBeCancelledError(order.status);
+      }
 
-    // Cancel the order using domain logic
-    order.cancel(command.reason);
+      // Cancel the order using domain logic
+      order.cancel(command.reason);
 
-    // Save updated order and record status change in a single transaction
-    await withTransaction(async () => {
       await this.orderRepository.save(order);
       await this.orderRepository.recordStatusChange(command.orderId, OrderStatus.CANCELLED, command.reason);
+      return order;
     });
 
     // Emit event

@@ -3,19 +3,12 @@
  * Tests for page CRUD operations and page actions (publish, schedule, duplicate)
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { API_BASE, TEST_DATA } from '../testConstants';
 import { ADMIN_CREDENTIALS, TEST_CONTENT_TYPE_ID } from '../../testConstants';
+import { createTestClient } from '../../testUtils';
 
-const createClient = (): AxiosInstance =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = (): AxiosInstance => createTestClient();
 
 describe('Content Pages API', () => {
   let client: AxiosInstance;

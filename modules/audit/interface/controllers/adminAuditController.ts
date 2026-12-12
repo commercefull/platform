@@ -6,6 +6,7 @@
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { manageAuditLogsUseCase } from '../../application/useCases/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 export const listAuditLogs = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const filters: Record<string, string | undefined> = {
@@ -16,8 +17,9 @@ export const listAuditLogs = async (req: HttpRequest, res: HttpResponse): Promis
     organizationId: req.query.organizationId as string | undefined,
   };
   const pagination = {
-    limit: parseInt(String(req.query.limit ?? '50'), 10),
-    offset: parseInt(String(req.query.offset ?? '0'), 10),
+    limit: parsePagination(req.query, 50).limit,
+    offset: parsePagination(req.query).offset,
+    cursor: req.query.cursor as string | undefined,
   };
 
   const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
@@ -30,6 +32,7 @@ export const listAuditLogs = async (req: HttpRequest, res: HttpResponse): Promis
     pageName: 'Audit Logs',
     logs: result.data,
     total: result.total,
+    nextCursor: result.nextCursor,
     filters: activeFilters,
     pagination,
     success: req.query.success || null,

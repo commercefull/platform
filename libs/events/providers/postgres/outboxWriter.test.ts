@@ -82,6 +82,8 @@ describe('OutboxWriter', () => {
         nextRetryAt: new Date(),
         processedAt: null,
         lastError: null,
+        traceparent: null,
+        tracestate: null,
         createdAt: new Date('2026-01-15T10:00:00Z'),
       };
 
@@ -107,6 +109,8 @@ describe('OutboxWriter', () => {
         nextRetryAt: new Date(),
         processedAt: null,
         lastError: null,
+        traceparent: null,
+        tracestate: null,
         createdAt: new Date(),
       };
 

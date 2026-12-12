@@ -17,16 +17,23 @@ import {
 import { ThemeOverride, ThemeOverrideProps } from '../../domain/entities/ThemeOverride';
 import type { Theme as DbTheme, ThemeOverride as DbThemeOverride, ThemeAssignment as DbThemeAssignment } from '../../../../libs/db/types';
 
+import { THEME_COLUMNS } from 'libs/db/columns';
 export class ThemeRepositoryImpl implements ThemeRepository {
   // ── Theme CRUD ──────────────────────────────────────────────
 
   async findById(themeId: string): Promise<Theme | null> {
-    const row = await queryOne<DbTheme>('SELECT * FROM "theme" WHERE "themeId" = $1', [themeId]);
+    const row = await queryOne<DbTheme>(
+      'SELECT "themeId", "slug", "name", "description", "version", "type", "status", "author", "screenshotUrl", "previewUrl", "settingsSchema", "defaultSettings", "layout", "components", "assets", "tags", "isCustomizable", "organizationId", "createdAt", "updatedAt" FROM "theme" WHERE "themeId" = $1',
+      [themeId],
+    );
     return row ? this.mapToTheme(row) : null;
   }
 
   async findBySlug(slug: string): Promise<Theme | null> {
-    const row = await queryOne<DbTheme>('SELECT * FROM "theme" WHERE slug = $1', [slug]);
+    const row = await queryOne<DbTheme>(
+      'SELECT "themeId", "slug", "name", "description", "version", "type", "status", "author", "screenshotUrl", "previewUrl", "settingsSchema", "defaultSettings", "layout", "components", "assets", "tags", "isCustomizable", "organizationId", "createdAt", "updatedAt" FROM "theme" WHERE slug = $1',
+      [slug],
+    );
     return row ? this.mapToTheme(row) : null;
   }
 
@@ -56,17 +63,23 @@ export class ThemeRepositoryImpl implements ThemeRepository {
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const rows = await query<DbTheme[]>(`SELECT * FROM "theme" ${where} ORDER BY "createdAt" ASC`, params);
+    const rows = await query<DbTheme[]>(`SELECT ${THEME_COLUMNS} FROM "theme" ${where} ORDER BY "createdAt" ASC`, params);
     return (rows || []).map(row => this.mapToTheme(row));
   }
 
   async findActive(): Promise<Theme[]> {
-    const rows = await query<DbTheme[]>('SELECT * FROM "theme" WHERE status = $1 ORDER BY "createdAt" ASC', ['active']);
+    const rows = await query<DbTheme[]>(
+      'SELECT "themeId", "slug", "name", "description", "version", "type", "status", "author", "screenshotUrl", "previewUrl", "settingsSchema", "defaultSettings", "layout", "components", "assets", "tags", "isCustomizable", "organizationId", "createdAt", "updatedAt" FROM "theme" WHERE status = $1 ORDER BY "createdAt" ASC',
+      ['active'],
+    );
     return (rows || []).map(row => this.mapToTheme(row));
   }
 
   async findBuiltIn(): Promise<Theme[]> {
-    const rows = await query<DbTheme[]>('SELECT * FROM "theme" WHERE type = $1 ORDER BY "createdAt" ASC', ['built_in']);
+    const rows = await query<DbTheme[]>(
+      'SELECT "themeId", "slug", "name", "description", "version", "type", "status", "author", "screenshotUrl", "previewUrl", "settingsSchema", "defaultSettings", "layout", "components", "assets", "tags", "isCustomizable", "organizationId", "createdAt", "updatedAt" FROM "theme" WHERE type = $1 ORDER BY "createdAt" ASC',
+      ['built_in'],
+    );
     return (rows || []).map(row => this.mapToTheme(row));
   }
 
@@ -152,24 +165,34 @@ export class ThemeRepositoryImpl implements ThemeRepository {
   // ── Theme Override CRUD ─────────────────────────────────────
 
   async findOverrideByStore(storeId: string): Promise<ThemeOverride | null> {
-    const row = await queryOne<DbThemeOverride>('SELECT * FROM "themeOverride" WHERE "storeId" = $1 AND "isActive" = true', [storeId]);
+    const row = await queryOne<DbThemeOverride>(
+      'SELECT "overrideId", "storeId", "themeId", "organizationId", "settings", "customCss", "customLogoUrl", "customFaviconUrl", "customBannerUrl", "customHeadTags", "customBodyAttributes", "isActive", "createdAt", "updatedAt" FROM "themeOverride" WHERE "storeId" = $1 AND "isActive" = true',
+      [storeId],
+    );
     return row ? this.mapToOverride(row) : null;
   }
 
   async findOverrideById(overrideId: string): Promise<ThemeOverride | null> {
-    const row = await queryOne<DbThemeOverride>('SELECT * FROM "themeOverride" WHERE "overrideId" = $1', [overrideId]);
+    const row = await queryOne<DbThemeOverride>(
+      'SELECT "overrideId", "storeId", "themeId", "organizationId", "settings", "customCss", "customLogoUrl", "customFaviconUrl", "customBannerUrl", "customHeadTags", "customBodyAttributes", "isActive", "createdAt", "updatedAt" FROM "themeOverride" WHERE "overrideId" = $1',
+      [overrideId],
+    );
     return row ? this.mapToOverride(row) : null;
   }
 
   async findOverridesByTheme(themeId: string): Promise<ThemeOverride[]> {
-    const rows = await query<DbThemeOverride[]>('SELECT * FROM "themeOverride" WHERE "themeId" = $1 ORDER BY "createdAt" DESC', [themeId]);
+    const rows = await query<DbThemeOverride[]>(
+      'SELECT "overrideId", "storeId", "themeId", "organizationId", "settings", "customCss", "customLogoUrl", "customFaviconUrl", "customBannerUrl", "customHeadTags", "customBodyAttributes", "isActive", "createdAt", "updatedAt" FROM "themeOverride" WHERE "themeId" = $1 ORDER BY "createdAt" DESC',
+      [themeId],
+    );
     return (rows || []).map(row => this.mapToOverride(row));
   }
 
   async findOverridesByOrganization(organizationId: string): Promise<ThemeOverride[]> {
-    const rows = await query<DbThemeOverride[]>('SELECT * FROM "themeOverride" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC', [
-      organizationId,
-    ]);
+    const rows = await query<DbThemeOverride[]>(
+      'SELECT "overrideId", "storeId", "themeId", "organizationId", "settings", "customCss", "customLogoUrl", "customFaviconUrl", "customBannerUrl", "customHeadTags", "customBodyAttributes", "isActive", "createdAt", "updatedAt" FROM "themeOverride" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
+      [organizationId],
+    );
     return (rows || []).map(row => this.mapToOverride(row));
   }
 

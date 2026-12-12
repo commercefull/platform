@@ -1,5 +1,6 @@
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Tax Rates API Integration Tests', () => {
   let client: AxiosInstance;

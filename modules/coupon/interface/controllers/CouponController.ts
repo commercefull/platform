@@ -6,6 +6,7 @@ import { jsonResponse } from 'libs/apiResponse';
  */
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 import { CreateCouponCommand, ValidateCouponCommand } from '../../application/useCases';
 import {
   applyCouponUseCase,
@@ -14,6 +15,7 @@ import {
   redeemCouponUseCase,
   validateCouponUseCase,
 } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 interface CreateCouponBody {
   code: string;
@@ -138,7 +140,9 @@ export const getCoupon = async (req: HttpRequest, res: HttpResponse): Promise<vo
   }
 
   const coupon = await manageCouponsUseCase.findById(couponId);
-  if (!coupon) {
+  // SEC-02: NULL-org coupons are platform-shared; org-owned coupons must match
+  const callerOrgId = resolveOrganizationId(req.user);
+  if (!coupon || (coupon.organizationId && coupon.organizationId !== callerOrgId)) {
     jsonResponse(res, 404, { success: false, error: 'Coupon not found' });
     return;
   }
@@ -151,16 +155,18 @@ export const listCoupons = async (req: HttpRequest, res: HttpResponse): Promise<
       isActive: req.query.isActive === 'true' ? true : req.query.isActive === 'false' ? false : undefined,
       type: req.query.type as string | undefined,
       usageType: req.query.usageType as string | undefined,
+      organizationId: resolveOrganizationId(req.user),
     },
     {
-      limit: req.query.limit ? parseInt(req.query.limit as string, 10) : 20,
-      offset: req.query.offset ? parseInt(req.query.offset as string, 10) : 0,
+      limit: parsePagination(req.query, 20).limit,
+      offset: req.query.offset ? parsePagination(req.query).offset : 0,
+      cursor: req.query.cursor as string | undefined,
     },
   );
   jsonResponse(res, 200, { success: true, data: result });
 };
 
 export const deleteCoupon = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  await manageCouponsUseCase.delete(req.params.couponId);
+  await manageCouponsUseCase.delete(req.params.couponId!);
   jsonResponse(res, 200, { success: true, message: 'Coupon deleted' });
 };

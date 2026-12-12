@@ -49,9 +49,44 @@ export function validateMigrationFile(filePath: string, content: string): Migrat
   const isAlter = fileName.includes('alter') || fileName.includes('Alter');
   const _isDrop = fileName.includes('drop') || fileName.includes('Drop');
 
+  let inDownSection = false;
+
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
+    const line = (lines[i] ?? '').trim();
     const lineNum = i + 1;
+
+    if (line.match(/exports\.down\s*=/)) {
+      inDownSection = true;
+    }
+
+    // Rule 4: Missing exports.down
+    if (line.match(/exports\.up\s*=/) && !content.match(/exports\.down\s*=/)) {
+      violations.push({
+        file: filePath,
+        line: lineNum,
+        rule: 'MISSING_DOWN',
+        message: 'Migration has exports.up but no exports.down — always implement rollback',
+        severity: 'error',
+      });
+    }
+
+    // Rule 5: No guard in alter migration
+    if (isAlter && line.match(/exports\.up\s*=/)) {
+      const upBody = content.split('exports.up')[1]?.split('exports.down')[0] || '';
+      if (!upBody.match(/hasTable|hasColumn/i)) {
+        violations.push({
+          file: filePath,
+          line: lineNum,
+          rule: 'NO_GUARD_IN_ALTER',
+          message: 'Alter migration without hasTable/hasColumn guard — add defensive checks for diverse environments',
+          severity: 'warning',
+        });
+      }
+    }
+
+    // Forward-only expand/contract rules apply to exports.up — rollback
+    // (exports.down) legitimately drops columns/tables added in exports.up.
+    if (inDownSection) continue;
 
     // Rule 1: NOT NULL on new column without default
     if (line.match(/\.notNullable\(\)/i) && !line.match(/defaultTo/i)) {
@@ -100,31 +135,6 @@ export function validateMigrationFile(filePath: string, content: string): Migrat
       }
     }
 
-    // Rule 4: Missing exports.down
-    if (line.match(/exports\.up\s*=/) && !content.match(/exports\.down\s*=/)) {
-      violations.push({
-        file: filePath,
-        line: lineNum,
-        rule: 'MISSING_DOWN',
-        message: 'Migration has exports.up but no exports.down — always implement rollback',
-        severity: 'error',
-      });
-    }
-
-    // Rule 5: No guard in alter migration
-    if (isAlter && line.match(/exports\.up\s*=/)) {
-      const upBody = content.split('exports.up')[1] || '';
-      if (!upBody.match(/hasTable|hasColumn/i)) {
-        violations.push({
-          file: filePath,
-          line: lineNum,
-          rule: 'NO_GUARD_IN_ALTER',
-          message: 'Alter migration without hasTable/hasColumn guard — add defensive checks for diverse environments',
-          severity: 'warning',
-        });
-      }
-    }
-
     // Rule 6: CREATE INDEX without CONCURRENTLY
     if (line.match(/CREATE INDEX/i) && !line.match(/CONCURRENTLY/i) && !line.match(/CREATE INDEX CONCURRENTLY/i)) {
       violations.push({
@@ -154,7 +164,7 @@ export function validateMigrationFile(filePath: string, content: string): Migrat
 /**
  * Validate all migration files in a directory.
  */
-export function validateMigrations(dir: string = join(process.cwd(), 'migrations')): ValidationResult {
+export function validateMigrations(dir: string = join(process.cwd(), 'migrations'), onlyFiles?: string[]): ValidationResult {
   const violations: MigrationViolation[] = [];
 
   if (!existsSync(dir)) {
@@ -167,6 +177,7 @@ export function validateMigrations(dir: string = join(process.cwd(), 'migrations
 
   const files = readdirSync(dir)
     .filter(f => extname(f) === '.js')
+    .filter(f => !onlyFiles || onlyFiles.includes(f))
     .sort();
 
   for (const file of files) {
@@ -229,8 +240,10 @@ export function formatResults(result: ValidationResult): string {
 // CLI entry point
 if (require.main === module) {
   const dir = process.argv.includes('--dir') ? process.argv[process.argv.indexOf('--dir') + 1] : join(process.cwd(), 'migrations');
+  const filesArg = process.argv.includes('--files') ? process.argv[process.argv.indexOf('--files') + 1] : undefined;
+  const onlyFiles = filesArg?.split(',').filter(Boolean);
 
-  const result = validateMigrations(dir);
+  const result = validateMigrations(dir, onlyFiles);
   console.log(formatResults(result));
   process.exit(result.passed ? 0 : 1);
 }

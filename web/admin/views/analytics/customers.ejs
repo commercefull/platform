@@ -175,7 +175,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
+<script nonce="<%= cspNonce %>">
   // Segment Distribution Chart
   const segmentCtx = document.getElementById('segmentChart').getContext('2d');
   new Chart(segmentCtx, {

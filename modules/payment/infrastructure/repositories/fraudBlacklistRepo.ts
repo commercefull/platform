@@ -6,8 +6,12 @@ import { query, queryOne } from '../../../../libs/db';
 import type { BlacklistType, FraudBlacklist } from '../../domain/entities/FraudRule';
 import type { FraudBlacklist as DbFraudBlacklist } from '../../../../libs/db/types';
 
+import { FRAUD_BLACKLIST_COLUMNS } from 'libs/db/columns';
 export async function getBlacklistEntry(fraudBlacklistId: string): Promise<FraudBlacklist | null> {
-  const row = await queryOne<DbFraudBlacklist>('SELECT * FROM "fraudBlacklist" WHERE "fraudBlacklistId" = $1', [fraudBlacklistId]);
+  const row = await queryOne<DbFraudBlacklist>(
+    'SELECT "fraudBlacklistId", "type", "value", "reason", "source", "relatedOrderId", "relatedCustomerId", "isActive", "expiresAt", "addedBy", "metadata", "createdAt", "updatedAt" FROM "fraudBlacklist" WHERE "fraudBlacklistId" = $1',
+    [fraudBlacklistId],
+  );
   return row ? mapToBlacklist(row) : null;
 }
 
@@ -34,7 +38,7 @@ export async function getBlacklist(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbFraudBlacklist[]>(
-    `SELECT * FROM "fraudBlacklist" WHERE ${whereClause}
+    `SELECT ${FRAUD_BLACKLIST_COLUMNS} FROM "fraudBlacklist" WHERE ${whereClause}
      ORDER BY "createdAt" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
   );

@@ -21,6 +21,7 @@ import {
   FaqCategory,
   FaqArticle,
 } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 type AsyncHandler = (req: HttpRequest, res: HttpResponse, _next: HttpNext) => Promise<void>;
 
@@ -77,7 +78,7 @@ export const getTickets: AsyncHandler = async (req, res, _next) => {
       category: category as TicketCategory | undefined,
       isEscalated: isEscalated === 'true' ? true : isEscalated === 'false' ? false : undefined,
     },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };
@@ -183,7 +184,7 @@ export const getFaqArticles: AsyncHandler = async (req, res, _next) => {
       isPublished: isPublished === 'true' ? true : isPublished === 'false' ? false : undefined,
       isFeatured: isFeatured === 'true' ? true : undefined,
     },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };
@@ -241,7 +242,7 @@ export const getStockAlerts: AsyncHandler = async (req, res, _next) => {
   const { customerId, productId, status, limit, offset } = req.query;
   const result = await manageStockAlertsUseCase.listStockAlerts(
     { customerId: customerId as string, productId: productId as string, status: status as AlertStatus | undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };
@@ -250,7 +251,7 @@ export const getPriceAlerts: AsyncHandler = async (req, res, _next) => {
   const { customerId, productId, status, limit, offset } = req.query;
   const result = await manageStockAlertsUseCase.listPriceAlerts(
     { customerId: customerId as string, productId: productId as string, status: status as AlertStatus | undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };

@@ -5,6 +5,7 @@ import { generateUUID } from '../../../../libs/uuid';
 import { InventoryMovement } from '../../domain/entities/Inventory';
 import { InventoryTransaction as DbInventoryTransaction } from '../../../../libs/db/types';
 
+import { INVENTORY_TRANSACTION_COLUMNS } from 'libs/db/columns';
 export async function recordMovement(movement: Omit<InventoryMovement, 'movementId' | 'createdAt'>): Promise<InventoryMovement> {
   const movementId = generateUUID();
   const now = new Date().toISOString();
@@ -57,7 +58,7 @@ export async function recordMovement(movement: Omit<InventoryMovement, 'movement
 
 export async function getMovements(inventoryId: string, limit: number = 50): Promise<InventoryMovement[]> {
   const rows = await query<DbInventoryTransaction[]>(
-    `SELECT * FROM "inventoryTransaction" WHERE "distributionWarehouseId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
+    `SELECT ${INVENTORY_TRANSACTION_COLUMNS} FROM "inventoryTransaction" WHERE "distributionWarehouseId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
     [inventoryId, limit],
   );
 

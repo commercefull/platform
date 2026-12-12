@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Integration Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -20,7 +21,6 @@ describe('Integration Module Integration Tests', () => {
 
   describe('Integration CRUD', () => {
     it('UC-INT-001 — POST /business/integration creates a new integration', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/integration',
         {
@@ -40,7 +40,6 @@ describe('Integration Module Integration Tests', () => {
     });
 
     it('UC-INT-001 — POST /business/integration with missing name → 400', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/integration',
         { provider: 'mailchimp' },
@@ -50,7 +49,6 @@ describe('Integration Module Integration Tests', () => {
     });
 
     it('UC-INT-002 — GET /business/integration returns list', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/integration', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -70,7 +68,6 @@ describe('Integration Module Integration Tests', () => {
     });
 
     it('UC-INT-003 — GET /business/integration/unknown-id → 404', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/integration/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

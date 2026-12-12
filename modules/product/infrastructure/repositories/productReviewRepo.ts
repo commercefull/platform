@@ -11,6 +11,7 @@ import type {
   ProductReviewUpdateParams,
   ReviewFilters,
 } from '../../domain/repositories/ProductCatalogPorts';
+import { PRODUCT_REVIEW_COLUMNS } from 'libs/db/columns';
 export type {
   ReviewStatus,
   ReviewRating,
@@ -53,7 +54,9 @@ export class ProductReviewRepo {
    * Find review by ID
    */
   async findById(productReviewId: string): Promise<ProductReview | null> {
-    const row = await queryOne<DbProductReview>(`SELECT * FROM "productReview" WHERE "productReviewId" = $1`, [productReviewId]);
+    const row = await queryOne<DbProductReview>(`SELECT ${PRODUCT_REVIEW_COLUMNS} FROM "productReview" WHERE "productReviewId" = $1`, [
+      productReviewId,
+    ]);
     return row ? mapToReview(row) : null;
   }
 
@@ -61,7 +64,7 @@ export class ProductReviewRepo {
    * Find all reviews for a product
    */
   async findByProductId(productId: string, status?: ReviewStatus, limit: number = 50, offset: number = 0): Promise<ProductReview[]> {
-    let sql = `SELECT * FROM "productReview" WHERE "productId" = $1`;
+    let sql = `SELECT ${PRODUCT_REVIEW_COLUMNS} FROM "productReview" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
 
     if (status) {
@@ -81,8 +84,7 @@ export class ProductReviewRepo {
    */
   async findByCustomerId(customerId: string, limit: number = 50, offset: number = 0): Promise<ProductReview[]> {
     const results = await query<DbProductReview[]>(
-      `SELECT * FROM "productReview" 
-       WHERE "customerId" = $1 
+      `SELECT ${PRODUCT_REVIEW_COLUMNS} FROM "productReview" WHERE "customerId" = $1 
        ORDER BY "createdAt" DESC 
        LIMIT $2 OFFSET $3`,
       [customerId, limit, offset],
@@ -148,7 +150,7 @@ export class ProductReviewRepo {
     params.push(limit, offset);
 
     const results = await query<DbProductReview[]>(
-      `SELECT * FROM "productReview" 
+      `SELECT ${PRODUCT_REVIEW_COLUMNS} FROM "productReview" 
        ${whereClause}
        ORDER BY "createdAt" DESC 
        LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
@@ -163,8 +165,7 @@ export class ProductReviewRepo {
    */
   async findPending(limit: number = 50, offset: number = 0): Promise<ProductReview[]> {
     const results = await query<DbProductReview[]>(
-      `SELECT * FROM "productReview" 
-       WHERE "status" = 'pending' 
+      `SELECT ${PRODUCT_REVIEW_COLUMNS} FROM "productReview" WHERE "status" = 'pending' 
        ORDER BY "createdAt" ASC 
        LIMIT $1 OFFSET $2`,
       [limit, offset],
@@ -176,7 +177,7 @@ export class ProductReviewRepo {
    * Find highlighted reviews
    */
   async findHighlighted(productId?: string, limit: number = 10): Promise<ProductReview[]> {
-    let sql = `SELECT * FROM "productReview" WHERE "isHighlighted" = true AND "status" = 'approved'`;
+    let sql = `SELECT ${PRODUCT_REVIEW_COLUMNS} FROM "productReview" WHERE "isHighlighted" = true AND "status" = 'approved'`;
     const params: unknown[] = [];
 
     if (productId) {

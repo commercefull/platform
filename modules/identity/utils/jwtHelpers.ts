@@ -61,6 +61,10 @@ export function generateAccessToken(options: AccessTokenOptions): string {
     role: options.userRole,
     tokenUse: options.tokenUse ?? 'access',
     jti: generateUUID(),
+    iss: 'commercefull',
+    // Realm hint lets multi-secret verifiers pick the right secret on the
+    // first try instead of trial-verifying each realm (PERF-01).
+    realm: options.userRole,
   };
 
   return jwt.sign(payload, options.jwtSecret, { expiresIn: options.expiresIn, algorithm: JWT_ALGORITHM } as SignOptions);

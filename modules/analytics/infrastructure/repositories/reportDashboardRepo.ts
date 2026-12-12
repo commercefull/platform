@@ -10,6 +10,7 @@ import type { AnalyticsReportDashboard as AnalyticsReportDashboardRow } from '..
 import type { AnalyticsReportDashboard } from '../../domain/types';
 import type { AnalyticsReportDashboard as DbAnalyticsReportDashboard } from '../../../../libs/db/types';
 
+import { ANALYTICS_REPORT_DASHBOARD_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Dashboards
 // ============================================================================
@@ -24,7 +25,7 @@ export async function getDashboards(organizationId?: string): Promise<AnalyticsR
   }
 
   const rows = await query<DbAnalyticsReportDashboard[]>(
-    `SELECT * FROM "analyticsReportDashboard" WHERE ${whereClause} ORDER BY "isDefault" DESC, "name" ASC`,
+    `SELECT ${ANALYTICS_REPORT_DASHBOARD_COLUMNS} FROM "analyticsReportDashboard" WHERE ${whereClause} ORDER BY "isDefault" DESC, "name" ASC`,
     params,
   );
 
@@ -33,7 +34,7 @@ export async function getDashboards(organizationId?: string): Promise<AnalyticsR
 
 export async function getDashboard(dashboardId: string): Promise<AnalyticsReportDashboard | null> {
   const row = await queryOne<DbAnalyticsReportDashboard>(
-    'SELECT * FROM "analyticsReportDashboard" WHERE "analyticsReportDashboardId" = $1',
+    'SELECT "analyticsReportDashboardId", "organizationId", "createdBy", "name", "slug", "description", "isDefault", "isShared", "layout", "widgets", "filters", "dateRange", "createdAt", "updatedAt" FROM "analyticsReportDashboard" WHERE "analyticsReportDashboardId" = $1',
     [dashboardId],
   );
   return row ? mapToAnalyticsReportDashboard(row) : null;

@@ -4,6 +4,7 @@ import type { AssignSalesChannelInput, SalesChannelRepository } from '../../doma
 import { StoreValidationError } from '../../domain/errors/StoreErrors';
 import type { SalesChannel as DbSalesChannel, StoreSalesChannel as DbStoreSalesChannel } from '../../../../libs/db/types';
 
+import { SALES_CHANNEL_COLUMNS, STORE_SALES_CHANNEL_COLUMNS } from 'libs/db/columns';
 interface SalesChannelRow {
   salesChannelId: string;
   organizationId: string;
@@ -40,25 +41,30 @@ interface StoreSalesChannelRow {
 
 class SalesChannelRepo implements SalesChannelRepository {
   async findById(salesChannelId: string): Promise<SalesChannel | null> {
-    const row = await queryOne<DbSalesChannel>(`SELECT * FROM "salesChannel" WHERE "salesChannelId" = $1`, [salesChannelId]);
-    return row ? this.mapChannel(row) : null;
-  }
-
-  async findByCode(organizationId: string, code: string): Promise<SalesChannel | null> {
-    const row = await queryOne<DbSalesChannel>(`SELECT * FROM "salesChannel" WHERE "organizationId" = $1 AND code = $2`, [
-      organizationId,
-      code,
+    const row = await queryOne<DbSalesChannel>(`SELECT ${SALES_CHANNEL_COLUMNS} FROM "salesChannel" WHERE "salesChannelId" = $1`, [
+      salesChannelId,
     ]);
     return row ? this.mapChannel(row) : null;
   }
 
+  async findByCode(organizationId: string, code: string): Promise<SalesChannel | null> {
+    const row = await queryOne<DbSalesChannel>(
+      `SELECT ${SALES_CHANNEL_COLUMNS} FROM "salesChannel" WHERE "organizationId" = $1 AND code = $2`,
+      [organizationId, code],
+    );
+    return row ? this.mapChannel(row) : null;
+  }
+
   async findByOrganization(organizationId: string): Promise<SalesChannel[]> {
-    const rows = await query<DbSalesChannel[]>(`SELECT * FROM "salesChannel" WHERE "organizationId" = $1 ORDER BY name`, [organizationId]);
+    const rows = await query<DbSalesChannel[]>(
+      `SELECT ${SALES_CHANNEL_COLUMNS} FROM "salesChannel" WHERE "organizationId" = $1 ORDER BY name`,
+      [organizationId],
+    );
     return (rows || []).map(row => this.mapChannel(row));
   }
 
   async findAll(): Promise<SalesChannel[]> {
-    const rows = await query<DbSalesChannel[]>(`SELECT * FROM "salesChannel" ORDER BY name`, []);
+    const rows = await query<DbSalesChannel[]>(`SELECT ${SALES_CHANNEL_COLUMNS} FROM "salesChannel" ORDER BY name`, []);
     return (rows || []).map(row => this.mapChannel(row));
   }
 
@@ -76,10 +82,10 @@ class SalesChannelRepo implements SalesChannelRepository {
   }
 
   async findAssignment(storeId: string, salesChannelId: string): Promise<StoreSalesChannel | null> {
-    const row = await queryOne<DbStoreSalesChannel>(`SELECT * FROM "storeSalesChannel" WHERE "storeId" = $1 AND "salesChannelId" = $2`, [
-      storeId,
-      salesChannelId,
-    ]);
+    const row = await queryOne<DbStoreSalesChannel>(
+      `SELECT ${STORE_SALES_CHANNEL_COLUMNS} FROM "storeSalesChannel" WHERE "storeId" = $1 AND "salesChannelId" = $2`,
+      [storeId, salesChannelId],
+    );
     return row ? this.mapAssignment(row) : null;
   }
 

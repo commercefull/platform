@@ -14,6 +14,8 @@ import { ProductVariant } from '../../domain/entities/ProductVariant';
 import { ProductStatus } from '../../domain/valueObjects/ProductStatus';
 import { ProductVisibility } from '../../domain/valueObjects/ProductVisibility';
 import { mapToProduct, mapToVariant } from './productRowMappers';
+import { sanitizeSortDirection } from '../../../../libs/db/searchHelpers';
+import { keysetPredicate, nextCursorFor } from 'libs/db/pagination';
 import { buildWhereClause as buildFilterWhereClause } from './productFilterQueries';
 import { listCatalogFeatureRows as qListCatalogFeatureRows } from './productCatalogFeatureQueries';
 import {
@@ -30,35 +32,49 @@ import {
   reorderProductImages as qReorderProductImages,
 } from './productVariantImageQueries';
 
+import { PRODUCT_COLUMNS, PRODUCT_IMAGE_COLUMNS } from 'libs/db/columns';
 export class ProductRepo implements IProductRepository {
   async findById(productId: string): Promise<Product | null> {
-    const row = await queryOne<DbProduct>('SELECT * FROM product WHERE "productId" = $1 AND "deletedAt" IS NULL', [productId]);
+    const row = await queryOne<DbProduct>(
+      'SELECT "productId", "createdAt", "updatedAt", "sku", "name", "slug", "description", "type", "status", "visibility", "taxClass", "isTaxable", "isInventoryManaged", "minOrderQuantity", "maxOrderQuantity", "orderIncrementQuantity", "weight", "weightUnit", "length", "width", "height", "dimensionUnit", "metaTitle", "metaDescription", "hsCode", "countryOfOrigin", "isFeatured", "isNew", "isBestseller", "warningThreshold", "preorderEnabled", "preorderReleaseDate", "preorderAllowance", "averageRating", "reviewCount", "customFields", "seoData", "relatedProducts", "crossSellProducts", "upSellProducts", "shortDescription", "metaKeywords", "isVirtual", "isDownloadable", "isSubscription", "primaryImageId", "publishedAt", "deletedAt", "userId", "organizationId", "returnPolicy", "warranty", "externalId", "hasVariants", "variantAttributes", "storeId", "productTypeId", "approvalStatus", "platformVisible", "createdBy", "updatedBy", "brandId" FROM "product" WHERE "productId" = $1 AND "deletedAt" IS NULL',
+      [productId],
+    );
     if (!row) return null;
     const images = await this.getProductImages(productId);
     return this.mapToProduct(row, images);
   }
 
   async findBySlug(slug: string): Promise<Product | null> {
-    const row = await queryOne<DbProduct>('SELECT * FROM product WHERE slug = $1 AND "deletedAt" IS NULL', [slug]);
+    const row = await queryOne<DbProduct>(
+      'SELECT "productId", "createdAt", "updatedAt", "sku", "name", "slug", "description", "type", "status", "visibility", "taxClass", "isTaxable", "isInventoryManaged", "minOrderQuantity", "maxOrderQuantity", "orderIncrementQuantity", "weight", "weightUnit", "length", "width", "height", "dimensionUnit", "metaTitle", "metaDescription", "hsCode", "countryOfOrigin", "isFeatured", "isNew", "isBestseller", "warningThreshold", "preorderEnabled", "preorderReleaseDate", "preorderAllowance", "averageRating", "reviewCount", "customFields", "seoData", "relatedProducts", "crossSellProducts", "upSellProducts", "shortDescription", "metaKeywords", "isVirtual", "isDownloadable", "isSubscription", "primaryImageId", "publishedAt", "deletedAt", "userId", "organizationId", "returnPolicy", "warranty", "externalId", "hasVariants", "variantAttributes", "storeId", "productTypeId", "approvalStatus", "platformVisible", "createdBy", "updatedBy", "brandId" FROM "product" WHERE slug = $1 AND "deletedAt" IS NULL',
+      [slug],
+    );
     if (!row) return null;
     const images = await this.getProductImages(row.productId);
     return this.mapToProduct(row, images);
   }
 
   async findBySku(sku: string): Promise<Product | null> {
-    const row = await queryOne<DbProduct>('SELECT * FROM product WHERE sku = $1 AND "deletedAt" IS NULL', [sku]);
+    const row = await queryOne<DbProduct>(
+      'SELECT "productId", "createdAt", "updatedAt", "sku", "name", "slug", "description", "type", "status", "visibility", "taxClass", "isTaxable", "isInventoryManaged", "minOrderQuantity", "maxOrderQuantity", "orderIncrementQuantity", "weight", "weightUnit", "length", "width", "height", "dimensionUnit", "metaTitle", "metaDescription", "hsCode", "countryOfOrigin", "isFeatured", "isNew", "isBestseller", "warningThreshold", "preorderEnabled", "preorderReleaseDate", "preorderAllowance", "averageRating", "reviewCount", "customFields", "seoData", "relatedProducts", "crossSellProducts", "upSellProducts", "shortDescription", "metaKeywords", "isVirtual", "isDownloadable", "isSubscription", "primaryImageId", "publishedAt", "deletedAt", "userId", "organizationId", "returnPolicy", "warranty", "externalId", "hasVariants", "variantAttributes", "storeId", "productTypeId", "approvalStatus", "platformVisible", "createdBy", "updatedBy", "brandId" FROM "product" WHERE sku = $1 AND "deletedAt" IS NULL',
+      [sku],
+    );
     if (!row) return null;
     const images = await this.getProductImages(row.productId);
     return this.mapToProduct(row, images);
   }
 
   async findByBarcode(barcode: string): Promise<{ product: Product; variant: ProductVariant } | null> {
-    const variantRow = await queryOne<DbProductVariant>('SELECT * FROM "productVariant" WHERE barcode = $1', [barcode]);
+    const variantRow = await queryOne<DbProductVariant>(
+      'SELECT "productVariantId", "createdAt", "updatedAt", "productId", "sku", "name", "status", "isDefault", "weight", "length", "width", "height", "optionValues", "inventoryPolicy", "barcode", "mpn", "position" FROM "productVariant" WHERE barcode = $1',
+      [barcode],
+    );
     if (!variantRow) return null;
 
-    const productRow = await queryOne<DbProduct>('SELECT * FROM product WHERE "productId" = $1 AND "deletedAt" IS NULL', [
-      variantRow.productId,
-    ]);
+    const productRow = await queryOne<DbProduct>(
+      'SELECT "productId", "createdAt", "updatedAt", "sku", "name", "slug", "description", "type", "status", "visibility", "taxClass", "isTaxable", "isInventoryManaged", "minOrderQuantity", "maxOrderQuantity", "orderIncrementQuantity", "weight", "weightUnit", "length", "width", "height", "dimensionUnit", "metaTitle", "metaDescription", "hsCode", "countryOfOrigin", "isFeatured", "isNew", "isBestseller", "warningThreshold", "preorderEnabled", "preorderReleaseDate", "preorderAllowance", "averageRating", "reviewCount", "customFields", "seoData", "relatedProducts", "crossSellProducts", "upSellProducts", "shortDescription", "metaKeywords", "isVirtual", "isDownloadable", "isSubscription", "primaryImageId", "publishedAt", "deletedAt", "userId", "organizationId", "returnPolicy", "warranty", "externalId", "hasVariants", "variantAttributes", "storeId", "productTypeId", "approvalStatus", "platformVisible", "createdBy", "updatedBy", "brandId" FROM "product" WHERE "productId" = $1 AND "deletedAt" IS NULL',
+      [variantRow.productId],
+    );
     if (!productRow) return null;
 
     const images = await this.getProductImages(productRow.productId);
@@ -70,17 +86,37 @@ export class ProductRepo implements IProductRepository {
 
   async findAll(filters?: ProductFilters, pagination?: PaginationOptions): Promise<PaginatedResult<Product>> {
     const limit = pagination?.limit || 20;
-    const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
 
     const { whereClause, params } = this.buildWhereClause(filters);
+
+    if (pagination?.cursor) {
+      const rows = await query<DbProduct[]>(
+        `SELECT ${PRODUCT_COLUMNS} FROM "product" ${whereClause}${keysetPredicate('productId', params.length + 1)}
+         ORDER BY "productId" DESC
+         LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const products = await this.hydrateProducts(rows || []);
+      return {
+        data: products,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: products.length === limit,
+        length: products.length,
+        nextCursor: nextCursorFor(products, p => p.productId, limit),
+      };
+    }
+
+    const offset = pagination?.offset || 0;
+    const orderBy = pagination?.orderBy || 'createdAt';
+    const safeDirection = sanitizeSortDirection(pagination?.orderDirection, 'DESC');
 
     const orderExpr = this.resolveOrderExpr(orderBy);
 
     const rows = await query<DbProduct[]>(
-      `SELECT * FROM product ${whereClause}
-       ORDER BY ${orderExpr} ${orderDir.toUpperCase()} NULLS LAST
+      `SELECT ${PRODUCT_COLUMNS} FROM "product" ${whereClause}
+       ORDER BY ${orderExpr} ${safeDirection} NULLS LAST
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );
@@ -117,7 +153,7 @@ export class ProductRepo implements IProductRepository {
 
     const productIds = rowsList.map(r => r.productId);
     const allImages = await query<Array<{ productId: string } & Record<string, unknown>>>(
-      `SELECT * FROM "productImage" WHERE "productId" = ANY($1) ORDER BY "productId", "position" ASC`,
+      `SELECT ${PRODUCT_IMAGE_COLUMNS} FROM "productImage" WHERE "productId" = ANY($1) ORDER BY "productId", "position" ASC`,
       [productIds],
     );
     const imagesByProduct = new Map<string, Array<Record<string, unknown>>>();
@@ -357,8 +393,7 @@ export class ProductRepo implements IProductRepository {
     if (linked && linked.length > 0) {
       const ids = linked.map(r => r.relatedProductId);
       rows = await query<DbProduct[]>(
-        `SELECT * FROM product
-         WHERE "productId" = ANY($1) AND "deletedAt" IS NULL
+        `SELECT ${PRODUCT_COLUMNS} FROM "product" WHERE "productId" = ANY($1) AND "deletedAt" IS NULL
          AND status = $2 AND visibility IN ($3, $4)
          LIMIT $5`,
         [ids, ProductStatus.ACTIVE, ProductVisibility.VISIBLE, ProductVisibility.FEATURED, limit],
@@ -395,12 +430,14 @@ export class ProductRepo implements IProductRepository {
     const ids = [...new Set(productIds.filter(Boolean))];
     if (ids.length === 0) return [];
 
-    const rows = await query<DbProduct[]>(`SELECT * FROM product WHERE "productId" = ANY($1) AND "deletedAt" IS NULL`, [ids]);
+    const rows = await query<DbProduct[]>(`SELECT ${PRODUCT_COLUMNS} FROM "product" WHERE "productId" = ANY($1) AND "deletedAt" IS NULL`, [
+      ids,
+    ]);
     if (!rows || rows.length === 0) return [];
 
     const foundIds = rows.map(r => r.productId);
     const allImages = await query<Array<{ productId: string } & Record<string, unknown>>>(
-      `SELECT * FROM "productImage" WHERE "productId" = ANY($1) ORDER BY "productId", "position" ASC`,
+      `SELECT ${PRODUCT_IMAGE_COLUMNS} FROM "productImage" WHERE "productId" = ANY($1) ORDER BY "productId", "position" ASC`,
       [foundIds],
     );
     const imagesByProduct = new Map<string, Array<Record<string, unknown>>>();

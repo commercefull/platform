@@ -9,6 +9,7 @@ import { logger } from '../../../../libs/logger';
 import { manageWarehouseAdminUseCaseV2 as manageWarehouseUseCase } from '../../application/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { buildFormObject, FieldConfig } from '../../../../libs/formParsing';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Warehouse Management
@@ -16,8 +17,8 @@ import { buildFormObject, FieldConfig } from '../../../../libs/formParsing';
 
 export const listWarehouses = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const activeOnly = req.query.activeOnly !== 'false';
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const warehouses = await manageWarehouseUseCase.findAll(activeOnly);
   const stats = await manageWarehouseUseCase.getStatistics();

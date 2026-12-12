@@ -26,6 +26,7 @@ import type {
   RecommendationRule as DbRecommendationRule,
 } from '../../../../libs/db/types';
 
+import { RECOMMENDATION_EXCLUSION_COLUMNS, RECOMMENDATION_RULE_COLUMNS } from 'libs/db/columns';
 function rowToRule(row: DbRecommendationRule): RecommendationRuleProps {
   return {
     ...row,
@@ -43,23 +44,23 @@ function rowToExclusion(row: DbRecommendationExclusion): RecommendationExclusion
 class RecommendationRuleRepository implements RuleRepository {
   async list(organizationId: string): Promise<RecommendationRuleProps[]> {
     const rows = await query<DbRecommendationRule[]>(
-      `SELECT * FROM "recommendationRule" WHERE "organizationId" = $1 ORDER BY priority DESC, "createdAt" ASC`,
+      `SELECT ${RECOMMENDATION_RULE_COLUMNS} FROM "recommendationRule" WHERE "organizationId" = $1 ORDER BY priority DESC, "createdAt" ASC`,
       [organizationId],
     );
     return (rows || []).map(rowToRule);
   }
 
   async findById(recommendationRuleId: string): Promise<RecommendationRuleProps | null> {
-    const row = await queryOne<DbRecommendationRule>(`SELECT * FROM "recommendationRule" WHERE "recommendationRuleId" = $1`, [
-      recommendationRuleId,
-    ]);
+    const row = await queryOne<DbRecommendationRule>(
+      `SELECT ${RECOMMENDATION_RULE_COLUMNS} FROM "recommendationRule" WHERE "recommendationRuleId" = $1`,
+      [recommendationRuleId],
+    );
     return row ? rowToRule(row) : null;
   }
 
   async listActiveForSource(organizationId: string, sourceType: string, sourceId: string): Promise<RecommendationRuleProps[]> {
     const rows = await query<DbRecommendationRule[]>(
-      `SELECT * FROM "recommendationRule"
-       WHERE "organizationId" = $1 AND "sourceType" = $2 AND "sourceId" = $3 AND "isActive" = true
+      `SELECT ${RECOMMENDATION_RULE_COLUMNS} FROM "recommendationRule" WHERE "organizationId" = $1 AND "sourceType" = $2 AND "sourceId" = $3 AND "isActive" = true
        ORDER BY priority DESC`,
       [organizationId, sourceType, sourceId],
     );
@@ -68,7 +69,7 @@ class RecommendationRuleRepository implements RuleRepository {
 
   async listActive(organizationId: string): Promise<RecommendationRuleProps[]> {
     const rows = await query<DbRecommendationRule[]>(
-      `SELECT * FROM "recommendationRule" WHERE "organizationId" = $1 AND "isActive" = true ORDER BY priority DESC`,
+      `SELECT ${RECOMMENDATION_RULE_COLUMNS} FROM "recommendationRule" WHERE "organizationId" = $1 AND "isActive" = true ORDER BY priority DESC`,
       [organizationId],
     );
     return (rows || []).map(rowToRule);
@@ -149,7 +150,7 @@ class RecommendationRuleRepository implements RuleRepository {
 class RecommendationExclusionRepository implements ExclusionRepository {
   async list(organizationId: string): Promise<RecommendationExclusionProps[]> {
     const rows = await query<DbRecommendationExclusion[]>(
-      `SELECT * FROM "recommendationExclusion" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${RECOMMENDATION_EXCLUSION_COLUMNS} FROM "recommendationExclusion" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC`,
       [organizationId],
     );
     return (rows || []).map(rowToExclusion);
@@ -179,8 +180,7 @@ class RecommendationExclusionRepository implements ExclusionRepository {
 
   async listForProducts(scope: SignalScope, productIds: string[]): Promise<RecommendationExclusionProps[]> {
     const rows = await query<DbRecommendationExclusion[]>(
-      `SELECT * FROM "recommendationExclusion"
-       WHERE "organizationId" = $1 AND "storeId" IS NOT DISTINCT FROM $2 AND ("productId" = ANY($3) OR scope = 'global')`,
+      `SELECT ${RECOMMENDATION_EXCLUSION_COLUMNS} FROM "recommendationExclusion" WHERE "organizationId" = $1 AND "storeId" IS NOT DISTINCT FROM $2 AND ("productId" = ANY($3) OR scope = 'global')`,
       [scope.organizationId, scope.storeId ?? null, productIds],
     );
     return (rows || []).map(rowToExclusion);

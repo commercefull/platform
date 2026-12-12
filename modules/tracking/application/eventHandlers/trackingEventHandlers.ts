@@ -14,7 +14,7 @@ import { TrackingConfigRepository } from '../../domain/repositories/TrackingConf
 import { ProcessTrackingEventUseCase } from '../../application/useCases/ProcessTrackingEvent';
 import { TrackingEcommerceData } from '../../domain/entities/TrackingEvent';
 import { getDefaultEventMappings } from '../../domain/services/defaultEventMappings';
-import { GdprCookieConsentRepository } from '../../../gdpr/domain/repositories/GdprRepository';
+import type { GdprCookieConsentRepository } from '../../../gdpr/domain/repositories/GdprRepository';
 
 // We need consent checking — use the GDPR cookie consent repository
 // This is injected lazily to avoid circular dependencies

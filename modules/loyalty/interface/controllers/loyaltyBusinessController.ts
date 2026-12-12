@@ -7,6 +7,7 @@ import { jsonResponse } from 'libs/apiResponse';
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { manageLoyaltyAdminUseCase, adjustCustomerPointsUseCase } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Body Interfaces
@@ -244,7 +245,7 @@ export const getCustomerPoints = async (req: HttpRequest, res: HttpResponse): Pr
 
 export const getCustomerPointsTransactions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { customerId } = req.params;
-  const limit = parseInt(req.query.limit as string) || 50;
+  const limit = parsePagination(req.query, 50).limit;
 
   const transactions = await manageLoyaltyAdminUseCase.findCustomerTransactions(customerId, limit);
 
@@ -272,7 +273,7 @@ export const adjustCustomerPoints = async (
 
 export const getCustomerRedemptions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { customerId } = req.params;
-  const limit = parseInt(req.query.limit as string) || 50;
+  const limit = parsePagination(req.query, 50).limit;
 
   const redemptions = await manageLoyaltyAdminUseCase.findCustomerRedemptions(customerId, limit);
   respond(res, redemptions);

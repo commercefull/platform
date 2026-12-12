@@ -85,11 +85,11 @@ The Page Builder module provides a drag-and-drop page editor with a block schema
 | DELETE | `/business/page-builder/drafts/:draftId/blocks/:blockId`         | `asyncHandler(pageBuilderController.removeBlock)`              | —           |
 | PATCH  | `/business/page-builder/drafts/:draftId/blocks/:blockId/move`    | `asyncHandler(pageBuilderController.moveBlock)`                | —           |
 | GET    | `/business/page-builder/drafts/:draftId/preview`                 | `asyncHandler(pageBuilderController.previewDraft)`             | Preview     |
-| POST   | `/business/page-builder/drafts/:draftId/publish`                 | `asyncHandler(pageBuilderController.publishDraft)`             | Publish     |
+| POST   | `/business/page-builder/drafts/:draftId/publish`                 | `requirePermission('content', 'publish')`                      | Publish     |
 | POST   | `/business/page-builder/drafts/:draftId/regions/:region/reorder` | `asyncHandler(pageBuilderController.reorderBlocks)`            | —           |
 | PATCH  | `/business/page-builder/drafts/:draftId/slug`                    | `asyncHandler(pageBuilderController.updateDraftSlug)`          | —           |
 | PATCH  | `/business/page-builder/drafts/:draftId/theme`                   | `asyncHandler(pageBuilderController.updateDraftTheme)`         | —           |
 | PATCH  | `/business/page-builder/drafts/:draftId/title`                   | `asyncHandler(pageBuilderController.updateDraftTitle)`         | —           |
-| POST   | `/business/page-builder/drafts/:draftId/unpublish`               | `asyncHandler(pageBuilderController.unpublishDraft)`           | —           |
+| POST   | `/business/page-builder/drafts/:draftId/unpublish`               | `requirePermission('content', 'publish')`                      | —           |
 
 <!-- GENERATED:ENDPOINTS:END -->

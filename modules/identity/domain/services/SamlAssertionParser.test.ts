@@ -25,15 +25,15 @@ function createTestCertAndKey(): { certPem: string; privateKey: crypto.KeyObject
   // CN=TestIdP
   const cnAttr = derTag(0x30, Buffer.concat([Buffer.from([0x06, 0x03, 0x55, 0x04, 0x03]), derTag(0x0c, Buffer.from('TestIdP'))]));
   const name = derTag(0x30, derTag(0x31, cnAttr));
-  const validity = derTag(
-    0x30,
-    Buffer.concat([derTag(0x17, Buffer.from('200101000000Z')), derTag(0x17, Buffer.from('491231235959Z'))]),
-  );
+  const validity = derTag(0x30, Buffer.concat([derTag(0x17, Buffer.from('200101000000Z')), derTag(0x17, Buffer.from('491231235959Z'))]));
   const serial = derTag(0x02, Buffer.from([0x01]));
   const tbs = derTag(0x30, Buffer.concat([serial, sigAlg, name, validity, name, spki]));
   const sig = crypto.createSign('RSA-SHA256').update(tbs).sign(privateKey);
   const certDer = derTag(0x30, Buffer.concat([tbs, sigAlg, derTag(0x03, Buffer.concat([Buffer.from([0x00]), sig]))]));
-  const b64 = certDer.toString('base64').match(/.{1,64}/g)!.join('\n');
+  const b64 = certDer
+    .toString('base64')
+    .match(/.{1,64}/g)!
+    .join('\n');
   return {
     certPem: `-----BEGIN CERTIFICATE-----\n${b64}\n-----END CERTIFICATE-----`,
     privateKey,
@@ -173,7 +173,8 @@ describe('SamlAssertionParser (AUTH-03)', () => {
     });
 
     it('should reject XML containing DOCTYPE/ENTITY declarations (XXE)', () => {
-      const xxeXml = '<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><saml:Assertion><saml:NameID>&xxe;</saml:NameID></saml:Assertion>';
+      const xxeXml =
+        '<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><saml:Assertion><saml:NameID>&xxe;</saml:NameID></saml:Assertion>';
       const xxeB64 = Buffer.from(xxeXml, 'utf8').toString('base64');
       expect(() => parser.parse(xxeB64, provider)).toThrow('DTD');
     });
@@ -239,6 +240,156 @@ describe('SamlAssertionParser (AUTH-03)', () => {
       });
       const url = parser.createRedirectUrl(providerWithQuery, 'req-123');
       expect(url).toContain('&SAMLRequest=');
+    });
+  });
+
+  describe('envelope + signature metadata branches', () => {
+    const mutate = (b64: string, fn: (xml: string) => string) =>
+      Buffer.from(fn(Buffer.from(b64, 'base64').toString('utf8')), 'utf8').toString('base64');
+
+    it('should reject a non-Success status code', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const bad = mutate(b64, xml => xml.replace('status:Success', 'status:Responder'));
+      expect(() => parser.parse(bad, provider)).toThrow('not Success');
+    });
+
+    it('should reject a mismatched Response Destination', () => {
+      const b64 = buildSignedSamlResponse({ privateKey, destination: 'https://other.example.com/acs' });
+      expect(() => parser.parse(b64, provider)).toThrow('Destination does not match');
+    });
+
+    it('should reject a mismatched Recipient', () => {
+      const b64 = buildSignedSamlResponse({ privateKey, recipient: 'https://other.example.com/acs' });
+      expect(() => parser.parse(b64, provider)).toThrow('Recipient does not match');
+    });
+
+    it('should reject multiple XML signatures', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const doubled = mutate(b64, xml => {
+        const match = xml.match(/<ds:Signature[\s\S]*?<\/ds:Signature>/)!;
+        return xml.replace(match[0], match[0] + match[0]);
+      });
+      expect(() => parser.parse(doubled, provider)).toThrow('Multiple XML signatures');
+    });
+
+    it('should reject a signature block missing SignedInfo', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const broken = mutate(b64, xml => xml.replace(/<ds:SignedInfo[\s\S]*?<\/ds:SignedInfo>/, ''));
+      expect(() => parser.parse(broken, provider)).toThrow('SignedInfo');
+    });
+
+    it('should reject an unsupported signature algorithm', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const bad = mutate(b64, xml => xml.replace('xmldsig-more#rsa-sha256', 'xmldsig#hmac-sha1'));
+      expect(() => parser.parse(bad, provider)).toThrow('Unsupported or missing XML signature algorithm');
+    });
+
+    it('should reject an unsupported digest algorithm', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const bad = mutate(b64, xml => xml.replace('xmlenc#sha256', 'xmldsig#md5'));
+      expect(() => parser.parse(bad, provider)).toThrow('Unsupported or missing XML digest algorithm');
+    });
+
+    it('should reject a Reference URI that does not target an element ID', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const bad = mutate(b64, xml => xml.replace(/URI="#/, 'URI="http://example.com/'));
+      expect(() => parser.parse(bad, provider)).toThrow('must target a specific element ID');
+    });
+
+    it('should reject when DigestValue or SignatureValue is missing', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const noDigest = mutate(b64, xml => xml.replace(/<ds:DigestValue>[^<]+<\/ds:DigestValue>/, ''));
+      expect(() => parser.parse(noDigest, provider)).toThrow('Missing DigestValue or SignatureValue');
+      const noSig = mutate(b64, xml => xml.replace(/<ds:SignatureValue>[^<]+<\/ds:SignatureValue>/, ''));
+      expect(() => parser.parse(noSig, provider)).toThrow('Missing DigestValue or SignatureValue');
+    });
+
+    it('should reject a Reference to a nonexistent element ID', () => {
+      const b64 = buildSignedSamlResponse({ privateKey });
+      const bad = mutate(b64, xml => xml.replace(/URI="#[^"]+"/, 'URI="#does-not-exist"'));
+      expect(() => parser.parse(bad, provider)).toThrow('exactly once');
+    });
+
+    it('should reject a duplicated referenced element ID (XSW)', () => {
+      const b64 = buildSignedSamlResponse({ privateKey, assertionId: 'dup-id' });
+      const doubled = mutate(b64, xml => xml + `<x ID="dup-id"/>`);
+      expect(() => parser.parse(doubled, provider)).toThrow('exactly once');
+    });
+
+    it('should reject an invalid IdP certificate configuration', () => {
+      const badProvider = SamlProvider.create({
+        providerId: 'p-bad',
+        organizationId: 'org-1',
+        name: 'Bad',
+        entityId: 'https://idp.example.com',
+        ssoUrl: 'https://idp.example.com/sso',
+        certificate: 'not-a-cert',
+        spEntityId: 'https://sp.example.com',
+        acsUrl: 'https://sp.example.com/acs',
+      });
+      const b64 = buildSignedSamlResponse({ privateKey });
+      expect(() => parser.parse(b64, badProvider)).toThrow('certificate');
+    });
+  });
+
+  describe('conditions + claims edge branches', () => {
+    it('should reject a missing NotOnOrAfter', () => {
+      const b64 = buildSignedSamlResponse({ privateKey, notOnOrAfter: '' });
+      expect(() => parser.parse(b64, provider)).toThrow('NotOnOrAfter attribute is required');
+    });
+
+    it('should reject an invalid NotOnOrAfter timestamp', () => {
+      const b64 = buildSignedSamlResponse({ privateKey, notOnOrAfter: 'garbage' });
+      expect(() => parser.parse(b64, provider)).toThrow('Invalid NotOnOrAfter');
+    });
+
+    it('should reject an invalid NotBefore timestamp', () => {
+      const b64 = buildSignedSamlResponse({ privateKey, notBefore: 'garbage' });
+      expect(() => parser.parse(b64, provider)).toThrow('Invalid NotBefore');
+    });
+
+    it('should reject a missing NameID', () => {
+      const b64 = buildSignedSamlResponse({ privateKey, nameId: '' });
+      expect(() => parser.parse(b64, provider)).toThrow('NameID not found');
+    });
+
+    it('should evict the oldest replay entry when the cache is full', () => {
+      const seen = (parser as unknown as { seenAssertionIds: Map<string, number> }).seenAssertionIds;
+      seen.set('old-id', Date.now() + 60_000);
+      for (let i = 0; i < 9999; i++) seen.set(`filler-${i}`, Date.now() + 60_000);
+      const b64 = buildSignedSamlResponse({ privateKey, assertionId: 'new-assertion' });
+      expect(parser.parse(b64, provider).nameId).toBe('user@example.com');
+      expect(seen.has('new-assertion')).toBe(true);
+      expect(seen.has('old-id')).toBe(false);
+    });
+
+    it('should purge expired replay entries', () => {
+      const seen = (parser as unknown as { seenAssertionIds: Map<string, number> }).seenAssertionIds;
+      seen.set('expired-id', Date.now() - 1);
+      const b64 = buildSignedSamlResponse({ privateKey, assertionId: 'fresh-id' });
+      parser.parse(b64, provider);
+      expect(seen.has('expired-id')).toBe(false);
+    });
+
+    it('should throw when email and nameId are both absent in mapToUserInfo', () => {
+      const fake = { nameId: '', attributes: {} } as never;
+      expect(() => parser.mapToUserInfo(fake, provider.attributeMapping)).toThrow('Email not found');
+    });
+
+    it('should generate an HTTP-POST binding AuthnRequest', () => {
+      const postProvider = SamlProvider.create({
+        providerId: 'p-post',
+        organizationId: 'org-1',
+        name: 'Post',
+        entityId: 'https://idp.example.com',
+        ssoUrl: 'https://idp.example.com/sso',
+        certificate: certPem,
+        spEntityId: 'https://sp.example.com',
+        acsUrl: 'https://sp.example.com/acs',
+        binding: 'post',
+      });
+      const xml = parser.generateAuthnRequest(postProvider, 'req-9');
+      expect(xml).toContain('HTTP-POST');
     });
   });
 });

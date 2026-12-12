@@ -9,20 +9,20 @@ import type { LoyaltyTransaction as DbLoyaltyTransaction } from '../../../../lib
 import { FailedToCreateLoyaltyError } from '../../domain/errors/LoyaltyErrors';
 import type { CreateLoyaltyTransactionInput, LoyaltyTransaction } from './loyaltyRepoTypes';
 
+import { LOYALTY_TRANSACTION_COLUMNS } from 'libs/db/columns';
 export async function findCreditTransactionByReference(referenceId: string): Promise<LoyaltyTransaction | null> {
-  const sql = `SELECT * FROM "loyaltyTransaction" WHERE action = 'credit' AND "referenceId" = $1`;
+  const sql = `SELECT ${LOYALTY_TRANSACTION_COLUMNS} FROM "loyaltyTransaction" WHERE action = 'credit' AND "referenceId" = $1`;
   return await queryOne<DbLoyaltyTransaction>(sql, [referenceId]);
 }
 
 export async function findTransactionById(loyaltyTransactionId: string): Promise<LoyaltyTransaction | null> {
-  const sql = `SELECT * FROM "loyaltyTransaction" WHERE "loyaltyTransactionId" = $1`;
+  const sql = `SELECT ${LOYALTY_TRANSACTION_COLUMNS} FROM "loyaltyTransaction" WHERE "loyaltyTransactionId" = $1`;
   return await queryOne<DbLoyaltyTransaction>(sql, [loyaltyTransactionId]);
 }
 
 export async function findTransactionByOrderAndAction(orderId: string, action: 'credit' | 'debit'): Promise<LoyaltyTransaction | null> {
   const sql = `
-    SELECT * FROM "loyaltyTransaction"
-    WHERE "orderId" = $1 AND "action" = $2
+    SELECT ${LOYALTY_TRANSACTION_COLUMNS} FROM "loyaltyTransaction" WHERE "orderId" = $1 AND "action" = $2
     ORDER BY "createdAt" DESC
     LIMIT 1
   `;
@@ -31,8 +31,7 @@ export async function findTransactionByOrderAndAction(orderId: string, action: '
 
 export async function findCustomerTransactions(customerId: string, limit: number = 50): Promise<LoyaltyTransaction[]> {
   const sql = `
-    SELECT * FROM "loyaltyTransaction"
-    WHERE "customerId" = $1
+    SELECT ${LOYALTY_TRANSACTION_COLUMNS} FROM "loyaltyTransaction" WHERE "customerId" = $1
     ORDER BY "createdAt" DESC
     LIMIT $2
   `;

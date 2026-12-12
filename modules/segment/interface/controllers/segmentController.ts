@@ -14,6 +14,7 @@ import {
   getSegmentMembersUseCase,
   getCustomerSegmentsUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 class SegmentController {
   // ── Segment CRUD ──────────────────────────────────────────────
@@ -131,8 +132,8 @@ class SegmentController {
   };
 
   listCustomerProfiles = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
-    const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = req.query.offset ? parsePagination(req.query).offset : 0;
     const profiles = await listCustomerProfilesUseCase.execute(limit, offset);
     jsonResponse(res, 200, { success: true, data: profiles.map(p => p.toJSON()) });
   };

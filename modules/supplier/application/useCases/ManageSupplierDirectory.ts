@@ -24,6 +24,7 @@ export interface SupplierDirectoryPort {
   suspendSupplier(id: string): Promise<unknown>;
   getSupplierStatistics(): Promise<unknown>;
   findAddressesBySupplierId(supplierId: string): Promise<unknown[]>;
+  findAddressById(id: string): Promise<unknown>;
   updateAddress(id: string, params: Record<string, unknown>): Promise<unknown>;
   deleteAddress(id: string): Promise<boolean>;
   findProductsBySupplierId(supplierId: string): Promise<unknown[]>;
@@ -52,6 +53,7 @@ export interface CreateSupplierProfileInput {
   categories?: string[];
   tags?: string[];
   customFields?: Record<string, unknown>;
+  organizationId?: string;
 }
 
 export interface CreateSupplierAddressInput {
@@ -121,6 +123,7 @@ export class ManageSupplierDirectoryUseCase {
       categories: input.categories,
       tags: input.tags,
       customFields: input.customFields,
+      organizationId: input.organizationId,
     });
   }
 
@@ -234,6 +237,10 @@ export class ManageSupplierDirectoryUseCase {
 
   async listAddresses(supplierId: string): Promise<unknown[]> {
     return this.suppliers.findAddressesBySupplierId(supplierId);
+  }
+
+  async getAddress(id: string): Promise<unknown> {
+    return this.suppliers.findAddressById(id);
   }
 
   async updateAddress(id: string, params: Record<string, unknown>): Promise<unknown> {

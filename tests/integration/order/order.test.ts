@@ -7,7 +7,8 @@ import {
   loginTestUser,
   loginTestUser as loginOrderTestUser,
 } from './testUtils';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Define interfaces for order types
 interface Order {
@@ -323,6 +324,7 @@ describe('Order Tests', () => {
     it('should return the decision audit payload for an order', async () => {
       const newOrderData = {
         ...testOrderData,
+        storeId: '20000000-0000-0000-0000-000000000001',
         orderNumber: `TEST-${Date.now()}-XPL`,
         customerEmail: 'explainability@example.com',
       };
@@ -395,7 +397,6 @@ describe('Order Creation Validation', () => {
   });
 
   it('REQ 5.2.4 — POST /customer/order with empty items → 400 with correct message', async () => {
-    if (!customerToken) return;
     const response = await client.post(
       '/customer/order',
       {
@@ -419,7 +420,6 @@ describe('Order Creation Validation', () => {
   });
 
   it('REQ 5.2.5 — POST /customer/order without customerEmail → 400 with correct message', async () => {
-    if (!customerToken) return;
     const response = await client.post(
       '/customer/order',
       {
@@ -442,7 +442,6 @@ describe('Order Creation Validation', () => {
   });
 
   it('REQ 5.2.6 — POST /customer/order without shippingAddress → 400 with correct message', async () => {
-    if (!customerToken) return;
     const response = await client.post(
       '/customer/order',
       {
@@ -483,7 +482,6 @@ describe('Order Cancellation Guards', () => {
   });
 
   it('REQ 5.3.8 — cancel non-existent orderId → 404', async () => {
-    if (!customerToken) return;
     const response = await client.post(
       '/customer/order/00000000-0000-0000-0000-000000000000/cancel',
       {},
@@ -505,8 +503,6 @@ describe('Order Event Emission', () => {
   });
 
   it('REQ 2.3.4 — POST /customer/order emits order.created with correct payload shape', async () => {
-    if (!customerToken) return;
-
     const createResp = await client.post(
       '/customer/order',
       {
@@ -585,7 +581,6 @@ describe('Order Optional Features', () => {
   });
 
   it('REQ 4.1 — order with currencyCode EUR is persisted correctly', async () => {
-    if (!customerToken) return;
     const resp = await client.post(
       '/customer/order',
       {
@@ -611,7 +606,6 @@ describe('Order Optional Features', () => {
   });
 
   it('REQ 4.2 — order with hasGiftWrapping, giftMessage, isGift is persisted correctly', async () => {
-    if (!customerToken) return;
     const resp = await client.post(
       '/customer/order',
       {

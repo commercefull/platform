@@ -8,11 +8,10 @@
  * - PUT  /business/organizations/:organizationId/payment-info/:paymentInfoId
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
 import { expectStatus } from '../testUtils';
-
-const API_URL = process.env.API_URL || 'http://localhost:3000';
+import { createTestClient } from '../testUtils';
 
 const TEST_MERCHANT = {
   email: 'merchant@example.com',
@@ -24,15 +23,7 @@ let organizationToken: string;
 let organizationId: string;
 
 beforeAll(async () => {
-  client = axios.create({
-    baseURL: API_URL,
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+  client = createTestClient();
 
   const loginResponse = await client.post('/business/auth/login', TEST_MERCHANT, { headers: { 'X-Test-Request': 'true' } });
   organizationToken = loginResponse.data?.accessToken || '';

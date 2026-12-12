@@ -117,7 +117,11 @@ function createComplexityRule(maxComplexity: number = DEFAULT_MAX_COMPLEXITY, fi
 
   // Sum of field costs for the direct Field children of a selection set,
   // looking through inline fragments and fragment spreads one level.
-  function directChildCostSum(selectionSet: SelectionSetNode, fragments: Map<string, FragmentDefinitionNode>, visited: Set<string>): number {
+  function directChildCostSum(
+    selectionSet: SelectionSetNode,
+    fragments: Map<string, FragmentDefinitionNode>,
+    visited: Set<string>,
+  ): number {
     let sum = 0;
     for (const selection of selectionSet.selections) {
       if (selection.kind === Kind.FIELD) {

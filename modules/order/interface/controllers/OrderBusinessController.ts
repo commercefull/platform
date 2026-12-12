@@ -3,6 +3,7 @@
  * HTTP interface for business/admin order operations with content negotiation
  */
 
+import { parsePagination } from 'libs/validation';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { GetOrderCommand } from '../../application/useCases/GetOrder';
 import { ListOrdersCommand } from '../../application/useCases/ListOrders';
@@ -28,7 +29,7 @@ import {
 } from '../../application/useCases/wired';
 import { isUuid } from '../../../../libs/uuid';
 import { OrderNotFoundError, RefundAmountMustBePositiveError } from '../../domain/errors/OrderErrors';
-import { respond, respondError, storeChannelError } from './orderControllerRespond';
+import { respond, respondError, storeChannelError, orgScopeId } from './orderControllerRespond';
 
 // ============================================================================
 // Controller Actions
@@ -39,7 +40,7 @@ import { respond, respondError, storeChannelError } from './orderControllerRespo
  * GET /orders
  */
 export const listOrders = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { storeId, channelId, limit, offset, orderBy, orderDirection } = req.query;
+  const { storeId, channelId, limit, offset, orderBy, orderDirection, cursor } = req.query;
 
   const scopeError = await storeChannelError(req, storeId as string | undefined, channelId as string | undefined);
   if (scopeError) {
@@ -47,12 +48,24 @@ export const listOrders = async (req: HttpRequest, res: HttpResponse): Promise<v
     return;
   }
 
+  // SEC-02: always scope the list to the caller's organization — the
+  // filter applies even when no storeId/channelId param is provided.
+  const organizationId = orgScopeId(req);
+  if (!organizationId) {
+    respondError(req, res, 'Forbidden: organization scope required', 403);
+    return;
+  }
+
+  const { limit: pageLimit, offset: pageOffset } = parsePagination({ limit, offset });
   const command = new ListOrdersCommand(
-    buildOrderFilters(req.query),
-    parseInt(limit as string) || 50,
-    parseInt(offset as string) || 0,
-    (orderBy as string) || 'createdAt',
-    (orderDirection as 'asc' | 'desc') || 'desc',
+    { ...buildOrderFilters(req.query), organizationId },
+    {
+      limit: pageLimit,
+      offset: pageOffset,
+      orderBy: (orderBy as string) || 'createdAt',
+      orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
+      cursor: cursor as string | undefined,
+    },
   );
 
   const useCase = listOrdersUseCase;
@@ -161,7 +174,7 @@ export const getOrder = async (req: HttpRequest, res: HttpResponse): Promise<voi
     throw new OrderNotFoundError();
   }
 
-  const command = new GetOrderCommand(orderId);
+  const command = new GetOrderCommand(orderId, undefined, undefined, orgScopeId(req));
   const useCase = getOrderUseCase;
   const order = await useCase.execute(command);
 
@@ -184,7 +197,7 @@ export const getOrderDecisions = async (req: HttpRequest, res: HttpResponse): Pr
     throw new OrderNotFoundError();
   }
 
-  const command = new GetOrderExplainabilityCommand(orderId);
+  const command = new GetOrderExplainabilityCommand(orderId, orgScopeId(req));
   const result = await getOrderExplainabilityUseCase.execute(command);
 
   respond(req, res, result, 200);
@@ -206,7 +219,7 @@ export const updateOrderStatus = async (req: HttpRequest, res: HttpResponse): Pr
     return;
   }
 
-  const command = new UpdateOrderStatusCommand(orderId, status as OrderStatus, reason);
+  const command = new UpdateOrderStatusCommand(orderId, status as OrderStatus, reason, orgScopeId(req));
   const useCase = updateOrderStatusUseCase;
   const result = await useCase.execute(command);
 
@@ -227,7 +240,7 @@ export const cancelOrder = async (req: HttpRequest, res: HttpResponse): Promise<
     return;
   }
 
-  const command = new CancelOrderCommand(orderId, reason);
+  const command = new CancelOrderCommand(orderId, reason, undefined, orgScopeId(req));
   const useCase = cancelOrderUseCase;
   const result = await useCase.execute(command);
 
@@ -252,7 +265,7 @@ export const processRefund = async (req: HttpRequest, res: HttpResponse): Promis
     return;
   }
 
-  const command = new ProcessRefundCommand(orderId, amount, reason, transactionId);
+  const command = new ProcessRefundCommand(orderId, amount, reason, transactionId, orgScopeId(req));
   const useCase = processRefundUseCase;
   const result = await useCase.execute(command);
 
@@ -273,6 +286,12 @@ export const getOrderStats = async (req: HttpRequest, res: HttpResponse): Promis
   }
 
   const filters: OrderFilters = {};
+  const organizationId = orgScopeId(req);
+  if (!organizationId) {
+    respondError(req, res, 'Forbidden: organization scope required', 403);
+    return;
+  }
+  filters.organizationId = organizationId;
   if (startDate) filters.startDate = new Date(startDate as string);
   if (endDate) filters.endDate = new Date(endDate as string);
   if (customerId) filters.customerId = customerId as string;

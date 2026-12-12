@@ -8,6 +8,7 @@ import { storefrontRespond } from '../../../../libs/storefrontRespond';
 import { manageBrandsUseCase, listProductsUseCase } from '../../application/useCases/wired';
 import { ListProductsCommand } from '../../application/useCases/ListProducts';
 import { applyAssortmentConstraint, emptyListing } from './storefrontProductController';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // All Brands Listing
@@ -46,7 +47,7 @@ export const getBrand = async (req: HttpRequest, res: HttpResponse): Promise<voi
     filters.storeId = storeId;
   }
 
-  const featuredCommand = new ListProductsCommand(filters, 8, 0);
+  const featuredCommand = new ListProductsCommand(filters, { limit: 8 });
   const featuredResult = applyAssortmentConstraint(res, filters)
     ? await listProductsUseCase.execute(featuredCommand)
     : emptyListing(featuredCommand.limit, featuredCommand.offset);
@@ -84,7 +85,10 @@ export const getBrandProducts = async (req: HttpRequest, res: HttpResponse): Pro
   }
 
   const assortmentOk = applyAssortmentConstraint(res, filters);
-  const command = new ListProductsCommand(filters, parseInt(limit as string), (parseInt(page as string) - 1) * parseInt(limit as string));
+  const command = new ListProductsCommand(filters, {
+    limit: parsePagination({ limit }).limit,
+    offset: (parseInt(page as string) - 1) * parsePagination({ limit }).limit,
+  });
   const result = assortmentOk ? await listProductsUseCase.execute(command) : emptyListing(command.limit, command.offset);
   const products = (result.products || []).filter(p => p.brandId === brand.brandId);
 
@@ -95,9 +99,9 @@ export const getBrandProducts = async (req: HttpRequest, res: HttpResponse): Pro
     brand,
     pagination: {
       currentPage: parseInt(page as string),
-      totalPages: Math.ceil(products.length / parseInt(limit as string)),
+      totalPages: Math.ceil(products.length / parsePagination({ limit }).limit),
       totalProducts: products.length,
-      hasNext: parseInt(page as string) * parseInt(limit as string) < products.length,
+      hasNext: parseInt(page as string) * parsePagination({ limit }).limit < products.length,
       hasPrev: parseInt(page as string) > 1,
     },
     filters: { brand: slug, sort: 'name', order: 'asc' },

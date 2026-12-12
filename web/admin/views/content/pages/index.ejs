@@ -197,7 +197,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function deletePage(pageId, pageTitle) {
   document.getElementById('deletePageTitle').textContent = pageTitle;
   document.getElementById('confirmDeleteBtn').onclick = function() {

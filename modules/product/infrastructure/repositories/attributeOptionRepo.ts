@@ -3,6 +3,7 @@ import { Table, ProductAttributeOption } from '../../../../libs/db/types';
 import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductAttributeOption as DbProductAttributeOption } from '../../../../libs/db/types';
 
+import { PRODUCT_ATTRIBUTE_OPTION_COLUMNS } from 'libs/db/columns';
 // Use ProductAttributeOption type directly from libs/db/types.ts
 export type { ProductAttributeOption };
 
@@ -11,22 +12,23 @@ type UpdateProps = Partial<CreateProps>;
 
 export class AttributeOptionRepo {
   async findOne(id: string): Promise<ProductAttributeOption | null> {
-    return queryOne<DbProductAttributeOption>(`SELECT * FROM "${Table.ProductAttributeOption}" WHERE "productAttributeOptionId" = $1`, [
-      id,
-    ]);
+    return queryOne<DbProductAttributeOption>(
+      `SELECT ${PRODUCT_ATTRIBUTE_OPTION_COLUMNS} FROM "${Table.ProductAttributeOption}" WHERE "productAttributeOptionId" = $1`,
+      [id],
+    );
   }
 
   async findByValue(attributeId: string, value: string): Promise<ProductAttributeOption | null> {
-    return queryOne<DbProductAttributeOption>(`SELECT * FROM "${Table.ProductAttributeOption}" WHERE "attributeId" = $1 AND "value" = $2`, [
-      attributeId,
-      value,
-    ]);
+    return queryOne<DbProductAttributeOption>(
+      `SELECT ${PRODUCT_ATTRIBUTE_OPTION_COLUMNS} FROM "${Table.ProductAttributeOption}" WHERE "attributeId" = $1 AND "value" = $2`,
+      [attributeId, value],
+    );
   }
 
   async findByAttribute(attributeId: string): Promise<ProductAttributeOption[]> {
     return (
       (await query<DbProductAttributeOption[]>(
-        `SELECT * FROM "${Table.ProductAttributeOption}" WHERE "attributeId" = $1 ORDER BY "position" ASC`,
+        `SELECT ${PRODUCT_ATTRIBUTE_OPTION_COLUMNS} FROM "${Table.ProductAttributeOption}" WHERE "attributeId" = $1 ORDER BY "position" ASC`,
         [attributeId],
       )) || []
     );

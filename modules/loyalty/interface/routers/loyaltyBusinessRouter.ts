@@ -24,10 +24,12 @@ import {
   updateTier,
 } from '../controllers/loyaltyBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/loyalty', isOrganizationLoggedIn);
+router.use('/loyalty', requireResourceAccess('loyalty'), requireStoreAccess());
 
 // Tier Management
 router.get('/loyalty/tiers', asyncHandler(getTiers));

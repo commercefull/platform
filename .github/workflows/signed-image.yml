@@ -1,0 +1,87 @@
+name: Signed Image
+
+# Builds the distroless production image on every main push and every release
+# tag (release-please creates v* tags), pushes it to GHCR, then signs the image
+# digest with cosign keyless (GitHub OIDC → Fulcio) and attaches a CycloneDX
+# SBOM attestation. Consumers verify with:
+#
+#   cosign verify ghcr.io/<owner>/<repo>@sha256:<digest> \
+#     --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+#     --certificate-identity-regexp="^https://github.com/<owner>/<repo>/"
+#
+# The manual ECR flow (infra/docker/build-for-ecs.sh) should prefer deploying
+# the verified GHCR digest, or sign the ECR tag post-push with a managed key.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write # cosign keyless signing (OIDC → Fulcio)
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  signed-image:
+    name: Build, sign and attest distroless image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: sigstore/cosign-installer@faadad0cce49287aee09b3a48701e75088a2c6ad # v4
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Normalize lowercase GHCR image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: infra/docker/Dockerfile.distroless
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+
+      - name: Sign image digest (keyless)
+        run: cosign sign --yes "${{ env.IMAGE }}@${{ steps.build.outputs.digest }}"
+
+      - name: Attest SBOM
+        run: cosign attest --yes --predicate sbom.cdx.json --type cyclonedx "${{ env.IMAGE }}@${{ steps.build.outputs.digest }}"
+
+      - name: Verify signature round-trips
+        run: |
+          cosign verify "${{ env.IMAGE }}@${{ steps.build.outputs.digest }}" \
+            --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp="^https://github.com/${{ github.repository }}/" \
+            | python3 -c "import json,sys; r=json.load(sys.stdin); print(f\"verified {len(r)} signature(s), issuer={r[0]['optional']['Issuer']}\")"

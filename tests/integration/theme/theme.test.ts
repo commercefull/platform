@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Theme Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -19,7 +20,6 @@ describe('Theme Module Integration Tests', () => {
 
   describe('Theme listing & built-in', () => {
     it('GET /business/theme returns list of themes', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/theme', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -28,7 +28,6 @@ describe('Theme Module Integration Tests', () => {
     });
 
     it('GET /business/theme/built-in returns built-in themes', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/theme/built-in', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -40,7 +39,6 @@ describe('Theme Module Integration Tests', () => {
 
   describe('Theme CRUD', () => {
     it('POST /business/theme creates a custom theme', async () => {
-      if (!orgToken) return;
       const resp = await client.post(
         '/business/theme',
         {
@@ -64,7 +62,6 @@ describe('Theme Module Integration Tests', () => {
     });
 
     it('GET /business/theme/slug/:slug returns theme by slug', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/theme/slug/test-custom-theme', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -111,7 +108,6 @@ describe('Theme Module Integration Tests', () => {
     });
 
     it('GET /business/theme/overrides/store/:storeId returns override by store', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/theme/overrides/store/00000000-0000-0000-0000-000000000001', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -139,7 +135,6 @@ describe('Theme Module Integration Tests', () => {
     });
 
     it('GET /business/theme/assignment/:storeId returns assignment', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/theme/assignment/00000000-0000-0000-0000-000000000001', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -147,7 +142,6 @@ describe('Theme Module Integration Tests', () => {
     });
 
     it('GET /business/theme/resolve/:storeId resolves theme for storefront', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/theme/resolve/00000000-0000-0000-0000-000000000001', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -155,7 +149,6 @@ describe('Theme Module Integration Tests', () => {
     });
 
     it('DELETE /business/theme/assign/:storeId unassigns theme', async () => {
-      if (!orgToken) return;
       const resp = await client.delete('/business/theme/assign/00000000-0000-0000-0000-000000000001', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

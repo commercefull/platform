@@ -11,20 +11,26 @@ import { SystemMode } from '../../domain/entities/SystemConfiguration';
 
 export class SystemConfigurationRepo implements ISystemConfigurationRepository {
   async findById(configId: string): Promise<SystemConfiguration | null> {
-    const row = await queryOne<DbSystemConfiguration>('SELECT * FROM "systemConfiguration" WHERE "configId" = $1', [configId]);
+    const row = await queryOne<DbSystemConfiguration>(
+      'SELECT "configId", "createdAt", "updatedAt", "systemMode", "isActive", "features", "organizationSettings", "platformSettings", "securitySettings", "notificationSettings", "integrationSettings", "metadata" FROM "systemConfiguration" WHERE "configId" = $1',
+      [configId],
+    );
     return row ? this.mapToSystemConfiguration(row) : null;
   }
 
   async findActive(): Promise<SystemConfiguration | null> {
     const row = await queryOne<DbSystemConfiguration>(
-      'SELECT * FROM "systemConfiguration" WHERE "isActive" = true ORDER BY "createdAt" DESC LIMIT 1',
+      'SELECT "configId", "createdAt", "updatedAt", "systemMode", "isActive", "features", "organizationSettings", "platformSettings", "securitySettings", "notificationSettings", "integrationSettings", "metadata" FROM "systemConfiguration" WHERE "isActive" = true ORDER BY "createdAt" DESC LIMIT 1',
       [],
     );
     return row ? this.mapToSystemConfiguration(row) : null;
   }
 
   async findAll(): Promise<SystemConfiguration[]> {
-    const rows = await query<DbSystemConfiguration[]>('SELECT * FROM "systemConfiguration" ORDER BY "createdAt" DESC', []);
+    const rows = await query<DbSystemConfiguration[]>(
+      'SELECT "configId", "createdAt", "updatedAt", "systemMode", "isActive", "features", "organizationSettings", "platformSettings", "securitySettings", "notificationSettings", "integrationSettings", "metadata" FROM "systemConfiguration" ORDER BY "createdAt" DESC',
+      [],
+    );
     return (rows || []).map(row => this.mapToSystemConfiguration(row));
   }
 

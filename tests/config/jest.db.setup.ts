@@ -11,6 +11,7 @@ https.globalAgent.setMaxListeners(50);
 import { createDatabase, dropDatabase, getDbConfig, restoreSnapshot, type DbConfig } from './snapshot';
 import { generateUUID } from '../../libs/uuid';
 import { closeAllTestPools } from '../../libs/db/pool';
+import { shutdownTestApp } from '../integration/appClient';
 
 dotenv.config({ path: './.env' });
 
@@ -61,6 +62,15 @@ beforeAll(async () => {
 afterAll(async () => {
   const baseConfig = getDbConfig();
   const testDbName = global.__testDb?.testDatabaseName;
+
+  // Tear down the in-process app if this file's tests created one (TEST-01):
+  // cron intervals, job queue, event transport, redis, and DB pools all hold
+  // handles that would otherwise keep the jest worker alive.
+  try {
+    await shutdownTestApp();
+  } catch (error) {
+    console.error('[Test Teardown] Failed to shut down in-process app:', error);
+  }
 
   if (testDbName) {
     console.log(`[Test Teardown] Dropping isolated test DB '${testDbName}'...`);

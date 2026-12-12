@@ -25,10 +25,12 @@ import {
   updateDashboard,
 } from '../controllers/analyticsBusinessController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/analytics', isOrganizationLoggedIn);
+router.use('/analytics', requireResourceAccess('analytics'), requireStoreAccess());
 
 // ============================================================================
 // Sales Analytics

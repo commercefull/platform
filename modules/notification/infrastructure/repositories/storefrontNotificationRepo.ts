@@ -2,9 +2,10 @@ import { query, queryOne } from '../../../../libs/db';
 import { generateUUID as uuidv4 } from '../../../../libs/uuid';
 import type { Notification as DbNotification } from '../../../../libs/db/types';
 
+import { NOTIFICATION_COLUMNS } from 'libs/db/columns';
 async function findByUserId(userId: string, limit: number, offset: number): Promise<unknown[]> {
   const results = await query<DbNotification[]>(
-    `SELECT * FROM "notification" WHERE "userId" = $1 ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
+    `SELECT ${NOTIFICATION_COLUMNS} FROM "notification" WHERE "userId" = $1 ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
     [userId, limit, offset],
   );
   return results || [];

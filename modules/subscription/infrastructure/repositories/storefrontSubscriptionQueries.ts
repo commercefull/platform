@@ -9,6 +9,7 @@ import type {
   SubscriptionPlan as DbSubscriptionPlan,
 } from '../../../../libs/db/types';
 
+import { CUSTOMER_SUBSCRIPTION_COLUMNS, SUBSCRIPTION_ORDER_COLUMNS } from 'libs/db/columns';
 type PlanWithProductRow = DbSubscriptionPlan & {
   productName: string | null;
   productDescription: string | null;
@@ -62,7 +63,7 @@ export async function findByIdWithPlan(subscriptionId: string, customerId: strin
 
 export async function findActiveByCustomerId(subscriptionId: string, customerId: string): Promise<unknown | null> {
   return await queryOne<DbCustomerSubscription>(
-    `SELECT * FROM "customerSubscription" WHERE "customerSubscriptionId" = $1 AND "customerId" = $2 AND "status" = 'active'`,
+    `SELECT ${CUSTOMER_SUBSCRIPTION_COLUMNS} FROM "customerSubscription" WHERE "customerSubscriptionId" = $1 AND "customerId" = $2 AND "status" = 'active'`,
     [subscriptionId, customerId],
   );
 }
@@ -76,7 +77,7 @@ export async function cancelSubscriptionStorefront(subscriptionId: string, reaso
 
 export async function findBillingHistory(subscriptionId: string): Promise<unknown[]> {
   const results = await query<DbSubscriptionOrder[]>(
-    `SELECT * FROM "subscriptionOrder" WHERE "customerSubscriptionId" = $1 ORDER BY "periodStart" DESC LIMIT 12`,
+    `SELECT ${SUBSCRIPTION_ORDER_COLUMNS} FROM "subscriptionOrder" WHERE "customerSubscriptionId" = $1 ORDER BY "periodStart" DESC LIMIT 12`,
     [subscriptionId],
   );
   return results || [];

@@ -14,6 +14,7 @@ import type {
   NotificationTemplateCreateParams,
   NotificationTemplateUpdateParams,
 } from '../../domain/repositories/NotificationTemplateRepository';
+import { NOTIFICATION_TEMPLATE_COLUMNS } from 'libs/db/columns';
 export type { NotificationTemplate } from '../../domain/repositories/NotificationTemplateRepository';
 
 function mapToTemplate(row: DbNotificationTemplate): NotificationTemplate {
@@ -40,9 +41,10 @@ class NotificationTemplateRepo {
    * Find template by ID
    */
   async findById(notificationTemplateId: string): Promise<NotificationTemplate | null> {
-    const row = await queryOne<DbNotificationTemplate>(`SELECT * FROM "notificationTemplate" WHERE "notificationTemplateId" = $1`, [
-      notificationTemplateId,
-    ]);
+    const row = await queryOne<DbNotificationTemplate>(
+      `SELECT ${NOTIFICATION_TEMPLATE_COLUMNS} FROM "notificationTemplate" WHERE "notificationTemplateId" = $1`,
+      [notificationTemplateId],
+    );
     return row ? mapToTemplate(row) : null;
   }
 
@@ -50,7 +52,10 @@ class NotificationTemplateRepo {
    * Find template by code
    */
   async findByCode(code: string): Promise<NotificationTemplate | null> {
-    const row = await queryOne<DbNotificationTemplate>(`SELECT * FROM "notificationTemplate" WHERE "code" = $1`, [code]);
+    const row = await queryOne<DbNotificationTemplate>(
+      `SELECT ${NOTIFICATION_TEMPLATE_COLUMNS} FROM "notificationTemplate" WHERE "code" = $1`,
+      [code],
+    );
     return row ? mapToTemplate(row) : null;
   }
 
@@ -58,9 +63,10 @@ class NotificationTemplateRepo {
    * Find template by type
    */
   async findByType(type: NotificationType): Promise<NotificationTemplate | null> {
-    const row = await queryOne<DbNotificationTemplate>(`SELECT * FROM "notificationTemplate" WHERE "type" = $1 AND "isActive" = true`, [
-      type,
-    ]);
+    const row = await queryOne<DbNotificationTemplate>(
+      `SELECT ${NOTIFICATION_TEMPLATE_COLUMNS} FROM "notificationTemplate" WHERE "type" = $1 AND "isActive" = true`,
+      [type],
+    );
     return row ? mapToTemplate(row) : null;
   }
 
@@ -68,7 +74,7 @@ class NotificationTemplateRepo {
    * Find all templates
    */
   async findAll(activeOnly: boolean = false): Promise<NotificationTemplate[]> {
-    let sql = `SELECT * FROM "notificationTemplate"`;
+    let sql = `SELECT ${NOTIFICATION_TEMPLATE_COLUMNS} FROM "notificationTemplate"`;
 
     if (activeOnly) {
       sql += ` WHERE "isActive" = true`;
@@ -84,7 +90,7 @@ class NotificationTemplateRepo {
    * Find templates by category
    */
   async findByCategory(categoryCode: string, activeOnly: boolean = true): Promise<NotificationTemplate[]> {
-    let sql = `SELECT * FROM "notificationTemplate" WHERE "categoryCode" = $1`;
+    let sql = `SELECT ${NOTIFICATION_TEMPLATE_COLUMNS} FROM "notificationTemplate" WHERE "categoryCode" = $1`;
     const params: unknown[] = [categoryCode];
 
     if (activeOnly) {
@@ -101,7 +107,7 @@ class NotificationTemplateRepo {
    * Find templates by channel
    */
   async findByChannel(channel: NotificationChannel, activeOnly: boolean = true): Promise<NotificationTemplate[]> {
-    let sql = `SELECT * FROM "notificationTemplate" WHERE "supportedChannels" @> $1::jsonb`;
+    let sql = `SELECT ${NOTIFICATION_TEMPLATE_COLUMNS} FROM "notificationTemplate" WHERE "supportedChannels" @> $1::jsonb`;
     const params: unknown[] = [JSON.stringify([channel])];
 
     if (activeOnly) {
@@ -293,8 +299,7 @@ class NotificationTemplateRepo {
    * Search templates by name or description
    */
   async search(searchTerm: string, activeOnly: boolean = true): Promise<NotificationTemplate[]> {
-    let sql = `SELECT * FROM "notificationTemplate" 
-               WHERE ("name" ILIKE $1 OR "description" ILIKE $1)`;
+    let sql = `SELECT ${NOTIFICATION_TEMPLATE_COLUMNS} FROM "notificationTemplate" WHERE ("name" ILIKE $1 OR "description" ILIKE $1)`;
     const params: unknown[] = [`%${searchTerm}%`];
 
     if (activeOnly) {

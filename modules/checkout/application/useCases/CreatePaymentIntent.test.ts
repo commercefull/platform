@@ -549,4 +549,114 @@ describe('CreatePaymentIntentUseCase', () => {
     expect(orderPlacementPort.createOrder).toHaveBeenCalledTimes(1);
     expect(result.orderId).toBe('o-1');
   });
+
+  describe('payment-boundary requote and resume paths', () => {
+    const cmd = new CreatePaymentIntentCommand('ck-1', 'c-1');
+
+    it('should resume an existing pending order without re-placing it', async () => {
+      const session = readySession();
+      session.attachOrder('o-existing');
+      checkoutRepository.findById.mockResolvedValue(session);
+      orderPlacementPort.findOrder.mockResolvedValue({
+        orderId: 'o-existing',
+        orderNumber: 'ORD-9',
+        status: 'draft',
+        paymentStatus: 'pending',
+      });
+
+      const res = await useCase.execute(cmd);
+      expect(res.orderId).toBe('o-existing');
+      expect(orderPlacementPort.createOrder).not.toHaveBeenCalled();
+      expect(orderPlacementPort.updateOrderStatus).toHaveBeenCalledWith('o-existing', 'pending_payment');
+    });
+
+    it('should skip the status transition when the resumed order is already pending_payment', async () => {
+      const session = readySession();
+      session.attachOrder('o-existing');
+      checkoutRepository.findById.mockResolvedValue(session);
+      orderPlacementPort.findOrder.mockResolvedValue({ orderId: 'o-existing', orderNumber: 'ORD-9', status: 'pending_payment' } as never);
+
+      await useCase.execute(cmd);
+      expect(orderPlacementPort.updateOrderStatus).not.toHaveBeenCalled();
+    });
+
+    it('should supersede a cancelled prior order with a fresh one', async () => {
+      const session = readySession();
+      session.attachOrder('o-dead');
+      checkoutRepository.findById.mockResolvedValue(session);
+      orderPlacementPort.findOrder.mockResolvedValue({ orderId: 'o-dead', orderNumber: 'X', status: 'cancelled' } as never);
+
+      const res = await useCase.execute(cmd);
+      expect(res.orderId).toBe('o-1');
+      expect(orderPlacementPort.createOrder).toHaveBeenCalled();
+    });
+
+    it('should cancel the order and release reservations on insufficient stock', async () => {
+      const inventoryReservationPort = {
+        reserveForOrder: jest.fn().mockResolvedValue({
+          reservationId: 'res-1',
+          allReserved: false,
+          shortfalls: [{ productId: 'p1', requestedQuantity: 2, reservedQuantity: 0 }],
+        }),
+        releaseForOrder: jest.fn().mockResolvedValue(undefined),
+        confirmForOrder: jest.fn().mockResolvedValue(undefined),
+      };
+      useCase = new CreatePaymentIntentUseCase({
+        checkoutRepository,
+        basketSnapshotPort,
+        orderPlacementPort,
+        paymentAuthorizationPort,
+        inventoryReservationPort,
+      });
+      await expect(useCase.execute(cmd)).rejects.toThrow(/Insufficient stock.*p1/);
+      expect(orderPlacementPort.cancelOrder).toHaveBeenCalledWith('o-1', 'insufficient_stock');
+      expect(inventoryReservationPort.releaseForOrder).toHaveBeenCalledWith('o-1', 'cancelled');
+    });
+
+    it('should requote tax at the payment boundary via the tax quote port', async () => {
+      const taxQuotePort = {
+        getTaxSettings: jest.fn().mockResolvedValue({ applyTaxToShipping: false, pricesIncludeTax: false }),
+        calculateTax: jest.fn().mockResolvedValue({ success: true, taxAmountCents: 999, taxIncludedInSubtotal: false, taxAddedCents: 999 }),
+      };
+      useCase = new CreatePaymentIntentUseCase({
+        checkoutRepository,
+        basketSnapshotPort,
+        orderPlacementPort,
+        paymentAuthorizationPort,
+        taxQuotePort,
+      });
+      await useCase.execute(cmd);
+      expect(taxQuotePort.calculateTax).toHaveBeenCalled();
+    });
+
+    it('should keep prior amounts when the tax requote throws (best-effort)', async () => {
+      const taxQuotePort = {
+        getTaxSettings: jest.fn().mockRejectedValue(new Error('tax down')),
+        calculateTax: jest.fn(),
+      };
+      useCase = new CreatePaymentIntentUseCase({
+        checkoutRepository,
+        basketSnapshotPort,
+        orderPlacementPort,
+        paymentAuthorizationPort,
+        taxQuotePort,
+      });
+      const res = await useCase.execute(cmd);
+      expect(res.orderId).toBe('o-1');
+    });
+
+    it('should skip the tax requote without a shipping address', async () => {
+      const taxQuotePort = { getTaxSettings: jest.fn(), calculateTax: jest.fn() };
+      checkoutRepository.findById.mockResolvedValue(readySession({ fulfillmentType: 'pickup', shippingAddress: undefined }));
+      useCase = new CreatePaymentIntentUseCase({
+        checkoutRepository,
+        basketSnapshotPort,
+        orderPlacementPort,
+        paymentAuthorizationPort,
+        taxQuotePort,
+      });
+      await useCase.execute(cmd);
+      expect(taxQuotePort.calculateTax).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -66,44 +66,44 @@ Online-fulfillment capability is driven by the store's `fulfillment.fulfillOnlin
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                 | Controller                              | Description                                     |
-| ------ | -------------------------------------------------------- | --------------------------------------- | ----------------------------------------------- |
-| GET    | `/:fulfillmentId`                                        | `asyncHandler(getFulfillment)`          | Get fulfillment by ID (customer view)           |
-| GET    | `/:fulfillmentId/track`                                  | `asyncHandler(getTrackingInfo)`         | Track fulfillment                               |
-| GET    | `/admin/fulfillments`                                    | `asyncHandler(listFulfillments)`        | Order Fulfillments                              |
-| GET    | `/admin/fulfillments/:fulfillmentId`                     | `asyncHandler(viewFulfillment)`         | —                                               |
-| POST   | `/admin/fulfillments/:fulfillmentId/cancel`              | `asyncHandler(cancelFulfillment)`       | —                                               |
-| POST   | `/admin/fulfillments/:fulfillmentId/delivered`           | `asyncHandler(markAsDelivered)`         | —                                               |
-| POST   | `/admin/fulfillments/:fulfillmentId/shipped`             | `asyncHandler(markAsShipped)`           | —                                               |
-| POST   | `/admin/fulfillments/:fulfillmentId/status`              | `asyncHandler(updateFulfillmentStatus)` | —                                               |
-| GET    | `/admin/fulfillments/stats`                              | `asyncHandler(getFulfillmentStats)`     | —                                               |
-| GET    | `/admin/operations`                                      | `asyncHandler(operationsDashboard)`     | —                                               |
-| GET    | `/admin/operations/dashboard`                            | `asyncHandler(warehouseDashboard)`      | Warehouse Dashboard                             |
-| GET    | `/business/fulfillment/locations`                        | `isOrganizationLoggedIn`                | —                                               |
-| POST   | `/business/fulfillment/locations`                        | `isOrganizationLoggedIn`                | —                                               |
-| GET    | `/business/fulfillment/locations/:locationId`            | `isOrganizationLoggedIn`                | —                                               |
-| PUT    | `/business/fulfillment/locations/:locationId`            | `isOrganizationLoggedIn`                | —                                               |
-| DELETE | `/business/fulfillment/locations/:locationId`            | `isOrganizationLoggedIn`                | —                                               |
-| POST   | `/business/fulfillment/locations/:locationId/activate`   | `isOrganizationLoggedIn`                | —                                               |
-| POST   | `/business/fulfillment/locations/:locationId/deactivate` | `isOrganizationLoggedIn`                | —                                               |
-| GET    | `/business/fulfillment/locations/nearest`                | `isOrganizationLoggedIn`                | —                                               |
-| GET    | `/business/fulfillment/partners`                         | `isOrganizationLoggedIn`                | —                                               |
-| POST   | `/business/fulfillment/partners`                         | `isOrganizationLoggedIn`                | —                                               |
-| GET    | `/business/fulfillment/partners/:partnerId`              | `isOrganizationLoggedIn`                | —                                               |
-| PUT    | `/business/fulfillment/partners/:partnerId`              | `isOrganizationLoggedIn`                | —                                               |
-| DELETE | `/business/fulfillment/partners/:partnerId`              | `isOrganizationLoggedIn`                | —                                               |
-| GET    | `/business/fulfillments`                                 | `asyncHandler(listFulfillments)`        | List all fulfillments (with filters/pagination) |
-| POST   | `/business/fulfillments`                                 | `asyncHandler(createFulfillment)`       | Create fulfillment                              |
-| GET    | `/business/fulfillments/:fulfillmentId`                  | `asyncHandler(getFulfillment)`          | Get fulfillment by ID                           |
-| POST   | `/business/fulfillments/:fulfillmentId/assign`           | `asyncHandler(assignFulfillment)`       | Assign fulfillment                              |
-| POST   | `/business/fulfillments/:fulfillmentId/cancel`           | `asyncHandler(cancelFulfillment)`       | Cancel fulfillment                              |
-| POST   | `/business/fulfillments/:fulfillmentId/deliver`          | `asyncHandler(markDelivered)`           | Mark delivered                                  |
-| POST   | `/business/fulfillments/:fulfillmentId/pack`             | `asyncHandler(processPacking)`          | Process packing                                 |
-| POST   | `/business/fulfillments/:fulfillmentId/pick`             | `asyncHandler(processPicking)`          | Process picking                                 |
-| POST   | `/business/fulfillments/:fulfillmentId/return`           | `asyncHandler(initiateReturn)`          | Initiate return                                 |
-| POST   | `/business/fulfillments/:fulfillmentId/ship`             | `asyncHandler(shipOrder)`               | Ship order                                      |
-| PUT    | `/business/fulfillments/:fulfillmentId/tracking`         | `asyncHandler(updateTracking)`          | Update tracking info                            |
-| GET    | `/business/fulfillments/order/:orderId`                  | `asyncHandler(listFulfillmentsByOrder)` | List by order                                   |
-| GET    | `/order/:orderId`                                        | `asyncHandler(listFulfillmentsByOrder)` | List fulfillments by order (customer view)      |
+| Method | Endpoint                                                 | Controller                                   | Description                                     |
+| ------ | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------- |
+| GET    | `/:fulfillmentId`                                        | `asyncHandler(getFulfillment)`               | Get fulfillment by ID (customer view)           |
+| GET    | `/:fulfillmentId/track`                                  | `asyncHandler(getTrackingInfo)`              | Track fulfillment                               |
+| GET    | `/admin/fulfillments`                                    | `asyncHandler(listFulfillments)`             | Order Fulfillments                              |
+| GET    | `/admin/fulfillments/:fulfillmentId`                     | `asyncHandler(viewFulfillment)`              | —                                               |
+| POST   | `/admin/fulfillments/:fulfillmentId/cancel`              | `asyncHandler(cancelFulfillment)`            | —                                               |
+| POST   | `/admin/fulfillments/:fulfillmentId/delivered`           | `asyncHandler(markAsDelivered)`              | —                                               |
+| POST   | `/admin/fulfillments/:fulfillmentId/shipped`             | `asyncHandler(markAsShipped)`                | —                                               |
+| POST   | `/admin/fulfillments/:fulfillmentId/status`              | `asyncHandler(updateFulfillmentStatus)`      | —                                               |
+| GET    | `/admin/fulfillments/stats`                              | `asyncHandler(getFulfillmentStats)`          | —                                               |
+| GET    | `/admin/operations`                                      | `asyncHandler(operationsDashboard)`          | —                                               |
+| GET    | `/admin/operations/dashboard`                            | `asyncHandler(warehouseDashboard)`           | Warehouse Dashboard                             |
+| GET    | `/business/fulfillment/locations`                        | `isOrganizationLoggedIn`                     | —                                               |
+| POST   | `/business/fulfillment/locations`                        | `isOrganizationLoggedIn`                     | —                                               |
+| GET    | `/business/fulfillment/locations/:locationId`            | `isOrganizationLoggedIn`                     | —                                               |
+| PUT    | `/business/fulfillment/locations/:locationId`            | `isOrganizationLoggedIn`                     | —                                               |
+| DELETE | `/business/fulfillment/locations/:locationId`            | `isOrganizationLoggedIn`                     | —                                               |
+| POST   | `/business/fulfillment/locations/:locationId/activate`   | `requirePermission('fulfillment', 'update')` | —                                               |
+| POST   | `/business/fulfillment/locations/:locationId/deactivate` | `requirePermission('fulfillment', 'update')` | —                                               |
+| GET    | `/business/fulfillment/locations/nearest`                | `isOrganizationLoggedIn`                     | —                                               |
+| GET    | `/business/fulfillment/partners`                         | `isOrganizationLoggedIn`                     | —                                               |
+| POST   | `/business/fulfillment/partners`                         | `isOrganizationLoggedIn`                     | —                                               |
+| GET    | `/business/fulfillment/partners/:partnerId`              | `isOrganizationLoggedIn`                     | —                                               |
+| PUT    | `/business/fulfillment/partners/:partnerId`              | `isOrganizationLoggedIn`                     | —                                               |
+| DELETE | `/business/fulfillment/partners/:partnerId`              | `isOrganizationLoggedIn`                     | —                                               |
+| GET    | `/business/fulfillments`                                 | `asyncHandler(listFulfillments)`             | List all fulfillments (with filters/pagination) |
+| POST   | `/business/fulfillments`                                 | `asyncHandler(createFulfillment)`            | Create fulfillment                              |
+| GET    | `/business/fulfillments/:fulfillmentId`                  | `asyncHandler(getFulfillment)`               | Get fulfillment by ID                           |
+| POST   | `/business/fulfillments/:fulfillmentId/assign`           | `requirePermission('fulfillment', 'update')` | Assign fulfillment                              |
+| POST   | `/business/fulfillments/:fulfillmentId/cancel`           | `requirePermission('fulfillment', 'update')` | Cancel fulfillment                              |
+| POST   | `/business/fulfillments/:fulfillmentId/deliver`          | `asyncHandler(markDelivered)`                | Mark delivered                                  |
+| POST   | `/business/fulfillments/:fulfillmentId/pack`             | `asyncHandler(processPacking)`               | Process packing                                 |
+| POST   | `/business/fulfillments/:fulfillmentId/pick`             | `asyncHandler(processPicking)`               | Process picking                                 |
+| POST   | `/business/fulfillments/:fulfillmentId/return`           | `asyncHandler(initiateReturn)`               | Initiate return                                 |
+| POST   | `/business/fulfillments/:fulfillmentId/ship`             | `asyncHandler(shipOrder)`                    | Ship order                                      |
+| PUT    | `/business/fulfillments/:fulfillmentId/tracking`         | `asyncHandler(updateTracking)`               | Update tracking info                            |
+| GET    | `/business/fulfillments/order/:orderId`                  | `asyncHandler(listFulfillmentsByOrder)`      | List by order                                   |
+| GET    | `/order/:orderId`                                        | `asyncHandler(listFulfillmentsByOrder)`      | List fulfillments by order (customer view)      |
 
 <!-- GENERATED:ENDPOINTS:END -->

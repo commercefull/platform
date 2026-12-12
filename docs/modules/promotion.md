@@ -117,16 +117,16 @@ The Promotion feature manages discounts, coupons, gift cards, and promotional ca
 | GET    | `/business/gift-cards`                               | `asyncHandler(getGiftCards)`                | Gift Card routes          |
 | POST   | `/business/gift-cards`                               | `asyncHandler(createGiftCard)`              | —                         |
 | GET    | `/business/gift-cards/:id`                           | `asyncHandler(getGiftCard)`                 | —                         |
-| POST   | `/business/gift-cards/:id/activate`                  | `asyncHandler(activateGiftCard)`            | —                         |
-| POST   | `/business/gift-cards/:id/assign`                    | `asyncHandler(assignGiftCard)`              | —                         |
-| POST   | `/business/gift-cards/:id/cancel`                    | `asyncHandler(cancelGiftCard)`              | —                         |
-| POST   | `/business/gift-cards/:id/refund`                    | `asyncHandler(refundToGiftCard)`            | —                         |
+| POST   | `/business/gift-cards/:id/activate`                  | `requirePermission('promotion', 'update')`  | —                         |
+| POST   | `/business/gift-cards/:id/assign`                    | `requirePermission('promotion', 'update')`  | —                         |
+| POST   | `/business/gift-cards/:id/cancel`                    | `requirePermission('promotion', 'update')`  | —                         |
+| POST   | `/business/gift-cards/:id/refund`                    | `requirePermission('promotion', 'refund')`  | —                         |
 | GET    | `/business/promotions`                               | `asyncHandler(getPromotions)`               | Promotion routes          |
 | POST   | `/business/promotions`                               | `asyncHandler(createPromotion)`             | —                         |
 | GET    | `/business/promotions/:id`                           | `asyncHandler(getPromotionById)`            | —                         |
 | PUT    | `/business/promotions/:id`                           | `asyncHandler(updatePromotion)`             | —                         |
 | DELETE | `/business/promotions/:id`                           | `asyncHandler(deletePromotion)`             | —                         |
-| POST   | `/business/promotions/:id/activate`                  | `asyncHandler(activatePromotion)`           | —                         |
+| POST   | `/business/promotions/:id/activate`                  | `requirePermission('promotion', 'update')`  | —                         |
 | POST   | `/business/promotions/:id/pause`                     | `asyncHandler(pausePromotion)`              | —                         |
 | GET    | `/business/promotions/active`                        | `asyncHandler(getActivePromotions)`         | —                         |
 | GET    | `/customer/gift-cards/balance/:code`                 | `asyncHandler(checkGiftCardBalance)`        | Gift Card routes          |

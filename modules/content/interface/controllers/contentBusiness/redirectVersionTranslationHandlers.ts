@@ -24,6 +24,7 @@ import type {
   CreatePageTranslationBody,
   UpdatePageTranslationBody,
 } from './types';
+import { parsePagination } from 'libs/validation';
 
 /** Redirect, page-version, and page-translation handlers. */
 export class RedirectVersionTranslationHandlers {
@@ -32,8 +33,8 @@ export class RedirectVersionTranslationHandlers {
   // Redirect Handlers
 
   getRedirects = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-    const limit = parseInt(req.query.limit as string) || 100;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 100).limit;
+    const offset = parsePagination(req.query, 20).offset;
     const isActive = req.query.isActive === 'true' ? true : req.query.isActive === 'false' ? false : undefined;
 
     const redirects = await this.contentUC.findAllRedirects(isActive, limit, offset);
@@ -92,8 +93,8 @@ export class RedirectVersionTranslationHandlers {
 
   getPageVersions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
     const { pageId } = req.params;
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = parsePagination(req.query, 20).offset;
 
     const page = await this.contentUC.findPageById(pageId);
     if (!page) {

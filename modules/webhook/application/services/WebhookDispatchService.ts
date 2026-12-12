@@ -36,8 +36,9 @@ export class WebhookDispatchService {
     eventBus.on('*', this.handleEvent);
     // The retry poller runs once per deployment — only in processes that
     // consume events (worker, or a single-process deployment). PM2 web
-    // workers set EVENT_CONSUMER_DISABLED=1 and must not poll.
-    if (process.env.EVENT_CONSUMER_DISABLED !== '1') {
+    // workers set EVENT_CONSUMER_DISABLED=1 and Jest workers have no global
+    // pool outside per-request test DB contexts, so neither should poll.
+    if (process.env.EVENT_CONSUMER_DISABLED !== '1' && process.env.JEST_WORKER_ID === undefined) {
       this.startRetryWorker();
     }
     logger.info('[WEBHOOK] Dispatch service started', { nodeId: this.nodeId });
@@ -48,6 +49,7 @@ export class WebhookDispatchService {
    */
   stop(): void {
     this.shuttingDown = true;
+    eventBus.off?.('*', this.handleEvent);
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;

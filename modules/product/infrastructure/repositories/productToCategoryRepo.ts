@@ -3,6 +3,7 @@ import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 
 import type { ProductToCategory } from '../../domain/repositories/ProductCatalogPorts';
 import type { ProductToCategory as DbProductToCategory } from '../../../../libs/db/types';
+import { PRODUCT_TO_CATEGORY_COLUMNS } from 'libs/db/columns';
 export type { ProductToCategory } from '../../domain/repositories/ProductCatalogPorts';
 export type ProductToCategoryCreateParams = Omit<ProductToCategory, 'productToCategoryId' | 'createdAt'>;
 
@@ -14,7 +15,7 @@ class ProductToCategoryRepo {
   async findByProduct(productId: string): Promise<ProductToCategory[]> {
     return (
       (await query<DbProductToCategory[]>(
-        `SELECT * FROM "productToCategory" WHERE "productId" = $1 ORDER BY "isPrimary" DESC, "position" ASC`,
+        `SELECT ${PRODUCT_TO_CATEGORY_COLUMNS} FROM "productToCategory" WHERE "productId" = $1 ORDER BY "isPrimary" DESC, "position" ASC`,
         [productId],
       )) || []
     ).map(rowToProductToCategory);
@@ -22,9 +23,10 @@ class ProductToCategoryRepo {
 
   async findByCategory(productCategoryId: string): Promise<ProductToCategory[]> {
     return (
-      (await query<DbProductToCategory[]>(`SELECT * FROM "productToCategory" WHERE "productCategoryId" = $1 ORDER BY "position" ASC`, [
-        productCategoryId,
-      ])) || []
+      (await query<DbProductToCategory[]>(
+        `SELECT ${PRODUCT_TO_CATEGORY_COLUMNS} FROM "productToCategory" WHERE "productCategoryId" = $1 ORDER BY "position" ASC`,
+        [productCategoryId],
+      )) || []
     ).map(rowToProductToCategory);
   }
 

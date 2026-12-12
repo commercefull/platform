@@ -9,6 +9,12 @@ import { Coupon, CouponUsage, DiscountType } from '../../domain/entities/Coupon'
 import { PromotionCoupon } from '../../../../libs/db/types';
 import { PaginatedResult, PaginationOptions } from 'libs/types/pagination';
 import type { PromotionCoupon as DbPromotionCoupon, PromotionCouponUsage as DbPromotionCouponUsage } from '../../../../libs/db/types';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+import { keysetPredicate, nextCursorFor } from '../../../../libs/db/pagination';
+
+import { PROMOTION_COUPON_COLUMNS, PROMOTION_COUPON_USAGE_COLUMNS } from 'libs/db/columns';
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const COUPON_SORTABLE_COLUMNS = ['code', 'name', 'type', 'usageCount', 'startDate', 'endDate', 'createdAt', 'updatedAt'] as const;
 
 export interface CouponFilters {
   code?: string;
@@ -18,11 +24,16 @@ export interface CouponFilters {
   status?: string;
   expiresAfter?: Date;
   expiresBefore?: Date;
+  /** Tenant scope — own org's coupons plus platform-shared (NULL) ones. */
+  organizationId?: string;
 }
 
 export class CouponRepository {
   async findById(couponId: string): Promise<Coupon | null> {
-    const row = await queryOne<DbPromotionCoupon>('SELECT * FROM "promotionCoupon" WHERE "promotionCouponId" = $1', [couponId]);
+    const row = await queryOne<DbPromotionCoupon>(
+      'SELECT "promotionCouponId", "createdAt", "updatedAt", "code", "promotionId", "name", "description", "type", "discountAmount", "currencyCode", "minOrderAmountCents", "maxDiscountAmountCents", "startDate", "endDate", "isActive", "isOneTimeUse", "maxUsage", "usageCount", "maxUsagePerCustomer", "generationMethod", "isReferral", "referrerId", "isPublic", "organizationId" FROM "promotionCoupon" WHERE "promotionCouponId" = $1',
+      [couponId],
+    );
 
     if (!row) return null;
     return this.mapToCoupon(row);
@@ -31,7 +42,7 @@ export class CouponRepository {
   async findByCode(code: string, organizationId?: string): Promise<Coupon | null> {
     if (!code) return null;
     const params: unknown[] = [code.toUpperCase()];
-    let sql = `SELECT * FROM "promotionCoupon" WHERE code = $1 AND "isActive" = true`;
+    let sql = `SELECT ${PROMOTION_COUPON_COLUMNS} FROM "promotionCoupon" WHERE code = $1 AND "isActive" = true`;
     if (organizationId) {
       params.push(organizationId);
       sql += ` AND ("organizationId" IS NULL OR "organizationId" = $2)`;
@@ -46,17 +57,35 @@ export class CouponRepository {
   async findAll(filters?: CouponFilters, pagination?: PaginationOptions): Promise<PaginatedResult<Coupon>> {
     const limit = pagination?.limit || 20;
     const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, COUPON_SORTABLE_COLUMNS, 'createdAt');
 
     const { whereClause, params } = this.buildWhereClause(filters);
+
+    if (pagination?.cursor) {
+      const rows = await query<DbPromotionCoupon[]>(
+        `SELECT ${PROMOTION_COUPON_COLUMNS} FROM "promotionCoupon" ${whereClause}${keysetPredicate('promotionCouponId', params.length + 1)}
+         ORDER BY "promotionCouponId" DESC
+         LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const coupons = (rows || []).map(row => this.mapToCoupon(row));
+      return {
+        data: coupons,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: coupons.length === limit,
+        length: coupons.length,
+        nextCursor: nextCursorFor(coupons, c => c.couponId, limit),
+      };
+    }
 
     const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "promotionCoupon" ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbPromotionCoupon[]>(
-      `SELECT * FROM "promotionCoupon" ${whereClause}
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+      `SELECT ${PROMOTION_COUPON_COLUMNS} FROM "promotionCoupon" ${whereClause}
+       ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );
@@ -279,7 +308,7 @@ export class CouponRepository {
 
   async getUsageHistory(couponId: string, limit: number = 50): Promise<CouponUsage[]> {
     const rows = await query<DbPromotionCouponUsage[]>(
-      `SELECT * FROM "promotionCouponUsage" WHERE "promotionCouponId" = $1 ORDER BY "usedAt" DESC LIMIT $2`,
+      `SELECT ${PROMOTION_COUPON_USAGE_COLUMNS} FROM "promotionCouponUsage" WHERE "promotionCouponId" = $1 ORDER BY "usedAt" DESC LIMIT $2`,
       [couponId, limit],
     );
 
@@ -304,8 +333,7 @@ export class CouponRepository {
 
   async getActiveCoupons(limit: number = 100): Promise<Coupon[]> {
     const rows = await query<DbPromotionCoupon[]>(
-      `SELECT * FROM "promotionCoupon"
-      WHERE "isActive" = true
+      `SELECT ${PROMOTION_COUPON_COLUMNS} FROM "promotionCoupon" WHERE "isActive" = true
       AND ("startDate" IS NULL OR "startDate" <= NOW())
       AND ("endDate" IS NULL OR "endDate" > NOW())
       ORDER BY "createdAt" DESC
@@ -361,10 +389,7 @@ export class CouponRepository {
   }
 
   // Helper methods
-  private buildWhereClause(filters?: CouponFilters): { whereClause: string; params: unknown[] } {
-    const conditions: string[] = [];
-    const params: unknown[] = [];
-
+  private buildFilterConditions(filters: CouponFilters | undefined, conditions: string[], params: unknown[]): void {
     if (filters?.code) {
       conditions.push('code = $' + (params.length + 1));
       params.push(filters.code.toUpperCase());
@@ -394,6 +419,19 @@ export class CouponRepository {
       conditions.push('"endDate" < $' + (params.length + 1));
       params.push(filters.expiresBefore.toISOString());
     }
+  }
+
+  private buildWhereClause(filters?: CouponFilters): { whereClause: string; params: unknown[] } {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    // Tenant scope — own org's coupons plus platform-shared (NULL) ones.
+    if (filters?.organizationId) {
+      conditions.push('("organizationId" IS NULL OR "organizationId" = $' + (params.length + 1) + ')');
+      params.push(filters.organizationId);
+    }
+
+    this.buildFilterConditions(filters, conditions, params);
 
     return {
       whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',

@@ -27,6 +27,7 @@ import {
 } from '../../domain/errors/PaymentErrors';
 import type { PaymentGateway as DbPaymentGateway, PaymentMethodConfig as DbPaymentMethodConfig } from '../../../../libs/db/types';
 
+import { PAYMENT_GATEWAY_COLUMNS, PAYMENT_METHOD_CONFIG_COLUMNS } from 'libs/db/columns';
 /** Falsy → fallback (nullable column default). */
 const dbDefault = (value: unknown, fallback: unknown = null): unknown => value || fallback;
 
@@ -41,8 +42,7 @@ export class PaymentRepo {
 
   async findAllGateways(organizationId: string): Promise<PaymentGateway[]> {
     const results = await query<DbPaymentGateway[]>(
-      `SELECT * FROM "paymentGateway"
-       WHERE "organizationId" = $1 AND "deletedAt" IS NULL
+      `SELECT ${PAYMENT_GATEWAY_COLUMNS} FROM "paymentGateway" WHERE "organizationId" = $1 AND "deletedAt" IS NULL
        ORDER BY "name" ASC`,
       [organizationId],
     );
@@ -51,8 +51,7 @@ export class PaymentRepo {
 
   async findGatewayById(id: string): Promise<PaymentGateway | null> {
     return queryOne<DbPaymentGateway>(
-      `SELECT * FROM "paymentGateway"
-       WHERE "paymentGatewayId" = $1 AND "deletedAt" IS NULL`,
+      `SELECT ${PAYMENT_GATEWAY_COLUMNS} FROM "paymentGateway" WHERE "paymentGatewayId" = $1 AND "deletedAt" IS NULL`,
       [id],
     );
   }
@@ -171,8 +170,7 @@ export class PaymentRepo {
 
   async findAllMethodConfigs(organizationId: string): Promise<PaymentMethodConfig[]> {
     const results = await query<DbPaymentMethodConfig[]>(
-      `SELECT * FROM "paymentMethodConfig"
-       WHERE "organizationId" = $1 AND "deletedAt" IS NULL
+      `SELECT ${PAYMENT_METHOD_CONFIG_COLUMNS} FROM "paymentMethodConfig" WHERE "organizationId" = $1 AND "deletedAt" IS NULL
        ORDER BY "displayOrder" ASC, "displayName" ASC`,
       [organizationId],
     );
@@ -181,16 +179,14 @@ export class PaymentRepo {
 
   async findMethodConfigById(id: string): Promise<PaymentMethodConfig | null> {
     return queryOne<DbPaymentMethodConfig>(
-      `SELECT * FROM "paymentMethodConfig"
-       WHERE "paymentMethodConfigId" = $1 AND "deletedAt" IS NULL`,
+      `SELECT ${PAYMENT_METHOD_CONFIG_COLUMNS} FROM "paymentMethodConfig" WHERE "paymentMethodConfigId" = $1 AND "deletedAt" IS NULL`,
       [id],
     );
   }
 
   async findEnabledMethodConfigs(organizationId: string): Promise<PaymentMethodConfig[]> {
     const results = await query<DbPaymentMethodConfig[]>(
-      `SELECT * FROM "paymentMethodConfig"
-       WHERE "organizationId" = $1 AND "isEnabled" = true AND "deletedAt" IS NULL
+      `SELECT ${PAYMENT_METHOD_CONFIG_COLUMNS} FROM "paymentMethodConfig" WHERE "organizationId" = $1 AND "isEnabled" = true AND "deletedAt" IS NULL
        ORDER BY "displayOrder" ASC, "displayName" ASC`,
       [organizationId],
     );

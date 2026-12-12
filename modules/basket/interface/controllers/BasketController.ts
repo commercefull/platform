@@ -5,6 +5,7 @@ import { jsonResponse } from 'libs/apiResponse';
  */
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 import { Basket } from '../../domain/entities/Basket';
 import {
   BasketResponse,
@@ -36,6 +37,7 @@ import {
   applyCouponUseCase,
   removeCouponUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Request Body Interfaces
@@ -130,9 +132,14 @@ export const applyCouponAdmin = async (req: HttpRequest, res: HttpResponse): Pro
 };
 
 export const listBaskets = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20;
-  const offset = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
-  const rows = await manageAdminBasketUseCase.findSummaries(limit, offset);
+  const organizationId = resolveOrganizationId(req.user);
+  if (!organizationId) {
+    respondError(req, res, 'Forbidden: organization scope required', 403);
+    return;
+  }
+  const limit = req.query.limit ? parsePagination(req.query).limit : 20;
+  const offset = req.query.offset ? parsePagination(req.query).offset : 0;
+  const rows = await manageAdminBasketUseCase.findSummaries(limit, offset, organizationId);
   respond(req, res, { items: rows || [], count: (rows || []).length }, 200);
 };
 
@@ -194,7 +201,7 @@ export const getOrCreateBasket = async (req: HttpRequest, res: HttpResponse): Pr
 export const getBasket = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { basketId } = req.params;
 
-  const basket = await manageAdminBasketUseCase.findById(basketId);
+  const basket = await manageAdminBasketUseCase.findById(basketId, resolveOrganizationId(req.user));
 
   if (!basket) {
     respondError(req, res, 'Basket not found', 404);
@@ -211,7 +218,7 @@ export const getBasket = async (req: HttpRequest, res: HttpResponse): Promise<vo
 export const getBasketSummary = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { basketId } = req.params;
 
-  const basket = await manageAdminBasketUseCase.findById(basketId);
+  const basket = await manageAdminBasketUseCase.findById(basketId, resolveOrganizationId(req.user));
 
   if (!basket) {
     respondError(req, res, 'Basket not found', 404);
@@ -421,7 +428,7 @@ export const extendExpiration = async (req: HttpRequest, res: HttpResponse): Pro
 export const deleteBasket = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { basketId } = req.params;
 
-  const basket = await manageAdminBasketUseCase.findById(basketId);
+  const basket = await manageAdminBasketUseCase.findById(basketId, resolveOrganizationId(req.user));
   if (!basket) {
     respondError(req, res, 'Basket not found', 404);
     return;

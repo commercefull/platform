@@ -8,6 +8,7 @@ import { Media, MediaFile } from '../../domain/entities/Media';
 import { MediaRepository, MediaFilters } from '../../domain/repositories/MediaRepository';
 import { Media as DbMedia } from '../../../../libs/db/types';
 
+import { MEDIA_COLUMNS } from 'libs/db/columns';
 export class PostgreSQLMediaRepository implements MediaRepository {
   async save(media: Media): Promise<void> {
     const data = media.toJSON();
@@ -51,7 +52,7 @@ export class PostgreSQLMediaRepository implements MediaRepository {
   async findById(mediaId: string): Promise<Media | null> {
     const row = await queryOne<DbMedia>(
       `
-      SELECT * FROM media WHERE "mediaId" = $1
+      SELECT ${MEDIA_COLUMNS} FROM "media" WHERE "mediaId" = $1
     `,
       [mediaId],
     );
@@ -66,7 +67,7 @@ export class PostgreSQLMediaRepository implements MediaRepository {
 
     const rows = await query<DbMedia[]>(
       `
-      SELECT * FROM media WHERE "mediaId" = ANY($1)
+      SELECT ${MEDIA_COLUMNS} FROM "media" WHERE "mediaId" = ANY($1)
       ORDER BY "createdAt" DESC
     `,
       [mediaIds],
@@ -76,7 +77,8 @@ export class PostgreSQLMediaRepository implements MediaRepository {
   }
 
   async findAll(filters: MediaFilters = {}): Promise<Media[]> {
-    let sql = 'SELECT * FROM media WHERE 1=1';
+    let sql =
+      'SELECT "mediaId", "createdAt", "updatedAt", "originalName", "mimeType", "size", "originalUrl", "processedFiles", "thumbnailUrl", "altText", "title", "description", "tags", "metadata" FROM "media" WHERE 1=1';
     const params: unknown[] = [];
     let paramIndex = 1;
 

@@ -15,10 +15,21 @@ import type { TxClient } from '../../../db/transaction';
 import { logger } from '../../../logger';
 import { getCorrelationId } from '../../../correlationId';
 import type { EventType, EventPayload } from '../../eventBus';
+import { propagation, context as otelContext } from '@opentelemetry/api';
 
 /** Shared INSERT statement — used by writeToOutbox and the provider publisher. */
-export const OUTBOX_INSERT_SQL = `INSERT INTO "platformEventOutbox" ("eventType", "payload", "correlationId", "source", "status", "attempts", "maxAttempts", "nextRetryAt")
-     VALUES ($1, $2, $3, $4, 'pending', 0, 10, now())`;
+export const OUTBOX_INSERT_SQL = `INSERT INTO "platformEventOutbox" ("eventType", "payload", "correlationId", "source", "status", "attempts", "maxAttempts", "nextRetryAt", "traceparent", "tracestate")
+     VALUES ($1, $2, $3, $4, 'pending', 0, 10, now(), $5, $6)`;
+
+/**
+ * Current W3C trace context for the outbox row — a no-op pair of nulls when no
+ * OTel SDK is registered. `Array` positions match $5/$6 in OUTBOX_INSERT_SQL.
+ */
+export function currentTraceContextParams(): [string | null, string | null] {
+  const carrier: Record<string, string> = {};
+  propagation.inject(otelContext.active(), carrier);
+  return [carrier.traceparent ?? null, carrier.tracestate ?? null];
+}
 
 export interface OutboxEvent {
   eventOutboxId: string;
@@ -27,6 +38,8 @@ export interface OutboxEvent {
   correlationId: string | null;
   source: string | null;
   status: 'pending' | 'processing' | 'processed' | 'dead_letter';
+  traceparent: string | null;
+  tracestate: string | null;
   attempts: number;
   maxAttempts: number;
   nextRetryAt: Date;
@@ -54,6 +67,7 @@ export async function writeToOutbox(
     JSON.stringify(data),
     correlationId ?? null,
     source ?? null,
+    ...currentTraceContextParams(),
   ]);
 
   const id = row?.eventOutboxId ?? '';
@@ -94,5 +108,6 @@ export function outboxRowToPayload(row: OutboxEvent): EventPayload {
     timestamp: row.createdAt,
     correlationId: row.correlationId ?? undefined,
     source: row.source ?? undefined,
+    eventId: row.eventOutboxId,
   };
 }

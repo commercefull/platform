@@ -148,6 +148,7 @@ export function configureRoutes(app: HttpApplication): void {
   const businessRouters: { module: string; router: HttpRouter }[] = [
     { module: 'fulfillment', router: fulfillmentLocationRouter },
     { module: 'identity', router: identityBusinessRouter },
+    { module: 'warehouse', router: warehouseMerchantRouter },
     { module: 'organization', router: organizationBusinessRouter },
     { module: 'promotion', router: promotionBusinessRouter },
     { module: 'product', router: productBusinessRouter },
@@ -159,7 +160,6 @@ export function configureRoutes(app: HttpApplication): void {
     { module: 'subscription', router: subscriptionBusinessRouter },
     { module: 'support', router: supportBusinessRouter },
     { module: 'analytics', router: analyticsBusinessRouter },
-    { module: 'warehouse', router: warehouseMerchantRouter },
     { module: 'supplier', router: supplierMerchantRouter },
     { module: 'localization', router: localizationMerchantRouter },
     { module: 'pricing', router: pricingMerchantRouter },

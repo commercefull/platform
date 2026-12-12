@@ -84,6 +84,30 @@ export function mapToOrderAddress(row: DbOrderAddress): OrderAddress {
   });
 }
 
+function buildOrderRangeFilters(filters: OrderFilters | undefined, conditions: string[], params: unknown[], paramIndex: number): number {
+  if (filters?.startDate) {
+    conditions.push(`"createdAt" >= $${paramIndex++}`);
+    params.push(filters.startDate.toISOString());
+  }
+  if (filters?.endDate) {
+    conditions.push(`"createdAt" <= $${paramIndex++}`);
+    params.push(filters.endDate.toISOString());
+  }
+  if (filters?.minAmountCents !== undefined) {
+    conditions.push(`"totalAmountCents" >= $${paramIndex++}`);
+    params.push(filters.minAmountCents);
+  }
+  if (filters?.maxAmountCents !== undefined) {
+    conditions.push(`"totalAmountCents" <= $${paramIndex++}`);
+    params.push(filters.maxAmountCents);
+  }
+  if (filters?.search) {
+    conditions.push(`("orderNumber" ILIKE $${paramIndex} OR "customerEmail" ILIKE $${paramIndex} OR "customerName" ILIKE $${paramIndex})`);
+    params.push(`%${filters.search}%`);
+  }
+  return paramIndex;
+}
+
 export function buildOrderWhereClause(filters?: OrderFilters): { whereClause: string; params: unknown[] } {
   const conditions: string[] = ['"deletedAt" IS NULL'];
   const params: unknown[] = [];
@@ -107,27 +131,15 @@ export function buildOrderWhereClause(filters?: OrderFilters): { whereClause: st
     params.push(value);
   }
 
+  // Tenant scope — orders reach an organization through their store
+  // ("order" has no organizationId column).
+  if (filters?.organizationId) {
+    conditions.push(`EXISTS (SELECT 1 FROM "store" s WHERE s."storeId" = "order"."storeId" AND s."organizationId" = $${paramIndex++})`);
+    params.push(filters.organizationId);
+  }
+
   // Range and search filters
-  if (filters?.startDate) {
-    conditions.push(`"createdAt" >= $${paramIndex++}`);
-    params.push(filters.startDate.toISOString());
-  }
-  if (filters?.endDate) {
-    conditions.push(`"createdAt" <= $${paramIndex++}`);
-    params.push(filters.endDate.toISOString());
-  }
-  if (filters?.minAmountCents !== undefined) {
-    conditions.push(`"totalAmountCents" >= $${paramIndex++}`);
-    params.push(filters.minAmountCents);
-  }
-  if (filters?.maxAmountCents !== undefined) {
-    conditions.push(`"totalAmountCents" <= $${paramIndex++}`);
-    params.push(filters.maxAmountCents);
-  }
-  if (filters?.search) {
-    conditions.push(`("orderNumber" ILIKE $${paramIndex} OR "customerEmail" ILIKE $${paramIndex} OR "customerName" ILIKE $${paramIndex})`);
-    params.push(`%${filters.search}%`);
-  }
+  buildOrderRangeFilters(filters, conditions, params, paramIndex);
 
   return {
     whereClause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',

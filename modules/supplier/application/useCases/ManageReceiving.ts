@@ -9,17 +9,18 @@
 import { SupplierValidationError } from '../../domain/errors/SupplierErrors';
 
 export interface ReceivingRecordPort {
-  findByStatus(status: string, limit?: number): Promise<unknown[]>;
-  findByWarehouseId(warehouseId: string, limit?: number): Promise<unknown[]>;
-  findBySupplierId(supplierId: string, limit?: number): Promise<unknown[]>;
-  findAll(limit?: number): Promise<unknown[]>;
-  findById(id: string): Promise<unknown>;
+  findByStatus(status: string, limit?: number, organizationId?: string): Promise<unknown[]>;
+  findByWarehouseId(warehouseId: string, limit?: number, organizationId?: string): Promise<unknown[]>;
+  findBySupplierId(supplierId: string, limit?: number, organizationId?: string): Promise<unknown[]>;
+  findAll(limit?: number, organizationId?: string): Promise<unknown[]>;
+  findById(id: string, organizationId?: string): Promise<unknown>;
   findByPurchaseOrderId(purchaseOrderId: string): Promise<unknown[]>;
   update(id: string, params: Record<string, unknown>): Promise<unknown>;
   complete(id: string): Promise<unknown>;
 }
 
 export interface ReceivingItemPort {
+  findById(id: string): Promise<unknown>;
   findByReceivingRecordId(recordId: string): Promise<unknown[]>;
   create(params: Record<string, unknown>): Promise<unknown>;
   update(id: string, params: Record<string, unknown>): Promise<unknown>;
@@ -32,6 +33,8 @@ export interface ListReceivingRecordsQuery {
   warehouseId?: string;
   supplierId?: string;
   limit: number;
+  /** Tenant scope — records restricted to the org's warehouses (SEC-02). */
+  organizationId?: string;
 }
 
 export interface CreateReceivingItemInput {
@@ -50,19 +53,19 @@ export class ManageReceivingUseCase {
 
   async listReceivingRecords(query: ListReceivingRecordsQuery): Promise<unknown[]> {
     if (query.status) {
-      return this.records.findByStatus(query.status, query.limit);
+      return this.records.findByStatus(query.status, query.limit, query.organizationId);
     }
     if (query.warehouseId) {
-      return this.records.findByWarehouseId(query.warehouseId, query.limit);
+      return this.records.findByWarehouseId(query.warehouseId, query.limit, query.organizationId);
     }
     if (query.supplierId) {
-      return this.records.findBySupplierId(query.supplierId, query.limit);
+      return this.records.findBySupplierId(query.supplierId, query.limit, query.organizationId);
     }
-    return this.records.findAll(query.limit);
+    return this.records.findAll(query.limit, query.organizationId);
   }
 
-  async getReceivingRecord(id: string): Promise<unknown> {
-    return this.records.findById(id);
+  async getReceivingRecord(id: string, organizationId?: string): Promise<unknown> {
+    return this.records.findById(id, organizationId);
   }
 
   async getByPurchaseOrder(purchaseOrderId: string): Promise<unknown[]> {
@@ -79,6 +82,10 @@ export class ManageReceivingUseCase {
 
   async getItems(recordId: string): Promise<unknown[]> {
     return this.items.findByReceivingRecordId(recordId);
+  }
+
+  async getItem(id: string): Promise<unknown> {
+    return this.items.findById(id);
   }
 
   async createItem(recordId: string, input: CreateReceivingItemInput): Promise<unknown> {

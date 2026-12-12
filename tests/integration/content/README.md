@@ -123,7 +123,7 @@ npm test -- --testPathPattern="tests/integration/content/templates"
 
 ## Environment Variables
 
-- `API_URL` - Base URL for API (default: `http://localhost:3000`)
+- `API_URL` - Optional. When unset (default), tests run in-process via supertest against `createApp()` — no server needed. Set it to target a live server over HTTP instead.
 
 ## Notes
 

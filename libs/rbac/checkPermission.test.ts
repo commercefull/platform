@@ -2,7 +2,14 @@
  * Tests for checkPermission and assertPermission.
  */
 
-import { checkPermission, assertPermission, checkFieldPermission, getAllowedFields, setOrgPolicyCache, clearOrgPolicyCache } from './checkPermission';
+import {
+  checkPermission,
+  assertPermission,
+  checkFieldPermission,
+  getAllowedFields,
+  setOrgPolicyCache,
+  clearOrgPolicyCache,
+} from './checkPermission';
 import type { PermissionContext, RolePolicy } from './types';
 import { ForbiddenError, UnauthorizedError } from '../errors';
 

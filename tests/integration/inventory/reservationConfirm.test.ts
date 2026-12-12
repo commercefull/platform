@@ -4,11 +4,10 @@
  * Tests for UC-INV-006 (Confirm Reservation) and UC-INV-012 (Set Low Stock Threshold).
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
 import { expectStatus } from '../testUtils';
-
-const API_URL = process.env.API_URL || 'http://localhost:3000';
+import { createTestClient } from '../testUtils';
 
 const TEST_MERCHANT = {
   email: 'merchant@example.com',
@@ -21,16 +20,7 @@ let client: AxiosInstance;
 let organizationToken: string;
 
 beforeAll(async () => {
-  client = axios.create({
-    baseURL: API_URL,
-    validateStatus: () => true,
-    timeout: 10000,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+  client = createTestClient();
 
   const loginResponse = await client.post('/business/auth/login', TEST_MERCHANT, {
     headers: { 'X-Test-Request': 'true' },
@@ -51,8 +41,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
 
   describe('UC-INV-006: Confirm Reservation', () => {
     it('should reject confirm with non-existent reservation ID', async () => {
-      if (!organizationToken) return;
-
       const response = await client.post(
         `/business/inventory/reservations/${randomUUID()}/confirm`,
         { reservationId: randomUUID() },
@@ -64,8 +52,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
     });
 
     it('should reject confirm without reservationId in body', async () => {
-      if (!organizationToken) return;
-
       const response = await client.post(`/business/inventory/reservations/${randomUUID()}/confirm`, {}, { headers: authHeaders() });
 
       expectStatus(response, 404);
@@ -78,8 +64,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
     });
 
     it('should confirm an active reservation (full lifecycle)', async () => {
-      if (!organizationToken) return;
-
       // Create a legacy inventory location
       const createRes = await client.post(
         '/business/inventory/locations',
@@ -126,8 +110,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
 
   describe('UC-INV-012: Set Low Stock Threshold', () => {
     it('should set low stock threshold for a product', async () => {
-      if (!organizationToken) return;
-
       const response = await client.put(
         `/business/inventory/products/${TEST_PRODUCT_ID}/threshold`,
         {
@@ -149,8 +131,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
     });
 
     it('should reject negative reorder point', async () => {
-      if (!organizationToken) return;
-
       const response = await client.put(
         `/business/inventory/products/${TEST_PRODUCT_ID}/threshold`,
         {
@@ -165,8 +145,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
     });
 
     it('should reject without required productId', async () => {
-      if (!organizationToken) return;
-
       const response = await client.put(
         `/business/inventory/products/${TEST_PRODUCT_ID}/threshold`,
         {
@@ -180,8 +158,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
     });
 
     it('should reject without required locationId', async () => {
-      if (!organizationToken) return;
-
       const response = await client.put(
         `/business/inventory/products/${TEST_PRODUCT_ID}/threshold`,
         {
@@ -205,8 +181,6 @@ describe('Inventory Reservation Confirm & Threshold Tests', () => {
     });
 
     it('should return 404 for non-existent product', async () => {
-      if (!organizationToken) return;
-
       const response = await client.put(
         `/business/inventory/products/${randomUUID()}/threshold`,
         {

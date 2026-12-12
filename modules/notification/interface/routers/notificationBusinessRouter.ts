@@ -1,6 +1,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   getAllNotifications,
   getNotificationById,
@@ -35,7 +36,12 @@ import {
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use(['/notifications', '/notification-templates', '/notification-preferences'], isOrganizationLoggedIn);
+router.use(
+  ['/notifications', '/notification-templates', '/notification-preferences'],
+  requireResourceAccess('notification'),
+  requireStoreAccess(),
+);
 
 // ============================================================================
 // Literal notification routes — must be registered before /notifications/:id
@@ -67,7 +73,7 @@ router.delete('/notifications/webhooks/:webhookId', asyncHandler(deactivateWebho
 router.get('/notifications/:id', asyncHandler(getNotificationById));
 router.put('/notifications/:id', asyncHandler(updateNotification));
 router.delete('/notifications/:id', asyncHandler(deleteNotification));
-router.post('/notifications/:id/send', asyncHandler(markNotificationAsSent));
+router.post('/notifications/:id/send', requirePermission('notification', 'update'), asyncHandler(markNotificationAsSent));
 router.put('/notifications/:id/read', asyncHandler(markNotificationAsRead));
 
 // ============================================================================

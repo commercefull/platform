@@ -232,7 +232,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function editTier(id) { window.location.href = `/admin/programs/membership/tiers/${id}/edit`; }
   async function deleteTier(id) {
     if (!confirm('<%= t('membership:confirmDeleteTier') %>')) return;

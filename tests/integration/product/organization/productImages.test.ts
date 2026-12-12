@@ -7,8 +7,9 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin } from '../../testUtils';
+import { loginTestAdmin } from '../../testUtils';
 import { SEEDED_PRODUCT_1_ID } from '../testUtils';
+import { createTestClient } from '../../testUtils';
 
 describe('Product Images & Media', () => {
   let client: AxiosInstance;

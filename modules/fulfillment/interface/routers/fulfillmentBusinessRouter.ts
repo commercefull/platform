@@ -19,10 +19,12 @@ import {
   assignFulfillment,
 } from '../controllers/FulfillmentController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/fulfillments', isOrganizationLoggedIn);
+router.use('/fulfillments', requireResourceAccess('fulfillment'), requireStoreAccess());
 
 // List all fulfillments (with filters/pagination)
 router.get('/fulfillments', asyncHandler(listFulfillments));
@@ -49,7 +51,7 @@ router.post('/fulfillments/:fulfillmentId/ship', asyncHandler(shipOrder));
 router.post('/fulfillments/:fulfillmentId/deliver', asyncHandler(markDelivered));
 
 // Cancel fulfillment
-router.post('/fulfillments/:fulfillmentId/cancel', asyncHandler(cancelFulfillment));
+router.post('/fulfillments/:fulfillmentId/cancel', requirePermission('fulfillment', 'update'), asyncHandler(cancelFulfillment));
 
 // Update tracking info
 router.put('/fulfillments/:fulfillmentId/tracking', asyncHandler(updateTracking));
@@ -58,7 +60,7 @@ router.put('/fulfillments/:fulfillmentId/tracking', asyncHandler(updateTracking)
 router.post('/fulfillments/:fulfillmentId/return', asyncHandler(initiateReturn));
 
 // Assign fulfillment
-router.post('/fulfillments/:fulfillmentId/assign', asyncHandler(assignFulfillment));
+router.post('/fulfillments/:fulfillmentId/assign', requirePermission('fulfillment', 'update'), asyncHandler(assignFulfillment));
 
 export const fulfillmentBusinessRouter = router;
 export default router;

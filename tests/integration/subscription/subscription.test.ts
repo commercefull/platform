@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { SEEDED_SUBSCRIPTION_PRODUCT_IDS, SEEDED_SUBSCRIPTION_PLAN_IDS, SEEDED_CUSTOMER_SUBSCRIPTION_IDS } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Subscription Feature Tests', () => {
   let client: AxiosInstance;

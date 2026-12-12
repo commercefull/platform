@@ -4,6 +4,7 @@ import type { IntegrationCredential as DbIntegrationCredential } from '../../../
 import { IntegrationCredential, type IntegrationCredentialProps, type CredentialType } from '../../domain/entities/IntegrationCredential';
 import type { IntegrationCredentialRepository } from '../../domain/repositories/IntegrationRepository';
 
+import { INTEGRATION_CREDENTIAL_COLUMNS } from 'libs/db/columns';
 type CredentialDbRow = DbIntegrationCredential;
 
 export class IntegrationCredentialRepositoryImpl implements IntegrationCredentialRepository {
@@ -33,14 +34,17 @@ export class IntegrationCredentialRepositoryImpl implements IntegrationCredentia
   }
 
   async findById(credentialId: string): Promise<IntegrationCredential | null> {
-    const row = await queryOne<CredentialDbRow>(`SELECT * FROM "${Table.IntegrationCredential}" WHERE "credentialId" = $1`, [credentialId]);
+    const row = await queryOne<CredentialDbRow>(
+      `SELECT ${INTEGRATION_CREDENTIAL_COLUMNS} FROM "${Table.IntegrationCredential}" WHERE "credentialId" = $1`,
+      [credentialId],
+    );
     if (!row) return null;
     return IntegrationCredential.reconstitute(this.mapRowToProps(row));
   }
 
   async findByIntegration(integrationId: string): Promise<IntegrationCredential[]> {
     const rows = await query<CredentialDbRow[]>(
-      `SELECT * FROM "${Table.IntegrationCredential}" WHERE "integrationId" = $1 ORDER BY "createdAt" DESC`,
+      `SELECT ${INTEGRATION_CREDENTIAL_COLUMNS} FROM "${Table.IntegrationCredential}" WHERE "integrationId" = $1 ORDER BY "createdAt" DESC`,
       [integrationId],
     );
     return (rows ?? []).map(r => IntegrationCredential.reconstitute(this.mapRowToProps(r)));
@@ -48,7 +52,7 @@ export class IntegrationCredentialRepositoryImpl implements IntegrationCredentia
 
   async findActiveByIntegration(integrationId: string): Promise<IntegrationCredential[]> {
     const rows = await query<CredentialDbRow[]>(
-      `SELECT * FROM "${Table.IntegrationCredential}" WHERE "integrationId" = $1 AND "isActive" = true ORDER BY "createdAt" DESC`,
+      `SELECT ${INTEGRATION_CREDENTIAL_COLUMNS} FROM "${Table.IntegrationCredential}" WHERE "integrationId" = $1 AND "isActive" = true ORDER BY "createdAt" DESC`,
       [integrationId],
     );
     return (rows ?? []).map(r => IntegrationCredential.reconstitute(this.mapRowToProps(r)));

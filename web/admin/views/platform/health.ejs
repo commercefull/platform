@@ -236,7 +236,7 @@
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function acknowledgeAlert(alertId) {
     try {
       const response = await fetch(`/admin/platform/alerts/${alertId}/acknowledge`, { method: 'POST' });

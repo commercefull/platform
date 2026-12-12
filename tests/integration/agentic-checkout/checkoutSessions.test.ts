@@ -11,8 +11,9 @@
 
 import { AxiosInstance } from 'axios';
 import { createHmac } from 'crypto';
-import { createTestClient, expectStatus } from '../testUtils';
+import { expectStatus } from '../testUtils';
 import { SEEDED_PRODUCT_1_ID } from '../product/testUtils';
+import { createTestClient } from '../testUtils';
 
 const ACP_KEY = 'acp-test-key-12345';
 const ACP_SECRET = 'acp-test-signing-secret-67890';

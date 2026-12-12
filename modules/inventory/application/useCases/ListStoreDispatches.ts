@@ -6,6 +6,7 @@ export interface ListStoreDispatchesInput extends DispatchFilters {
   offset?: number;
   orderBy?: string;
   orderDirection?: 'asc' | 'desc';
+  cursor?: string;
 }
 
 export class ListStoreDispatchesUseCase {
@@ -18,6 +19,7 @@ export class ListStoreDispatchesUseCase {
       status: input.status,
       dateFrom: input.dateFrom,
       dateTo: input.dateTo,
+      organizationId: input.organizationId,
     };
 
     const pagination: PaginationOptions = {
@@ -25,6 +27,7 @@ export class ListStoreDispatchesUseCase {
       offset: input.offset,
       orderBy: input.orderBy,
       orderDirection: input.orderDirection,
+      cursor: input.cursor,
     };
 
     const result = await this.dispatchRepository.findAll(filters, pagination);
@@ -35,6 +38,7 @@ export class ListStoreDispatchesUseCase {
       limit: result.limit,
       offset: result.offset,
       hasMore: result.hasMore,
+      nextCursor: result.nextCursor,
     };
   }
 }

@@ -225,7 +225,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function editPlan(id) { window.location.href = `/admin/programs/subscription/plans/${id}/edit`; }
   async function deletePlan(id) {
     if (!confirm('<%= t('subscription:confirmDeletePlan') %>')) return;

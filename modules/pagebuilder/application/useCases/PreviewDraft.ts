@@ -1,8 +1,9 @@
 import { PageDraft, PlacedBlockProps } from '../../domain/entities/PageDraft';
 import { PageDraftRepository } from '../../domain/repositories/PageDraftRepository';
 import { blockSchemaRegistry } from '../../domain/services/BlockSchemaRegistry';
-import { themeRegistry } from '../../../theme/domain/services/ThemeRegistry';
-import { ThemeRepository } from '../../../theme/domain/repositories/ThemeRepository';
+import type { ThemeRegistry } from '../../../theme/domain/services/ThemeRegistry';
+import type { ThemeRepository } from '../../../theme/domain/repositories/ThemeRepository';
+
 import { PageDraftNotFoundError } from '../../domain/errors/PageBuilderErrors';
 
 export interface PreviewData {
@@ -24,24 +25,25 @@ export class PreviewDraftUseCase {
   constructor(
     private readonly repo: PageDraftRepository,
     private readonly themeRepo: ThemeRepository,
+    private readonly themeRegistry: ThemeRegistry,
   ) {}
 
   async preview(draftId: string): Promise<PreviewData> {
     const draft = await this.repo.findById(draftId);
     if (!draft) throw new PageDraftNotFoundError(draftId);
 
-    const resolved = draft.storeId ? await themeRegistry.resolveThemeForStore(draft.storeId, this.themeRepo) : null;
+    const resolved = draft.storeId ? await this.themeRegistry.resolveThemeForStore(draft.storeId, this.themeRepo) : null;
 
     return {
       draft,
-      theme: buildThemeData(draft, resolved),
+      theme: buildThemeData(draft, resolved, this.themeRegistry),
       blocks: draft.blocks,
       blockTypes: collectBlockTypes(draft),
     };
   }
 }
 
-type ResolvedTheme = Awaited<ReturnType<typeof themeRegistry.resolveThemeForStore>>;
+type ResolvedTheme = Awaited<ReturnType<ThemeRegistry['resolveThemeForStore']>>;
 
 function collectBlockTypes(draft: PageDraft): Map<string, { name: string; icon: string; category: string }> {
   const blockTypes = new Map<string, { name: string; icon: string; category: string }>();
@@ -56,14 +58,14 @@ function collectBlockTypes(draft: PageDraft): Map<string, { name: string; icon: 
   return blockTypes;
 }
 
-function buildThemeData(draft: PageDraft, resolved: ResolvedTheme): PreviewData['theme'] {
+function buildThemeData(draft: PageDraft, resolved: ResolvedTheme, registry: ThemeRegistry): PreviewData['theme'] {
   return {
     themeId: resolved?.theme.themeId || draft.themeId || '',
     slug: resolved?.theme.slug || '',
     name: resolved?.theme.name || 'Unknown',
     cssVariables: resolved?.cssVariables || {},
     customCss: resolved?.customCss,
-    headTags: resolved ? themeRegistry.generateHeadTags(resolved) : [],
-    bodyAttributes: resolved ? themeRegistry.generateBodyAttributes(resolved) : {},
+    headTags: resolved ? registry.generateHeadTags(resolved) : [],
+    bodyAttributes: resolved ? registry.generateBodyAttributes(resolved) : {},
   };
 }

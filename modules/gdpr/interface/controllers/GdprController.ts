@@ -24,6 +24,7 @@ import {
   manageGdprRequestsUseCase,
   processDataRequestUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // ============================================================================
@@ -171,8 +172,8 @@ export const listDataRequests: AsyncHandler = async (req, res, _next) => {
   };
 
   const pagination = {
-    limit: parseInt(req.query.limit as string) || 20,
-    offset: parseInt(req.query.offset as string) || 0,
+    limit: parsePagination(req.query, 20).limit,
+    offset: parsePagination(req.query, 20).offset,
     orderBy: (req.query.orderBy as string) || 'createdAt',
     orderDirection: (req.query.orderDirection as 'asc' | 'desc') || 'desc',
   };

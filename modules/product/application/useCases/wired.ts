@@ -85,6 +85,7 @@ import {
   saveBundleItem,
   deleteBundleItem,
   calculateBundlePrice,
+  setProductPricingPort,
 } from '../../infrastructure/repositories/bundleRepo';
 import { ManageAttributeSetsUseCase } from './ManageAttributeSets';
 import { ManageBundlesUseCase } from './ManageBundles';
@@ -102,6 +103,7 @@ const attributeSetRepo = new ProductAttributeSetRepository();
 // Pricing is owned by the pricing module — product consumes it through this
 // consumer-owned port + ACL adapter (integer cents across the boundary).
 export const productPricingPort = new ProductPricingAdapter(productBasePriceRepo);
+setProductPricingPort(productPricingPort);
 
 export const listProductsUseCase = new ListProductsUseCase(productRepo, productPricingPort);
 export const createProductUseCase = new CreateProductUseCase(productRepo, attributeSetRepo, dynamicAttributeRepo, productPricingPort);
@@ -191,3 +193,5 @@ export const getProductStoreAvailabilityUseCase = new GetProductStoreAvailabilit
 export const getProductCardsUseCase = new GetProductCardsUseCase(productRepo, productPricingPort);
 export const listCatalogFeaturesUseCase = new ListCatalogFeaturesUseCase(productRepo);
 export const recordProductViewUseCase = new RecordProductViewUseCase();
+export { GetProductCommand } from './GetProduct';
+export { ListProductsCommand } from './ListProducts';

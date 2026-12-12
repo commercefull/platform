@@ -10,13 +10,16 @@ import { decryptField, encryptField } from '../../../../libs/fieldCrypto';
 
 export class OidcProviderRepositoryImpl implements OidcProviderRepository {
   async findById(providerId: string): Promise<OidcProvider | null> {
-    const row = await queryOne<DbIdentityOidcProvider>('SELECT * FROM "identityOidcProvider" WHERE "providerId" = $1', [providerId]);
+    const row = await queryOne<DbIdentityOidcProvider>(
+      'SELECT "providerId", "organizationId", "name", "issuerUrl", "clientId", "clientSecret", "scopes", "redirectUri", "usePkce", "claimMapping", "isActive", "useDiscovery", "authorizationEndpoint", "tokenEndpoint", "userinfoEndpoint", "jwksUri", "createdAt", "updatedAt" FROM "identityOidcProvider" WHERE "providerId" = $1',
+      [providerId],
+    );
     return row ? this.mapToEntity(row) : null;
   }
 
   async findByOrganizationId(organizationId: string): Promise<OidcProvider[]> {
     const rows = await query<DbIdentityOidcProvider[]>(
-      'SELECT * FROM "identityOidcProvider" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
+      'SELECT "providerId", "organizationId", "name", "issuerUrl", "clientId", "clientSecret", "scopes", "redirectUri", "usePkce", "claimMapping", "isActive", "useDiscovery", "authorizationEndpoint", "tokenEndpoint", "userinfoEndpoint", "jwksUri", "createdAt", "updatedAt" FROM "identityOidcProvider" WHERE "organizationId" = $1 ORDER BY "createdAt" DESC',
       [organizationId],
     );
     return (rows || []).map(row => this.mapToEntity(row));
@@ -24,7 +27,7 @@ export class OidcProviderRepositoryImpl implements OidcProviderRepository {
 
   async findActiveByOrganizationId(organizationId: string): Promise<OidcProvider[]> {
     const rows = await query<DbIdentityOidcProvider[]>(
-      'SELECT * FROM "identityOidcProvider" WHERE "organizationId" = $1 AND "isActive" = true ORDER BY "createdAt" DESC',
+      'SELECT "providerId", "organizationId", "name", "issuerUrl", "clientId", "clientSecret", "scopes", "redirectUri", "usePkce", "claimMapping", "isActive", "useDiscovery", "authorizationEndpoint", "tokenEndpoint", "userinfoEndpoint", "jwksUri", "createdAt", "updatedAt" FROM "identityOidcProvider" WHERE "organizationId" = $1 AND "isActive" = true ORDER BY "createdAt" DESC',
       [organizationId],
     );
     return (rows || []).map(row => this.mapToEntity(row));

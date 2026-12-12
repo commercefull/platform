@@ -42,6 +42,11 @@ export type Resource =
   | 'organization'
   | 'audit'
   | 'localization'
+  | 'automation'
+  | 'integration'
+  | 'marketplace'
+  | 'migration'
+  | 'tracking'
   | string;
 
 /** Action on a resource. */

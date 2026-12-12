@@ -81,7 +81,10 @@ export class StripeAdapter implements PSPAdapter {
 
     // Reject replayed webhooks older than the tolerance window
     const timestampSeconds = Number(timestamp);
-    if (!Number.isFinite(timestampSeconds) || Math.abs(Math.floor(Date.now() / 1000) - timestampSeconds) > WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS) {
+    if (
+      !Number.isFinite(timestampSeconds) ||
+      Math.abs(Math.floor(Date.now() / 1000) - timestampSeconds) > WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS
+    ) {
       return false;
     }
 

@@ -4,8 +4,10 @@ import attributeController from '../controllers/AttributeController';
 import productSearchController from '../controllers/ProductSearchController';
 import productTypeController from '../controllers/ProductTypeController';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 
 const router = createHttpRouter();
+router.use(['/products', '/product-types', '/attributes'], isOrganizationLoggedIn, requireResourceAccess('product'), requireStoreAccess());
 
 // ==================== PRODUCT SEARCH (Public) ====================
 

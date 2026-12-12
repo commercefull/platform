@@ -2,21 +2,25 @@ import { query, queryOne } from '../../../../libs/db';
 import { FulfillmentPartner } from '../../../../libs/db/types';
 import type { FulfillmentPartner as DbFulfillmentPartner } from '../../../../libs/db/types';
 
+import { FULFILLMENT_PARTNER_COLUMNS } from 'libs/db/columns';
 export type { FulfillmentPartner };
 
 async function findAll(activeOnly = true): Promise<FulfillmentPartner[]> {
   const sql = activeOnly
-    ? `SELECT * FROM "fulfillmentPartner" WHERE "isActive" = true ORDER BY name ASC`
-    : `SELECT * FROM "fulfillmentPartner" ORDER BY name ASC`;
+    ? `SELECT ${FULFILLMENT_PARTNER_COLUMNS} FROM "fulfillmentPartner" WHERE "isActive" = true ORDER BY name ASC`
+    : `SELECT ${FULFILLMENT_PARTNER_COLUMNS} FROM "fulfillmentPartner" ORDER BY name ASC`;
   return (await query<DbFulfillmentPartner[]>(sql)) || [];
 }
 
 async function findById(fulfillmentPartnerId: string): Promise<FulfillmentPartner | null> {
-  return queryOne<DbFulfillmentPartner>(`SELECT * FROM "fulfillmentPartner" WHERE "fulfillmentPartnerId" = $1`, [fulfillmentPartnerId]);
+  return queryOne<DbFulfillmentPartner>(
+    `SELECT ${FULFILLMENT_PARTNER_COLUMNS} FROM "fulfillmentPartner" WHERE "fulfillmentPartnerId" = $1`,
+    [fulfillmentPartnerId],
+  );
 }
 
 async function findByCode(code: string): Promise<FulfillmentPartner | null> {
-  return queryOne<DbFulfillmentPartner>(`SELECT * FROM "fulfillmentPartner" WHERE code = $1`, [code]);
+  return queryOne<DbFulfillmentPartner>(`SELECT ${FULFILLMENT_PARTNER_COLUMNS} FROM "fulfillmentPartner" WHERE code = $1`, [code]);
 }
 
 async function create(

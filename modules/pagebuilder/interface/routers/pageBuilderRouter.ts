@@ -6,12 +6,14 @@
 
 import { createHttpRouter } from 'libs/http';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { pageBuilderController } from '../controllers/pageBuilderController';
 
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/page-builder', isOrganizationLoggedIn);
+router.use('/page-builder', requireResourceAccess('content'), requireStoreAccess());
 
 // Block types
 router.get('/page-builder/block-types', asyncHandler(pageBuilderController.listBlockTypes));
@@ -34,8 +36,16 @@ router.delete('/page-builder/drafts/:draftId/blocks/:blockId', asyncHandler(page
 router.post('/page-builder/drafts/:draftId/regions/:region/reorder', asyncHandler(pageBuilderController.reorderBlocks));
 
 // Publish
-router.post('/page-builder/drafts/:draftId/publish', asyncHandler(pageBuilderController.publishDraft));
-router.post('/page-builder/drafts/:draftId/unpublish', asyncHandler(pageBuilderController.unpublishDraft));
+router.post(
+  '/page-builder/drafts/:draftId/publish',
+  requirePermission('content', 'publish'),
+  asyncHandler(pageBuilderController.publishDraft),
+);
+router.post(
+  '/page-builder/drafts/:draftId/unpublish',
+  requirePermission('content', 'publish'),
+  asyncHandler(pageBuilderController.unpublishDraft),
+);
 
 // Preview
 router.get('/page-builder/drafts/:draftId/preview', asyncHandler(pageBuilderController.previewDraft));

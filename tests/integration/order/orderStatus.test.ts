@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { SEEDED_ORDER_ID } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Define interfaces for the order status history entries
 interface OrderStatusHistoryEntry {

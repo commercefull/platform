@@ -13,11 +13,20 @@ import { Money } from '../../domain/valueObjects/Money';
 import { BasketNotFoundError, BasketNotActiveError, BasketExpiredError } from '../../domain/errors/BasketErrors';
 import { Basket as DbBasket, BasketItem as DbBasketItem } from '../../../../libs/db/types';
 
+import { BASKET_COLUMNS } from 'libs/db/columns';
 // Note: Using camelCase column names to match database migrations
 
 export class BasketRepo implements BasketRepository {
-  async findById(basketId: string): Promise<Basket | null> {
-    const basketRow = await queryOne<DbBasket>('SELECT * FROM basket WHERE "basketId" = $1', [basketId]);
+  async findById(basketId: string, organizationId?: string): Promise<Basket | null> {
+    // Tenant scope — store-bound baskets must belong to the caller's org;
+    // NULL storeId (guest/anonymous) baskets are unscoped (SEC-02).
+    const scope = organizationId
+      ? ` AND (basket."storeId" IS NULL OR EXISTS (SELECT 1 FROM "store" s WHERE s."storeId" = basket."storeId" AND s."organizationId" = $2))`
+      : '';
+    const basketRow = await queryOne<DbBasket>(
+      `SELECT ${BASKET_COLUMNS} FROM "basket" WHERE "basketId" = $1${scope}`,
+      organizationId ? [basketId, organizationId] : [basketId],
+    );
 
     if (!basketRow) return null;
 
@@ -27,7 +36,7 @@ export class BasketRepo implements BasketRepository {
 
   async findByCustomerId(customerId: string): Promise<Basket | null> {
     const basketRow = await queryOne<DbBasket>(
-      'SELECT * FROM basket WHERE "customerId" = $1 AND status = \'active\' ORDER BY "updatedAt" DESC LIMIT 1',
+      'SELECT "basketId", "createdAt", "updatedAt", "customerId", "sessionId", "status", "currencyCode", "itemsCount", "subTotalCents", "taxAmountCents", "discountAmountCents", "shippingAmountCents", "grandTotalCents", "metadata", "storeId", "channelId", "accountId", "expiresAt", "convertedToOrderId", "lastActivityAt" FROM "basket" WHERE "customerId" = $1 AND status = \'active\' ORDER BY "updatedAt" DESC LIMIT 1',
       [customerId],
     );
 
@@ -39,7 +48,7 @@ export class BasketRepo implements BasketRepository {
 
   async findBySessionId(sessionId: string): Promise<Basket | null> {
     const basketRow = await queryOne<DbBasket>(
-      'SELECT * FROM basket WHERE "sessionId" = $1 AND status = \'active\' ORDER BY "updatedAt" DESC LIMIT 1',
+      'SELECT "basketId", "createdAt", "updatedAt", "customerId", "sessionId", "status", "currencyCode", "itemsCount", "subTotalCents", "taxAmountCents", "discountAmountCents", "shippingAmountCents", "grandTotalCents", "metadata", "storeId", "channelId", "accountId", "expiresAt", "convertedToOrderId", "lastActivityAt" FROM "basket" WHERE "sessionId" = $1 AND status = \'active\' ORDER BY "updatedAt" DESC LIMIT 1',
       [sessionId],
     );
 
@@ -76,11 +85,15 @@ export class BasketRepo implements BasketRepository {
     return sessionId ? findForOwner('sessionId', sessionId) : null;
   }
 
-  async findSummaries(limit: number = 20, offset: number = 0): Promise<BasketSummaryRecord[]> {
+  async findSummaries(limit: number = 20, offset: number = 0, organizationId?: string): Promise<BasketSummaryRecord[]> {
+    const scope = organizationId
+      ? `WHERE EXISTS (SELECT 1 FROM "store" s WHERE s."storeId" = basket."storeId" AND s."organizationId" = $3)`
+      : '';
     const rows = await query<DbBasket[]>(
       `SELECT "basketId", status, "currencyCode", "customerId", "sessionId", "createdAt", "updatedAt" FROM basket
+       ${scope}
        ORDER BY "updatedAt" DESC LIMIT $1 OFFSET $2`,
-      [limit, offset],
+      organizationId ? [limit, offset, organizationId] : [limit, offset],
     );
     return rows ?? [];
   }
@@ -297,7 +310,10 @@ export class BasketRepo implements BasketRepository {
   }
 
   private async getItemsWithCurrency(basketId: string, currency: string): Promise<BasketItem[]> {
-    const rows = await query<DbBasketItem[]>('SELECT * FROM "basketItem" WHERE "basketId" = $1 ORDER BY "createdAt" ASC', [basketId]);
+    const rows = await query<DbBasketItem[]>(
+      'SELECT "basketItemId", "createdAt", "updatedAt", "basketId", "productId", "productVariantId", "sku", "name", "quantity", "unitPriceCents", "totalPriceCents", "discountAmountCents", "taxAmountCents", "finalPriceCents", "imageUrl", "attributes", "itemType", "isGift", "giftMessage", "sellerId" FROM "basketItem" WHERE "basketId" = $1 ORDER BY "createdAt" ASC',
+      [basketId],
+    );
 
     return (rows || []).map(row => this.mapToBasketItem(row, basketId, currency));
   }
@@ -311,8 +327,7 @@ export class BasketRepo implements BasketRepository {
     cutoffDate.setDate(cutoffDate.getDate() - olderThanDays);
 
     const rows = await query<DbBasket[]>(
-      `SELECT * FROM basket 
-       WHERE status = 'active' 
+      `SELECT ${BASKET_COLUMNS} FROM "basket" WHERE status = 'active' 
        AND "lastActivityAt" < $1 
        ORDER BY "lastActivityAt" ASC`,
       [cutoffDate.toISOString()],
@@ -331,8 +346,7 @@ export class BasketRepo implements BasketRepository {
     const now = new Date().toISOString();
 
     const rows = await query<DbBasket[]>(
-      `SELECT * FROM basket 
-       WHERE status = 'active' 
+      `SELECT ${BASKET_COLUMNS} FROM "basket" WHERE status = 'active' 
        AND "expiresAt" < $1 
        ORDER BY "expiresAt" ASC`,
       [now],

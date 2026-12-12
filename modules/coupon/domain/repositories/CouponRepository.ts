@@ -15,6 +15,8 @@ interface CouponFilters {
   status?: string;
   expiresAfter?: Date;
   expiresBefore?: Date;
+  /** Tenant scope — own org's coupons plus platform-shared (NULL) ones. */
+  organizationId?: string;
 }
 
 export interface CouponRepository {

@@ -7,10 +7,12 @@ export interface DispatchFilters {
   status?: DispatchStatus;
   dateFrom?: Date;
   dateTo?: Date;
+  /** Tenant scope — dispatches touching one of the org's stores (SEC-02). */
+  organizationId?: string;
 }
 
 export interface StoreDispatchRepository {
-  findById(dispatchId: string): Promise<StoreDispatch | null>;
+  findById(dispatchId: string, organizationId?: string): Promise<StoreDispatch | null>;
   findByNumber(dispatchNumber: string): Promise<StoreDispatch | null>;
   findAll(filters?: DispatchFilters, pagination?: PaginationOptions): Promise<PaginatedResult<StoreDispatch>>;
   save(dispatch: StoreDispatch): Promise<StoreDispatch>;

@@ -10,6 +10,7 @@ import {
   changePromotionStatusUseCase,
   managePromotionsUseCase,
 } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 interface ApplyPromotionBody {
   cartId: string;
@@ -94,8 +95,8 @@ export const getPromotions = async (req: HttpRequest, res: HttpResponse): Promis
       endAfter: endAfter ? new Date(endAfter as string) : undefined,
     },
     {
-      limit: parseInt(limit as string),
-      offset: parseInt(offset as string),
+      limit: parsePagination({ limit }).limit,
+      offset: parsePagination({ offset }).offset,
       orderBy: orderBy as string,
       direction: direction as 'ASC' | 'DESC',
     },
@@ -105,8 +106,8 @@ export const getPromotions = async (req: HttpRequest, res: HttpResponse): Promis
     success: true,
     data: promotions,
     pagination: {
-      limit: parseInt(limit as string),
-      offset: parseInt(offset as string),
+      limit: parsePagination({ limit }).limit,
+      offset: parsePagination({ offset }).offset,
     },
   });
 };

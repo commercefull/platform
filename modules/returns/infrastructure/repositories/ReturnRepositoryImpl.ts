@@ -13,6 +13,8 @@ import type {
 import { ReturnValidationError } from '../../domain/errors/ReturnErrors';
 import type { OrderReturn as DbOrderReturn, OrderReturnItem as DbOrderReturnItem } from '../../../../libs/db/types';
 
+import { ORDER_RETURN_COLUMNS, ORDER_RETURN_ITEM_COLUMNS } from 'libs/db/columns';
+import { keysetPredicate } from 'libs/db/pagination';
 type ReturnDbRow = DbOrderReturn;
 
 // Null → undefined coercion kept out of row mapping to keep complexity low.
@@ -77,62 +79,95 @@ function rowToEntity(row: ReturnDbRow, items: ReturnItem[] = []): ReturnRequest 
   });
 }
 
+// Tenant scope: orderReturn reaches an org through order → store (SEC-02).
+const orgScopeClause = (organizationId: string | undefined, paramIndex: number): string =>
+  organizationId
+    ? ` AND EXISTS (SELECT 1 FROM "order" o JOIN "store" s ON s."storeId" = o."storeId" WHERE o."orderId" = "orderReturn"."orderId" AND s."organizationId" = $${paramIndex})`
+    : '';
+
 export class ReturnRequestRepositoryImpl implements ReturnRequestRepository {
-  async findById(id: string): Promise<ReturnRequest | null> {
-    const row = await queryOne<DbOrderReturn>(`SELECT * FROM "orderReturn" WHERE "orderReturnId" = $1`, [id]);
+  async findById(id: string, organizationId?: string): Promise<ReturnRequest | null> {
+    const row = await queryOne<DbOrderReturn>(
+      `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "orderReturnId" = $1${orgScopeClause(organizationId, 2)}`,
+      organizationId ? [id, organizationId] : [id],
+    );
     if (!row) return null;
     const items = await this.fetchItems(id);
     return rowToEntity(row, items);
   }
 
-  async findByReturnNumber(returnNumber: string): Promise<ReturnRequest | null> {
-    const row = await queryOne<DbOrderReturn>(`SELECT * FROM "orderReturn" WHERE "returnNumber" = $1`, [returnNumber]);
+  async findByReturnNumber(returnNumber: string, organizationId?: string): Promise<ReturnRequest | null> {
+    const row = await queryOne<DbOrderReturn>(
+      `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "returnNumber" = $1${orgScopeClause(organizationId, 2)}`,
+      organizationId ? [returnNumber, organizationId] : [returnNumber],
+    );
     if (!row) return null;
     const items = await this.fetchItems(row.orderReturnId);
     return rowToEntity(row, items);
   }
 
-  async findByOrderId(orderId: string): Promise<ReturnRequest[]> {
-    const rows = await query<DbOrderReturn[]>(`SELECT * FROM "orderReturn" WHERE "orderId" = $1 ORDER BY "requestedAt" DESC`, [orderId]);
-    return Promise.all((rows || []).map(async r => rowToEntity(r, await this.fetchItems(r.orderReturnId))));
-  }
-
-  async findByCustomerId(customerId: string, limit = 50, offset = 0): Promise<ReturnRequest[]> {
+  async findByOrderId(orderId: string, organizationId?: string): Promise<ReturnRequest[]> {
     const rows = await query<DbOrderReturn[]>(
-      `SELECT * FROM "orderReturn" WHERE "customerId" = $1 ORDER BY "requestedAt" DESC LIMIT $2 OFFSET $3`,
-      [customerId, limit, offset],
+      `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "orderId" = $1${orgScopeClause(organizationId, 2)} ORDER BY "requestedAt" DESC`,
+      organizationId ? [orderId, organizationId] : [orderId],
     );
     return Promise.all((rows || []).map(async r => rowToEntity(r, await this.fetchItems(r.orderReturnId))));
   }
 
-  async findByStatus(status: ReturnStatus, limit = 50, offset = 0): Promise<ReturnRequest[]> {
+  async findByCustomerId(customerId: string, limit = 50, offset = 0, organizationId?: string, cursor?: string): Promise<ReturnRequest[]> {
+    const sql = cursor
+      ? `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "customerId" = $1${orgScopeClause(organizationId, 3)}${keysetPredicate('orderReturnId', organizationId ? 4 : 3)} ORDER BY "orderReturnId" DESC LIMIT $2`
+      : `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "customerId" = $1${orgScopeClause(organizationId, 4)} ORDER BY "requestedAt" DESC LIMIT $2 OFFSET $3`;
     const rows = await query<DbOrderReturn[]>(
-      `SELECT * FROM "orderReturn" WHERE "status" = $1 ORDER BY "requestedAt" DESC LIMIT $2 OFFSET $3`,
-      [status, limit, offset],
+      sql,
+      cursor
+        ? organizationId
+          ? [customerId, limit, organizationId, cursor]
+          : [customerId, limit, cursor]
+        : organizationId
+          ? [customerId, limit, offset, organizationId]
+          : [customerId, limit, offset],
     );
     return Promise.all((rows || []).map(async r => rowToEntity(r, await this.fetchItems(r.orderReturnId))));
   }
 
-  async findPending(limit = 50): Promise<ReturnRequest[]> {
+  async findByStatus(status: ReturnStatus, limit = 50, offset = 0, organizationId?: string, cursor?: string): Promise<ReturnRequest[]> {
+    const sql = cursor
+      ? `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "status" = $1${orgScopeClause(organizationId, 3)}${keysetPredicate('orderReturnId', organizationId ? 4 : 3)} ORDER BY "orderReturnId" DESC LIMIT $2`
+      : `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "status" = $1${orgScopeClause(organizationId, 4)} ORDER BY "requestedAt" DESC LIMIT $2 OFFSET $3`;
     const rows = await query<DbOrderReturn[]>(
-      `SELECT * FROM "orderReturn" WHERE "status" IN ('requested', 'approved', 'inTransit', 'received', 'inspected') ORDER BY "requestedAt" ASC LIMIT $1`,
-      [limit],
+      sql,
+      cursor
+        ? organizationId
+          ? [status, limit, organizationId, cursor]
+          : [status, limit, cursor]
+        : organizationId
+          ? [status, limit, offset, organizationId]
+          : [status, limit, offset],
     );
     return Promise.all((rows || []).map(async r => rowToEntity(r, await this.fetchItems(r.orderReturnId))));
   }
 
-  async findInTransit(limit = 50): Promise<ReturnRequest[]> {
+  async findPending(limit = 50, organizationId?: string): Promise<ReturnRequest[]> {
     const rows = await query<DbOrderReturn[]>(
-      `SELECT * FROM "orderReturn" WHERE "status" = 'inTransit' ORDER BY "requestedAt" ASC LIMIT $1`,
-      [limit],
+      `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "status" IN ('requested', 'approved', 'inTransit', 'received', 'inspected')${orgScopeClause(organizationId, 2)} ORDER BY "requestedAt" ASC LIMIT $1`,
+      organizationId ? [limit, organizationId] : [limit],
     );
     return Promise.all((rows || []).map(async r => rowToEntity(r, await this.fetchItems(r.orderReturnId))));
   }
 
-  async findNeedingInspection(limit = 50): Promise<ReturnRequest[]> {
+  async findInTransit(limit = 50, organizationId?: string): Promise<ReturnRequest[]> {
     const rows = await query<DbOrderReturn[]>(
-      `SELECT * FROM "orderReturn" WHERE "status" = 'received' AND "requiresInspection" = true ORDER BY "receivedAt" ASC LIMIT $1`,
-      [limit],
+      `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "status" = 'inTransit'${orgScopeClause(organizationId, 2)} ORDER BY "requestedAt" ASC LIMIT $1`,
+      organizationId ? [limit, organizationId] : [limit],
+    );
+    return Promise.all((rows || []).map(async r => rowToEntity(r, await this.fetchItems(r.orderReturnId))));
+  }
+
+  async findNeedingInspection(limit = 50, organizationId?: string): Promise<ReturnRequest[]> {
+    const rows = await query<DbOrderReturn[]>(
+      `SELECT ${ORDER_RETURN_COLUMNS} FROM "orderReturn" WHERE "status" = 'received' AND "requiresInspection" = true${orgScopeClause(organizationId, 2)} ORDER BY "receivedAt" ASC LIMIT $1`,
+      organizationId ? [limit, organizationId] : [limit],
     );
     return Promise.all((rows || []).map(async r => rowToEntity(r, await this.fetchItems(r.orderReturnId))));
   }
@@ -283,23 +318,28 @@ export class ReturnRequestRepositoryImpl implements ReturnRequestRepository {
   }
 
   private async fetchItems(returnId: string): Promise<ReturnItem[]> {
-    const rows = await query<DbOrderReturnItem[]>(`SELECT * FROM "orderReturnItem" WHERE "orderReturnId" = $1 ORDER BY "createdAt" ASC`, [
-      returnId,
-    ]);
+    const rows = await query<DbOrderReturnItem[]>(
+      `SELECT ${ORDER_RETURN_ITEM_COLUMNS} FROM "orderReturnItem" WHERE "orderReturnId" = $1 ORDER BY "createdAt" ASC`,
+      [returnId],
+    );
     return (rows || []).map(itemRowToEntity);
   }
 }
 
 export class ReturnItemRepositoryImpl implements ReturnItemRepository {
   async findByReturnId(returnId: string): Promise<ReturnItem[]> {
-    const rows = await query<DbOrderReturnItem[]>(`SELECT * FROM "orderReturnItem" WHERE "orderReturnId" = $1 ORDER BY "createdAt" ASC`, [
-      returnId,
-    ]);
+    const rows = await query<DbOrderReturnItem[]>(
+      `SELECT ${ORDER_RETURN_ITEM_COLUMNS} FROM "orderReturnItem" WHERE "orderReturnId" = $1 ORDER BY "createdAt" ASC`,
+      [returnId],
+    );
     return (rows || []).map(itemRowToEntity);
   }
 
   async findById(itemId: string): Promise<ReturnItem | null> {
-    const row = await queryOne<DbOrderReturnItem>(`SELECT * FROM "orderReturnItem" WHERE "orderReturnItemId" = $1`, [itemId]);
+    const row = await queryOne<DbOrderReturnItem>(
+      `SELECT ${ORDER_RETURN_ITEM_COLUMNS} FROM "orderReturnItem" WHERE "orderReturnItemId" = $1`,
+      [itemId],
+    );
     return row ? itemRowToEntity(row) : null;
   }
 

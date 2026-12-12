@@ -91,7 +91,7 @@ describe('StorePickupLocationAdapter', () => {
 
     await adapter.findAll('store_1');
 
-    expect(mockRepo.getLocations).toHaveBeenCalledWith('store_1');
+    expect(mockRepo.getLocations).toHaveBeenCalledWith('store_1', undefined);
   });
 
   it('should pass undefined storeId to getLocations when not provided', async () => {
@@ -99,7 +99,7 @@ describe('StorePickupLocationAdapter', () => {
 
     await adapter.findAll();
 
-    expect(mockRepo.getLocations).toHaveBeenCalledWith(undefined);
+    expect(mockRepo.getLocations).toHaveBeenCalledWith(undefined, undefined);
   });
 
   it('should create a location and map to summary', async () => {

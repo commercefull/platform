@@ -24,7 +24,10 @@ export interface WebhookRepositoryInterface {
   createEndpoint(props: Omit<WebhookEndpointProps, 'createdAt' | 'updatedAt'>): Promise<WebhookEndpointProps>;
   findEndpointById(id: string): Promise<WebhookEndpointProps | null>;
   findEndpointsByEvent(eventType: string): Promise<WebhookEndpointProps[]>;
-  findEndpoints(filters?: WebhookEndpointFilters, pagination?: PaginationOptions): Promise<{ data: WebhookEndpointProps[]; total: number }>;
+  findEndpoints(
+    filters?: WebhookEndpointFilters,
+    pagination?: PaginationOptions,
+  ): Promise<{ data: WebhookEndpointProps[]; total: number; nextCursor?: string }>;
   updateEndpoint(id: string, updates: Partial<WebhookEndpointProps>): Promise<WebhookEndpointProps | null>;
   deleteEndpoint(id: string): Promise<boolean>;
 
@@ -34,7 +37,7 @@ export interface WebhookRepositoryInterface {
   findDeliveries(
     filters?: WebhookDeliveryFilters,
     pagination?: PaginationOptions,
-  ): Promise<{ data: WebhookDeliveryProps[]; total: number }>;
+  ): Promise<{ data: WebhookDeliveryProps[]; total: number; nextCursor?: string }>;
   updateDelivery(id: string, updates: Partial<WebhookDeliveryProps>): Promise<WebhookDeliveryProps | null>;
   findPendingRetries(): Promise<WebhookDeliveryProps[]>;
 

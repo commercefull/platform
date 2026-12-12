@@ -72,6 +72,8 @@ describe('postgres provider', () => {
       JSON.stringify(payload.data),
       'corr-1',
       null,
+      null,
+      null,
     ]);
   });
 
@@ -132,12 +134,12 @@ describe('gcp-pubsub provider', () => {
     await t.subscriber!.start(dispatch);
 
     const msg = { data: Buffer.from(JSON.stringify(payload)), ack: jest.fn(), nack: jest.fn() };
-    await handlers[0](msg);
+    await handlers[0]!(msg);
     expect(msg.ack).toHaveBeenCalled();
 
     dispatch.mockRejectedValue(new Error('boom'));
     const msg2 = { data: Buffer.from(JSON.stringify(payload)), ack: jest.fn(), nack: jest.fn() };
-    await handlers[0](msg2);
+    await handlers[0]!(msg2);
     expect(msg2.nack).toHaveBeenCalled();
   });
 });

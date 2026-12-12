@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreatePricingError } from '../../domain/errors/PricingErrors';
 import type { PricingRuleAdjustment as DbPricingRuleAdjustment } from '../../../../libs/db/types';
 
+import { PRICING_RULE_ADJUSTMENT_COLUMNS } from 'libs/db/columns';
 export type RuleAdjustmentType = 'percentage' | 'fixed';
 
 export type RuleAdjustment = DbPricingRuleAdjustment;
@@ -12,21 +13,27 @@ export type RuleAdjustmentUpdateParams = Partial<Omit<RuleAdjustment, 'ruleAdjus
 
 export class RuleAdjustmentRepo {
   async findById(id: string): Promise<RuleAdjustment | null> {
-    return await queryOne<DbPricingRuleAdjustment>(`SELECT * FROM "pricingRuleAdjustment" WHERE "ruleAdjustmentId" = $1`, [id]);
+    return await queryOne<DbPricingRuleAdjustment>(
+      `SELECT ${PRICING_RULE_ADJUSTMENT_COLUMNS} FROM "pricingRuleAdjustment" WHERE "ruleAdjustmentId" = $1`,
+      [id],
+    );
   }
 
   async findByPricingRule(pricingRuleId: string): Promise<RuleAdjustment[]> {
     return (
-      (await query<DbPricingRuleAdjustment[]>(`SELECT * FROM "pricingRuleAdjustment" WHERE "pricingRuleId" = $1 ORDER BY "createdAt" ASC`, [
-        pricingRuleId,
-      ])) || []
+      (await query<DbPricingRuleAdjustment[]>(
+        `SELECT ${PRICING_RULE_ADJUSTMENT_COLUMNS} FROM "pricingRuleAdjustment" WHERE "pricingRuleId" = $1 ORDER BY "createdAt" ASC`,
+        [pricingRuleId],
+      )) || []
     );
   }
 
   async findByType(type: RuleAdjustmentType): Promise<RuleAdjustment[]> {
     return (
-      (await query<DbPricingRuleAdjustment[]>(`SELECT * FROM "pricingRuleAdjustment" WHERE "type" = $1 ORDER BY "value" DESC`, [type])) ||
-      []
+      (await query<DbPricingRuleAdjustment[]>(
+        `SELECT ${PRICING_RULE_ADJUSTMENT_COLUMNS} FROM "pricingRuleAdjustment" WHERE "type" = $1 ORDER BY "value" DESC`,
+        [type],
+      )) || []
     );
   }
 

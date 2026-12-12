@@ -5,6 +5,12 @@ import { PaginationOptions, PaginatedResult } from 'libs/types/pagination';
 import { PaymentTransaction } from '../../domain/entities/PaymentTransaction';
 import { TransactionStatus } from '../../domain/valueObjects/PaymentStatus';
 import type { PaymentTransaction as DbPaymentTransaction } from '../../../../libs/db/types';
+import { buildOrderClause } from '../../../../libs/db/searchHelpers';
+
+import { PAYMENT_TRANSACTION_COLUMNS } from 'libs/db/columns';
+import { keysetPredicate, nextCursorFor } from 'libs/db/pagination';
+// ORDER BY cannot be parameterized — sort keys must come from this allowlist (SEC-01).
+const TRANSACTION_SORTABLE_COLUMNS = ['type', 'status', 'amountCents', 'authorizedAt', 'capturedAt', 'createdAt', 'updatedAt'] as const;
 
 function paginatedResult<T>(
   rows: Record<string, unknown>[] | null | undefined,
@@ -27,7 +33,7 @@ function paginatedResult<T>(
 class PaymentTransactionRepo implements PaymentTransactionRepository {
   async findTransactionById(transactionId: string): Promise<PaymentTransaction | null> {
     const row = await queryOne<DbPaymentTransaction>(
-      'SELECT * FROM "paymentTransaction" WHERE "paymentTransactionId" = $1 AND "deletedAt" IS NULL',
+      'SELECT "paymentTransactionId", "createdAt", "updatedAt", "orderPaymentId", "orderId", "type", "amountCents", "currencyCode", "settlementCurrencyCode", "settlementAmountCents", "accountingCurrencyCode", "accountingAmountCents", "fxRate", "status", "transactionId", "authorizationCode", "responseCode", "responseMessage", "errorCode", "errorMessage", "gatewayResponse", "customerId", "paymentMethodId", "paymentGatewayId", "externalTransactionId", "paymentMethodDetails", "refundedAmountCents", "metadata", "customerIp", "authorizedAt", "capturedAt", "deletedAt" FROM "paymentTransaction" WHERE "paymentTransactionId" = $1 AND "deletedAt" IS NULL',
       [transactionId],
     );
     return row ? this.mapToTransaction(row) : null;
@@ -35,7 +41,7 @@ class PaymentTransactionRepo implements PaymentTransactionRepository {
 
   async findTransactionByExternalId(externalId: string): Promise<PaymentTransaction | null> {
     const row = await queryOne<DbPaymentTransaction>(
-      'SELECT * FROM "paymentTransaction" WHERE "externalTransactionId" = $1 AND "deletedAt" IS NULL',
+      'SELECT "paymentTransactionId", "createdAt", "updatedAt", "orderPaymentId", "orderId", "type", "amountCents", "currencyCode", "settlementCurrencyCode", "settlementAmountCents", "accountingCurrencyCode", "accountingAmountCents", "fxRate", "status", "transactionId", "authorizationCode", "responseCode", "responseMessage", "errorCode", "errorMessage", "gatewayResponse", "customerId", "paymentMethodId", "paymentGatewayId", "externalTransactionId", "paymentMethodDetails", "refundedAmountCents", "metadata", "customerIp", "authorizedAt", "capturedAt", "deletedAt" FROM "paymentTransaction" WHERE "externalTransactionId" = $1 AND "deletedAt" IS NULL',
       [externalId],
     );
     return row ? this.mapToTransaction(row) : null;
@@ -43,7 +49,7 @@ class PaymentTransactionRepo implements PaymentTransactionRepository {
 
   async findTransactionsByOrderId(orderId: string): Promise<PaymentTransaction[]> {
     const rows = await query<DbPaymentTransaction[]>(
-      'SELECT * FROM "paymentTransaction" WHERE "orderId" = $1 AND "deletedAt" IS NULL ORDER BY "createdAt" DESC',
+      'SELECT "paymentTransactionId", "createdAt", "updatedAt", "orderPaymentId", "orderId", "type", "amountCents", "currencyCode", "settlementCurrencyCode", "settlementAmountCents", "accountingCurrencyCode", "accountingAmountCents", "fxRate", "status", "transactionId", "authorizationCode", "responseCode", "responseMessage", "errorCode", "errorMessage", "gatewayResponse", "customerId", "paymentMethodId", "paymentGatewayId", "externalTransactionId", "paymentMethodDetails", "refundedAmountCents", "metadata", "customerIp", "authorizedAt", "capturedAt", "deletedAt" FROM "paymentTransaction" WHERE "orderId" = $1 AND "deletedAt" IS NULL ORDER BY "createdAt" DESC',
       [orderId],
     );
     return (rows || []).map(row => this.mapToTransaction(row));
@@ -51,6 +57,25 @@ class PaymentTransactionRepo implements PaymentTransactionRepository {
 
   async findTransactionsByCustomerId(customerId: string, pagination?: PaginationOptions): Promise<PaginatedResult<PaymentTransaction>> {
     const limit = pagination?.limit || 20;
+
+    if (pagination?.cursor) {
+      const rows = await query<DbPaymentTransaction[]>(
+        `SELECT ${PAYMENT_TRANSACTION_COLUMNS} FROM "paymentTransaction" WHERE "customerId" = $1 AND "deletedAt" IS NULL${keysetPredicate('paymentTransactionId', 2)}
+         ORDER BY "paymentTransactionId" DESC LIMIT $3`,
+        [customerId, pagination.cursor, limit],
+      );
+      const data = (rows || []).map(row => this.mapToTransaction(row));
+      return {
+        data,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: data.length === limit,
+        length: data.length,
+        nextCursor: nextCursorFor(data, t => t.transactionId, limit),
+      };
+    }
+
     const offset = pagination?.offset || 0;
 
     const countResult = await queryOne<{ count: string }>(
@@ -60,7 +85,7 @@ class PaymentTransactionRepo implements PaymentTransactionRepository {
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbPaymentTransaction[]>(
-      `SELECT * FROM "paymentTransaction" WHERE "customerId" = $1 AND "deletedAt" IS NULL
+      `SELECT ${PAYMENT_TRANSACTION_COLUMNS} FROM "paymentTransaction" WHERE "customerId" = $1 AND "deletedAt" IS NULL
        ORDER BY "createdAt" DESC LIMIT $2 OFFSET $3`,
       [customerId, limit, offset],
     );
@@ -70,18 +95,36 @@ class PaymentTransactionRepo implements PaymentTransactionRepository {
 
   async findAllTransactions(filters?: PaymentFilters, pagination?: PaginationOptions): Promise<PaginatedResult<PaymentTransaction>> {
     const limit = pagination?.limit || 50;
-    const offset = pagination?.offset || 0;
-    const orderBy = pagination?.orderBy || 'createdAt';
-    const orderDir = pagination?.orderDirection || 'desc';
 
     const { whereClause, params } = this.buildWhereClause(filters);
+
+    if (pagination?.cursor) {
+      const rows = await query<DbPaymentTransaction[]>(
+        `SELECT ${PAYMENT_TRANSACTION_COLUMNS} FROM "paymentTransaction" ${whereClause}${keysetPredicate('paymentTransactionId', params.length + 1)}
+         ORDER BY "paymentTransactionId" DESC LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const data = (rows || []).map(row => this.mapToTransaction(row));
+      return {
+        data,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: data.length === limit,
+        length: data.length,
+        nextCursor: nextCursorFor(data, t => t.transactionId, limit),
+      };
+    }
+
+    const offset = pagination?.offset || 0;
+    const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, TRANSACTION_SORTABLE_COLUMNS, 'createdAt');
 
     const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "paymentTransaction" ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbPaymentTransaction[]>(
-      `SELECT * FROM "paymentTransaction" ${whereClause}
-       ORDER BY "${orderBy}" ${orderDir.toUpperCase()}
+      `SELECT ${PAYMENT_TRANSACTION_COLUMNS} FROM "paymentTransaction" ${whereClause}
+       ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
     );

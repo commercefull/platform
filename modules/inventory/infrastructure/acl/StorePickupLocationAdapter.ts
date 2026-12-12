@@ -35,13 +35,13 @@ function toSummary(loc: PickupLocation): PickupLocationSummary {
 export class StorePickupLocationAdapter implements PickupLocationPort {
   constructor(private readonly locations: PickupLocationRepoPort) {}
 
-  async findById(id: string): Promise<PickupLocationSummary | null> {
-    const loc = await this.locations.getLocation(id);
+  async findById(id: string, organizationId?: string): Promise<PickupLocationSummary | null> {
+    const loc = await this.locations.getLocation(id, organizationId);
     return loc ? toSummary(loc) : null;
   }
 
-  async findAll(storeId?: string): Promise<PickupLocationSummary[]> {
-    const locs = await this.locations.getLocations(storeId);
+  async findAll(storeId?: string, organizationId?: string): Promise<PickupLocationSummary[]> {
+    const locs = await this.locations.getLocations(storeId, organizationId);
     return locs.map(toSummary);
   }
 

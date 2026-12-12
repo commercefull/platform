@@ -5,6 +5,7 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import {
   createSchedule,
   deleteSchedule,
@@ -17,7 +18,8 @@ import {
 } from '../controllers/ReportingController';
 const router = createHttpRouter();
 
-router.use(isOrganizationLoggedIn);
+router.use('/reports', isOrganizationLoggedIn);
+router.use('/reports', requireResourceAccess('reporting'), requireStoreAccess());
 
 // Report generation (on-demand)
 router.post('/reports/generate', asyncHandler(generateReport));

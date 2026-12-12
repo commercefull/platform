@@ -8,6 +8,7 @@ import { OrderPlacementPort } from '../../application/ports/OrderPlacementPort';
 import { CouponRedemptionPort } from '../../application/ports/CouponRedemptionPort';
 import { InventoryReservationPort } from '../../application/ports/InventoryReservationPort';
 import { eventBus } from '../../../../libs/events/eventBus';
+import { withTransaction } from '../../../../libs/db';
 import { logger } from '../../../../libs/logger';
 import { BadRequestError, NotFoundError } from '../../../../libs/errors';
 
@@ -44,24 +45,42 @@ export class CompleteCheckoutUseCase {
   ) {}
 
   async execute(command: CompleteCheckoutCommand): Promise<CompleteCheckoutResponse> {
-    const session = await this.checkoutRepository.findById(command.checkoutId);
-    if (!session) {
+    // Idempotent fast-path before locking.
+    const existing = await this.checkoutRepository.findById(command.checkoutId);
+    if (!existing) {
       throw new NotFoundError('Checkout session not found');
     }
+    if (existing.status === 'completed') {
+      return this.toResponse(existing);
+    }
 
-    // Idempotency: already completed
-    if (session.status === 'completed') {
+    // INT-04: row lock spans read → complete → save — a duplicate completion
+    // request waits for COMMIT then hits the idempotent 'completed' branch.
+    const { session, completedByUs } = await withTransaction(async () => {
+      const session = await this.checkoutRepository.findByIdForUpdate(command.checkoutId);
+      if (!session) {
+        throw new NotFoundError('Checkout session not found');
+      }
+
+      if (session.status === 'completed') {
+        return { session, completedByUs: false };
+      }
+
+      if (session.status !== 'processing') {
+        throw new BadRequestError('Cannot complete checkout: payment has not been confirmed yet');
+      }
+
+      await this.assertOrderPayable(session);
+
+      session.complete();
+      await this.checkoutRepository.save(session);
+      return { session, completedByUs: true };
+    });
+
+    if (!completedByUs) {
+      // Completed by a concurrent request while we waited on the row lock.
       return this.toResponse(session);
     }
-
-    if (session.status !== 'processing') {
-      throw new BadRequestError('Cannot complete checkout: payment has not been confirmed yet');
-    }
-
-    await this.assertOrderPayable(session);
-
-    session.complete();
-    await this.checkoutRepository.save(session);
 
     // Payment is confirmed — convert the pending stock reservation into a
     // confirmed allocation for fulfillment.

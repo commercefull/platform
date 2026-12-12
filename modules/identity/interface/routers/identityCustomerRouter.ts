@@ -4,6 +4,7 @@
  */
 
 import { createHttpRouter } from 'libs/http';
+import { validateRequest, z } from 'libs/validation';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isCustomerLoggedIn } from '../../../../libs/auth';
 import {
@@ -22,29 +23,38 @@ import {
 
 const router = createHttpRouter();
 
+// Edge shape checks — business rules (password strength, uniqueness) stay in the controllers.
+const credentialsSchema = z.object({ email: z.email(), password: z.string().min(1) }).passthrough();
+const registerSchema = z
+  .object({ email: z.email(), password: z.string().min(1), firstName: z.string().min(1), lastName: z.string().min(1) })
+  .passthrough();
+const refreshTokenSchema = z.object({ refreshToken: z.string().min(1) }).passthrough();
+const tokenSchema = z.object({ token: z.string().min(1) }).passthrough();
+const emailSchema = z.object({ email: z.email() }).passthrough();
+
 // -------------------- Public Auth Routes --------------------
 
 // Simple login (returns access token only)
-router.post('/identity/login', asyncHandler(loginCustomer));
+router.post('/identity/login', validateRequest({ body: credentialsSchema }), asyncHandler(loginCustomer));
 
 // Register new customer account
-router.post('/identity/register', asyncHandler(registerCustomer));
+router.post('/identity/register', validateRequest({ body: registerSchema }), asyncHandler(registerCustomer));
 
 // Token-based auth (returns access + refresh tokens)
-router.post('/identity/token', asyncHandler(issueTokenPair));
+router.post('/identity/token', validateRequest({ body: credentialsSchema }), asyncHandler(issueTokenPair));
 
 // Refresh access token
-router.post('/identity/refresh', asyncHandler(renewAccessToken));
+router.post('/identity/refresh', validateRequest({ body: refreshTokenSchema }), asyncHandler(renewAccessToken));
 
 // Validate token
-router.post('/identity/validate', asyncHandler(checkTokenValidity));
+router.post('/identity/validate', validateRequest({ body: tokenSchema }), asyncHandler(checkTokenValidity));
 
-router.post('/identity/request-verification', asyncHandler(requestEmailVerification));
-router.get('/identity/verify-email', asyncHandler(verifyEmail));
+router.post('/identity/request-verification', validateRequest({ body: emailSchema }), asyncHandler(requestEmailVerification));
+router.get('/identity/verify-email', validateRequest({ query: tokenSchema }), asyncHandler(verifyEmail));
 
 // Password reset flow
-router.post('/identity/forgot-password', asyncHandler(requestPasswordReset));
-router.post('/identity/reset-password', asyncHandler(resetPassword));
+router.post('/identity/forgot-password', validateRequest({ body: emailSchema }), asyncHandler(requestPasswordReset));
+router.post('/identity/reset-password', validateRequest({ body: tokenSchema }), asyncHandler(resetPassword));
 
 // -------------------- Authenticated Routes --------------------
 

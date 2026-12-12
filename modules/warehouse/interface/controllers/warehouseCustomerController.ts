@@ -8,6 +8,7 @@ import type { HttpRequest, HttpResponse } from 'libs/http';
 import { successResponse, errorResponse } from '../../../../libs/apiResponse';
 import { manageWarehouseAdminUseCase } from '../../application/wired';
 import { manageInventoryLocationsUseCase } from '../../../inventory/application/wired';
+import { parsePagination } from 'libs/validation';
 
 /**
  * Find nearest stores based on customer location
@@ -37,7 +38,12 @@ export const findNearestStores = async (req: HttpRequest, res: HttpResponse): Pr
     return;
   }
 
-  const stores = await manageWarehouseAdminUseCase.findNearLocation(lat, lng, parseFloat(radiusKm as string), parseInt(limit as string));
+  const stores = await manageWarehouseAdminUseCase.findNearLocation(
+    lat,
+    lng,
+    parseFloat(radiusKm as string),
+    parsePagination({ limit }).limit,
+  );
 
   // Filter to only return active stores (fulfillment centers that can serve customers)
   const activeStores = stores.filter(store => store.isActive);

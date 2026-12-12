@@ -10,9 +10,11 @@ import { Fulfillment, FulfillmentStatus } from '../../domain/entities/Fulfillmen
 import { FulfillmentItem } from '../../domain/entities/FulfillmentItem';
 import { IFulfillmentRepository, FulfillmentFilters } from '../../domain/repositories/FulfillmentRepository';
 import { PaginationOptions, PaginatedResult } from 'libs/types/pagination';
+import { keysetPredicate, nextCursorFor } from '../../../../libs/db/pagination';
 import { insertFulfillment, insertItem, updateFulfillment, updateItem } from './fulfillmentWriteQueries';
 import { mapToFulfillment, mapToFulfillmentItem } from './fulfillmentRowMappers';
 
+import { FULFILLMENT_COLUMNS } from 'libs/db/columns';
 export class FulfillmentRepository implements IFulfillmentRepository {
   // ===== Fulfillment Operations =====
 
@@ -38,14 +40,20 @@ export class FulfillmentRepository implements IFulfillmentRepository {
   }
 
   async findById(fulfillmentId: string): Promise<Fulfillment | null> {
-    const row = await queryOne<DbFulfillment>('SELECT * FROM fulfillment WHERE "fulfillmentId" = $1', [fulfillmentId]);
+    const row = await queryOne<DbFulfillment>(
+      'SELECT "fulfillmentId", "orderId", "orderNumber", "sourceType", "sourceId", "organizationId", "supplierId", "storeId", "channelId", "status", "carrierId", "carrierName", "shippingMethodId", "shippingMethodName", "trackingNumber", "trackingUrl", "shipFromAddress", "shipToAddress", "fulfillmentPartnerId", "weightGrams", "lengthCm", "widthCm", "heightCm", "shippingCostCents", "insuranceCostCents", "notes", "internalNotes", "assignedAt", "pickingStartedAt", "pickedAt", "packingStartedAt", "packedAt", "shippedAt", "deliveredAt", "cancelledAt", "failedAt", "failureReason", "createdAt", "updatedAt" FROM "fulfillment" WHERE "fulfillmentId" = $1',
+      [fulfillmentId],
+    );
 
     if (!row) return null;
     return mapToFulfillment(row);
   }
 
   async findByOrderId(orderId: string): Promise<Fulfillment[]> {
-    const rows = await query<DbFulfillment[]>('SELECT * FROM fulfillment WHERE "orderId" = $1 ORDER BY "createdAt" DESC', [orderId]);
+    const rows = await query<DbFulfillment[]>(
+      'SELECT "fulfillmentId", "orderId", "orderNumber", "sourceType", "sourceId", "organizationId", "supplierId", "storeId", "channelId", "status", "carrierId", "carrierName", "shippingMethodId", "shippingMethodName", "trackingNumber", "trackingUrl", "shipFromAddress", "shipToAddress", "fulfillmentPartnerId", "weightGrams", "lengthCm", "widthCm", "heightCm", "shippingCostCents", "insuranceCostCents", "notes", "internalNotes", "assignedAt", "pickingStartedAt", "pickedAt", "packingStartedAt", "packedAt", "shippedAt", "deliveredAt", "cancelledAt", "failedAt", "failureReason", "createdAt", "updatedAt" FROM "fulfillment" WHERE "orderId" = $1 ORDER BY "createdAt" DESC',
+      [orderId],
+    );
 
     return (rows || []).map(row => mapToFulfillment(row));
   }
@@ -56,11 +64,30 @@ export class FulfillmentRepository implements IFulfillmentRepository {
 
     const { whereClause, params } = this.buildWhereClause(filters);
 
+    if (pagination?.cursor) {
+      const rows = await query<DbFulfillment[]>(
+        `SELECT ${FULFILLMENT_COLUMNS} FROM "fulfillment" ${whereClause}${keysetPredicate('fulfillmentId', params.length + 1)}
+         ORDER BY "fulfillmentId" DESC
+         LIMIT $${params.length + 2}`,
+        [...params, pagination.cursor, limit],
+      );
+      const data = (rows || []).map(row => mapToFulfillment(row));
+      return {
+        data,
+        total: -1,
+        limit,
+        offset: 0,
+        hasMore: data.length === limit,
+        length: data.length,
+        nextCursor: nextCursorFor(data, f => f.fulfillmentId, limit),
+      };
+    }
+
     const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM fulfillment ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0', 10);
 
     const rows = await query<DbFulfillment[]>(
-      `SELECT * FROM fulfillment ${whereClause}
+      `SELECT ${FULFILLMENT_COLUMNS} FROM "fulfillment" ${whereClause}
        ORDER BY "createdAt" DESC
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
@@ -79,7 +106,10 @@ export class FulfillmentRepository implements IFulfillmentRepository {
   }
 
   async findByTrackingNumber(trackingNumber: string): Promise<Fulfillment | null> {
-    const row = await queryOne<DbFulfillment>('SELECT * FROM fulfillment WHERE "trackingNumber" = $1', [trackingNumber]);
+    const row = await queryOne<DbFulfillment>(
+      'SELECT "fulfillmentId", "orderId", "orderNumber", "sourceType", "sourceId", "organizationId", "supplierId", "storeId", "channelId", "status", "carrierId", "carrierName", "shippingMethodId", "shippingMethodName", "trackingNumber", "trackingUrl", "shipFromAddress", "shipToAddress", "fulfillmentPartnerId", "weightGrams", "lengthCm", "widthCm", "heightCm", "shippingCostCents", "insuranceCostCents", "notes", "internalNotes", "assignedAt", "pickingStartedAt", "pickedAt", "packingStartedAt", "packedAt", "shippedAt", "deliveredAt", "cancelledAt", "failedAt", "failureReason", "createdAt", "updatedAt" FROM "fulfillment" WHERE "trackingNumber" = $1',
+      [trackingNumber],
+    );
 
     if (!row) return null;
     return mapToFulfillment(row);
@@ -126,15 +156,19 @@ export class FulfillmentRepository implements IFulfillmentRepository {
   }
 
   async findItemsByFulfillmentId(fulfillmentId: string): Promise<FulfillmentItem[]> {
-    const rows = await query<DbFulfillmentItem[]>('SELECT * FROM "fulfillmentItem" WHERE "fulfillmentId" = $1 ORDER BY "createdAt" ASC', [
-      fulfillmentId,
-    ]);
+    const rows = await query<DbFulfillmentItem[]>(
+      'SELECT "fulfillmentItemId", "fulfillmentId", "orderItemId", "productId", "variantId", "sku", "name", "quantityOrdered", "quantityFulfilled", "quantityPicked", "quantityPacked", "warehouseLocation", "binLocation", "serialNumbers", "lotNumbers", "isPicked", "isPacked", "pickedAt", "packedAt", "createdAt", "updatedAt" FROM "fulfillmentItem" WHERE "fulfillmentId" = $1 ORDER BY "createdAt" ASC',
+      [fulfillmentId],
+    );
 
     return (rows || []).map(row => mapToFulfillmentItem(row));
   }
 
   async findItem(fulfillmentItemId: string): Promise<FulfillmentItem | null> {
-    const row = await queryOne<DbFulfillmentItem>('SELECT * FROM "fulfillmentItem" WHERE "fulfillmentItemId" = $1', [fulfillmentItemId]);
+    const row = await queryOne<DbFulfillmentItem>(
+      'SELECT "fulfillmentItemId", "fulfillmentId", "orderItemId", "productId", "variantId", "sku", "name", "quantityOrdered", "quantityFulfilled", "quantityPicked", "quantityPacked", "warehouseLocation", "binLocation", "serialNumbers", "lotNumbers", "isPicked", "isPacked", "pickedAt", "packedAt", "createdAt", "updatedAt" FROM "fulfillmentItem" WHERE "fulfillmentItemId" = $1',
+      [fulfillmentItemId],
+    );
 
     if (!row) return null;
     return mapToFulfillmentItem(row);

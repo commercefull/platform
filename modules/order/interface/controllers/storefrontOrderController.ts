@@ -9,6 +9,7 @@ import { storefrontRespond } from '../../../../libs/storefrontRespond';
 import { listOrdersUseCase, getOrderUseCase } from '../../application/useCases/wired';
 import { ListOrdersCommand } from '../../application/useCases/ListOrders';
 import { GetOrderCommand } from '../../application/useCases/GetOrder';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Order History
@@ -27,11 +28,10 @@ export const orderHistory = async (req: HttpRequest, res: HttpResponse): Promise
     filters.status = status as string;
   }
 
-  const command = new ListOrdersCommand(
-    filters as Record<string, unknown>,
-    parseInt(limit as string),
-    (parseInt(page as string) - 1) * parseInt(limit as string),
-  );
+  const command = new ListOrdersCommand(filters as Record<string, unknown>, {
+    limit: parsePagination({ limit }).limit,
+    offset: (parseInt(page as string) - 1) * parsePagination({ limit }).limit,
+  });
 
   const useCase = listOrdersUseCase;
   const result = await useCase.execute(command);
@@ -41,9 +41,9 @@ export const orderHistory = async (req: HttpRequest, res: HttpResponse): Promise
     orders: result.orders,
     pagination: {
       currentPage: parseInt(page as string),
-      totalPages: Math.ceil(result.total / parseInt(limit as string)),
+      totalPages: Math.ceil(result.total / parsePagination({ limit }).limit),
       totalOrders: result.total,
-      hasNext: parseInt(page as string) * parseInt(limit as string) < result.total,
+      hasNext: parseInt(page as string) * parsePagination({ limit }).limit < result.total,
       hasPrev: parseInt(page as string) > 1,
     },
     filters: { status },

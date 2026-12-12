@@ -25,19 +25,29 @@ export type ContentNavigationItemUpdateParams = Partial<Omit<ContentNavigationIt
 export class ContentNavigationRepo {
   // Navigation methods
   async findNavigationById(id: string): Promise<ContentNavigation | null> {
-    return queryOne<DbContentNavigation>('SELECT * FROM "contentNavigation" WHERE "contentNavigationId" = $1', [id]);
+    return queryOne<DbContentNavigation>(
+      'SELECT "contentNavigationId", "name", "slug", "description", "location", "isActive", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentNavigation" WHERE "contentNavigationId" = $1',
+      [id],
+    );
   }
 
   async findNavigationBySlug(slug: string): Promise<ContentNavigation | null> {
-    return queryOne<DbContentNavigation>('SELECT * FROM "contentNavigation" WHERE "slug" = $1', [slug]);
+    return queryOne<DbContentNavigation>(
+      'SELECT "contentNavigationId", "name", "slug", "description", "location", "isActive", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentNavigation" WHERE "slug" = $1',
+      [slug],
+    );
   }
 
   async findNavigationByLocation(location: string): Promise<ContentNavigation | null> {
-    return queryOne<DbContentNavigation>('SELECT * FROM "contentNavigation" WHERE "location" = $1 AND "isActive" = true', [location]);
+    return queryOne<DbContentNavigation>(
+      'SELECT "contentNavigationId", "name", "slug", "description", "location", "isActive", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentNavigation" WHERE "location" = $1 AND "isActive" = true',
+      [location],
+    );
   }
 
   async findAllNavigations(isActive?: boolean): Promise<ContentNavigation[]> {
-    let sql = 'SELECT * FROM "contentNavigation"';
+    let sql =
+      'SELECT "contentNavigationId", "name", "slug", "description", "location", "isActive", "createdAt", "updatedAt", "createdBy", "updatedBy" FROM "contentNavigation"';
     const params: unknown[] = [];
 
     if (isActive !== undefined) {
@@ -141,11 +151,15 @@ export class ContentNavigationRepo {
 
   // Navigation Item methods
   async findNavigationItemById(id: string): Promise<ContentNavigationItem | null> {
-    return queryOne<DbContentNavigationItem>('SELECT * FROM "contentNavigationItem" WHERE "contentNavigationItemId" = $1', [id]);
+    return queryOne<DbContentNavigationItem>(
+      'SELECT "contentNavigationItemId", "navigationId", "parentId", "title", "type", "url", "contentPageId", "targetId", "targetSlug", "icon", "cssClasses", "openInNewTab", "isActive", "sortOrder", "conditions", "depth", "createdAt", "updatedAt" FROM "contentNavigationItem" WHERE "contentNavigationItemId" = $1',
+      [id],
+    );
   }
 
   async findNavigationItems(navigationId: string, parentId?: string): Promise<ContentNavigationItem[]> {
-    let sql = 'SELECT * FROM "contentNavigationItem" WHERE "navigationId" = $1';
+    let sql =
+      'SELECT "contentNavigationItemId", "navigationId", "parentId", "title", "type", "url", "contentPageId", "targetId", "targetSlug", "icon", "cssClasses", "openInNewTab", "isActive", "sortOrder", "conditions", "depth", "createdAt", "updatedAt" FROM "contentNavigationItem" WHERE "navigationId" = $1';
     const params: unknown[] = [navigationId];
 
     if (parentId) {
@@ -162,7 +176,8 @@ export class ContentNavigationRepo {
   }
 
   async findAllNavigationItems(navigationId: string): Promise<ContentNavigationItem[]> {
-    const sql = 'SELECT * FROM "contentNavigationItem" WHERE "navigationId" = $1 ORDER BY "depth" ASC, "sortOrder" ASC';
+    const sql =
+      'SELECT "contentNavigationItemId", "navigationId", "parentId", "title", "type", "url", "contentPageId", "targetId", "targetSlug", "icon", "cssClasses", "openInNewTab", "isActive", "sortOrder", "conditions", "depth", "createdAt", "updatedAt" FROM "contentNavigationItem" WHERE "navigationId" = $1 ORDER BY "depth" ASC, "sortOrder" ASC';
     const results = await query<DbContentNavigationItem[]>(sql, [navigationId]);
     return results || [];
   }

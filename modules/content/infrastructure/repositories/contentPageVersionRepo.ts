@@ -29,21 +29,25 @@ export type PageVersionCreateParams = {
 
 export class ContentPageVersionRepo {
   async findVersionById(id: string): Promise<ContentPageVersion | null> {
-    return queryOne<DbContentPageVersion>('SELECT * FROM "contentPageVersion" WHERE "contentPageVersionId" = $1', [id]);
+    return queryOne<DbContentPageVersion>(
+      'SELECT "contentPageVersionId", "contentPageId", "version", "title", "status", "summary", "content", "customFields", "comment", "createdAt", "createdBy" FROM "contentPageVersion" WHERE "contentPageVersionId" = $1',
+      [id],
+    );
   }
 
   async findVersionsByPageId(pageId: string, limit: number = 50, offset: number = 0): Promise<ContentPageVersion[]> {
     const results = await query<DbContentPageVersion[]>(
-      'SELECT * FROM "contentPageVersion" WHERE "contentPageId" = $1 ORDER BY "version" DESC LIMIT $2 OFFSET $3',
+      'SELECT "contentPageVersionId", "contentPageId", "version", "title", "status", "summary", "content", "customFields", "comment", "createdAt", "createdBy" FROM "contentPageVersion" WHERE "contentPageId" = $1 ORDER BY "version" DESC LIMIT $2 OFFSET $3',
       [pageId, limit, offset],
     );
     return results || [];
   }
 
   async findLatestVersion(pageId: string): Promise<ContentPageVersion | null> {
-    return queryOne<DbContentPageVersion>('SELECT * FROM "contentPageVersion" WHERE "contentPageId" = $1 ORDER BY "version" DESC LIMIT 1', [
-      pageId,
-    ]);
+    return queryOne<DbContentPageVersion>(
+      'SELECT "contentPageVersionId", "contentPageId", "version", "title", "status", "summary", "content", "customFields", "comment", "createdAt", "createdBy" FROM "contentPageVersion" WHERE "contentPageId" = $1 ORDER BY "version" DESC LIMIT 1',
+      [pageId],
+    );
   }
 
   async createVersion(params: PageVersionCreateParams): Promise<ContentPageVersion> {

@@ -70,7 +70,8 @@ export async function requireOwnedCheckout(req: HttpRequest, res: HttpResponse):
   const session = await manageCheckoutSessionUseCase.findById(checkoutId);
   const customerId = callerCustomerId(req);
   const owned =
-    !!session && ((!!session.customerId && session.customerId === customerId) || (!!session.sessionId && session.sessionId === req.sessionID));
+    !!session &&
+    ((!!session.customerId && session.customerId === customerId) || (!!session.sessionId && session.sessionId === req.sessionID));
 
   if (!owned) {
     respondError(req, res, 'Checkout session not found', 404);

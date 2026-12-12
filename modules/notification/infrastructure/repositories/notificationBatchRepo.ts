@@ -2,6 +2,7 @@ import { query, queryOne } from '../../../../libs/db';
 import type { NotificationBatch as DbNotificationBatch } from '../../../../libs/db/types';
 import type { NotificationBatch } from '../../domain/repositories/NotificationBatchRepository';
 
+import { NOTIFICATION_BATCH_COLUMNS } from 'libs/db/columns';
 // Map notification types to batch types (orderStatus, promotion, accountAlert)
 const BATCH_TYPE_GROUPS: Record<string, string[]> = {
   orderStatus: ['order_confirmation', 'order_shipped', 'order_delivered', 'order_cancelled', 'return_initiated', 'refund_processed'],
@@ -48,9 +49,10 @@ async function create(
 }
 
 async function findById(notificationBatchId: string): Promise<NotificationBatch | null> {
-  const row = await queryOne<DbNotificationBatch>(`SELECT * FROM "notificationBatch" WHERE "notificationBatchId" = $1`, [
-    notificationBatchId,
-  ]);
+  const row = await queryOne<DbNotificationBatch>(
+    `SELECT ${NOTIFICATION_BATCH_COLUMNS} FROM "notificationBatch" WHERE "notificationBatchId" = $1`,
+    [notificationBatchId],
+  );
   return row ? rowToBatch(row) : null;
 }
 
@@ -72,10 +74,10 @@ async function complete(notificationBatchId: string): Promise<void> {
 }
 
 async function findAll(limit: number = 50, offset: number = 0): Promise<NotificationBatch[]> {
-  const rows = await query<DbNotificationBatch[]>(`SELECT * FROM "notificationBatch" ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2`, [
-    limit,
-    offset,
-  ]);
+  const rows = await query<DbNotificationBatch[]>(
+    `SELECT ${NOTIFICATION_BATCH_COLUMNS} FROM "notificationBatch" ORDER BY "createdAt" DESC LIMIT $1 OFFSET $2`,
+    [limit, offset],
+  );
   return (rows || []).map(rowToBatch);
 }
 

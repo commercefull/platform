@@ -4,6 +4,7 @@ import type { ImportMapping as DbImportMapping } from '../../../../libs/db/types
 import { ImportMapping, type ImportMappingProps } from '../../domain/entities/ImportMapping';
 import type { ImportMappingRepository } from '../../domain/repositories/MigrationRepository';
 
+import { IMPORT_MAPPING_COLUMNS } from 'libs/db/columns';
 type ImportMappingDbRow = DbImportMapping;
 
 export class ImportMappingRepositoryImpl implements ImportMappingRepository {
@@ -30,16 +31,17 @@ export class ImportMappingRepositoryImpl implements ImportMappingRepository {
   }
 
   async findById(importMappingId: string): Promise<ImportMapping | null> {
-    const row = await queryOne<ImportMappingDbRow>(`SELECT * FROM "${Table.ImportMapping}" WHERE "importMappingId" = $1`, [
-      importMappingId,
-    ]);
+    const row = await queryOne<ImportMappingDbRow>(
+      `SELECT ${IMPORT_MAPPING_COLUMNS} FROM "${Table.ImportMapping}" WHERE "importMappingId" = $1`,
+      [importMappingId],
+    );
     if (!row) return null;
     return ImportMapping.reconstitute(this.mapRowToProps(row));
   }
 
   async findByJobAndSource(importJobId: string, entityType: string, sourceId: string): Promise<ImportMapping | null> {
     const row = await queryOne<ImportMappingDbRow>(
-      `SELECT * FROM "${Table.ImportMapping}" WHERE "importJobId" = $1 AND "entityType" = $2 AND "sourceId" = $3`,
+      `SELECT ${IMPORT_MAPPING_COLUMNS} FROM "${Table.ImportMapping}" WHERE "importJobId" = $1 AND "entityType" = $2 AND "sourceId" = $3`,
       [importJobId, entityType, sourceId],
     );
     if (!row) return null;
@@ -47,7 +49,7 @@ export class ImportMappingRepositoryImpl implements ImportMappingRepository {
   }
 
   async findByJob(importJobId: string, entityType?: string): Promise<ImportMapping[]> {
-    let sql = `SELECT * FROM "${Table.ImportMapping}" WHERE "importJobId" = $1`;
+    let sql = `SELECT ${IMPORT_MAPPING_COLUMNS} FROM "${Table.ImportMapping}" WHERE "importJobId" = $1`;
     const params: unknown[] = [importJobId];
     if (entityType) {
       params.push(entityType);
@@ -58,10 +60,10 @@ export class ImportMappingRepositoryImpl implements ImportMappingRepository {
   }
 
   async findByPlatformId(entityType: string, platformId: string): Promise<ImportMapping | null> {
-    const row = await queryOne<ImportMappingDbRow>(`SELECT * FROM "${Table.ImportMapping}" WHERE "entityType" = $1 AND "platformId" = $2`, [
-      entityType,
-      platformId,
-    ]);
+    const row = await queryOne<ImportMappingDbRow>(
+      `SELECT ${IMPORT_MAPPING_COLUMNS} FROM "${Table.ImportMapping}" WHERE "entityType" = $1 AND "platformId" = $2`,
+      [entityType, platformId],
+    );
     if (!row) return null;
     return ImportMapping.reconstitute(this.mapRowToProps(row));
   }

@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateTaxError } from '../../domain/errors/TaxErrors';
 import type { TaxProviderLog as DbTaxProviderLog } from '../../../../libs/db/types';
 
+import { TAX_PROVIDER_LOG_COLUMNS } from 'libs/db/columns';
 type TaxProvider = 'internal' | 'avalara' | 'taxjar' | 'external';
 
 type TaxProviderLog = DbTaxProviderLog;
@@ -16,11 +17,11 @@ type TaxProviderLogCreateParams = Omit<TaxProviderLog, 'taxProviderLogId' | 'cre
 
 class TaxProviderLogRepo {
   async findById(id: string): Promise<TaxProviderLog | null> {
-    return await queryOne<DbTaxProviderLog>(`SELECT * FROM "taxProviderLog" WHERE "taxProviderLogId" = $1`, [id]);
+    return await queryOne<DbTaxProviderLog>(`SELECT ${TAX_PROVIDER_LOG_COLUMNS} FROM "taxProviderLog" WHERE "taxProviderLogId" = $1`, [id]);
   }
 
   async findByMerchant(organizationId: string, provider?: TaxProvider, limit = 100): Promise<TaxProviderLog[]> {
-    let sql = `SELECT * FROM "taxProviderLog" WHERE "organizationId" = $1`;
+    let sql = `SELECT ${TAX_PROVIDER_LOG_COLUMNS} FROM "taxProviderLog" WHERE "organizationId" = $1`;
     const params: unknown[] = [organizationId];
     if (provider) {
       sql += ` AND "provider" = $2`;

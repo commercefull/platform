@@ -8,6 +8,7 @@ import type { PaymentWebhook, PaymentWebhookCreateParams } from '../../domain/re
 import type { StoredPaymentMethod, StoredPaymentMethodCreateParams } from '../../domain/repositories/StoredPaymentMethodRepository';
 import type { PaymentSettings as DbPaymentSettings, PaymentWebhook as DbPaymentWebhook } from '../../../../libs/db/types';
 
+import { PAYMENT_SETTINGS_COLUMNS, PAYMENT_WEBHOOK_COLUMNS } from 'libs/db/columns';
 // Maps repository-facing field names onto the actual storedPaymentMethod schema
 // (e.g. "paymentMethod" -> type, "token" -> providerToken).
 const STORED_METHOD_COLUMNS = `"storedPaymentMethodId", "customerId", "paymentMethod" AS type, provider, token AS "providerToken", "lastFour" AS last4, "cardType" AS brand, NULLIF("expiryMonth", '')::int AS "expiryMonth", NULLIF("expiryYear", '')::int AS "expiryYear", "isDefault", "isExpired", "createdAt", "updatedAt"`;
@@ -38,7 +39,9 @@ function rowToWebhook(row: DbPaymentWebhook): PaymentWebhook {
 }
 
 export async function findSettingsByMerchant(organizationId: string): Promise<PaymentSettings | null> {
-  const row = await queryOne<DbPaymentSettings>(`SELECT * FROM "paymentSettings" WHERE "organizationId" = $1`, [organizationId]);
+  const row = await queryOne<DbPaymentSettings>(`SELECT ${PAYMENT_SETTINGS_COLUMNS} FROM "paymentSettings" WHERE "organizationId" = $1`, [
+    organizationId,
+  ]);
   return row ? rowToSettings(row) : null;
 }
 
@@ -69,12 +72,14 @@ export async function upsertSettings(params: PaymentSettingsUpsertParams): Promi
 }
 
 export async function findAllSettings(): Promise<PaymentSettings[]> {
-  const rows = await query<DbPaymentSettings[]>(`SELECT * FROM "paymentSettings" ORDER BY "createdAt" DESC`);
+  const rows = await query<DbPaymentSettings[]>(`SELECT ${PAYMENT_SETTINGS_COLUMNS} FROM "paymentSettings" ORDER BY "createdAt" DESC`);
   return (rows || []).map(rowToSettings);
 }
 
 export async function findWebhookByExternalId(externalId: string): Promise<PaymentWebhook | null> {
-  const row = await queryOne<DbPaymentWebhook>(`SELECT * FROM "paymentWebhook" WHERE "externalId" = $1`, [externalId]);
+  const row = await queryOne<DbPaymentWebhook>(`SELECT ${PAYMENT_WEBHOOK_COLUMNS} FROM "paymentWebhook" WHERE "externalId" = $1`, [
+    externalId,
+  ]);
   return row ? rowToWebhook(row) : null;
 }
 

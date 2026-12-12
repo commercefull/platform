@@ -22,6 +22,7 @@ import {
   getStoreCreditBalanceUseCase,
   getStoreCreditLedgerUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // List Returns
@@ -29,13 +30,15 @@ import {
 
 export const listReturns = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const status = req.query.status as string | undefined;
-  const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
-  const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
-  const returns = await listReturnRequestsUseCase.execute(status, limit, offset);
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = req.query.offset ? parsePagination(req.query).offset : 0;
+  const cursor = req.query.cursor as string | undefined;
+  const result = await listReturnRequestsUseCase.execute(status, limit, offset, undefined, cursor);
 
   adminRespond(req, res, 'operations/returns/index', {
     pageName: 'Returns',
-    returns: returns.map(r => r.toJSON()),
+    returns: result.returns.map(r => r.toJSON()),
+    nextCursor: result.nextCursor,
     filters: { status, limit, offset },
     success: req.query.success || null,
   });

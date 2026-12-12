@@ -4,7 +4,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Audit Module Integration Tests', () => {
   let client: AxiosInstance;
@@ -17,7 +18,6 @@ describe('Audit Module Integration Tests', () => {
 
   describe('Audit log listing', () => {
     it('GET /business/audit returns paginated logs', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/audit', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -28,7 +28,6 @@ describe('Audit Module Integration Tests', () => {
     });
 
     it('GET /business/audit with pagination params', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/audit?limit=5&offset=0', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -36,7 +35,6 @@ describe('Audit Module Integration Tests', () => {
     });
 
     it('GET /business/audit/stats returns audit statistics', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/audit/stats', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -45,7 +43,6 @@ describe('Audit Module Integration Tests', () => {
     });
 
     it('GET /business/audit/verify verifies hash chain', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/audit/verify', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -54,7 +51,6 @@ describe('Audit Module Integration Tests', () => {
     });
 
     it('GET /business/audit/correlation/:id finds by correlation ID', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/audit/correlation/test-correlation-id', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });
@@ -62,7 +58,6 @@ describe('Audit Module Integration Tests', () => {
     });
 
     it('GET /business/audit/:id returns single log', async () => {
-      if (!orgToken) return;
       const resp = await client.get('/business/audit/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${orgToken}` },
       });

@@ -250,7 +250,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   function editReward(id) { window.location.href = `/admin/programs/loyalty/rewards/${id}/edit`; }
   async function deleteReward(id) {
     if (!confirm('<%= t('loyalty:confirmDeleteReward') %>')) return;

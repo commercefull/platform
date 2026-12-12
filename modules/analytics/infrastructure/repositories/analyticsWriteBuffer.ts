@@ -188,9 +188,10 @@ async function flushProductPerformance(): Promise<void> {
 // ============================================================================
 
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let stopped = false;
 
 function scheduleFlush(): void {
-  if (flushTimer) return;
+  if (flushTimer || stopped) return;
   flushTimer = setTimeout(() => {
     flushTimer = null;
     flushAnalyticsWrites().catch(err => logger.error('[ANALYTICS] Buffered write flush failed', { error: (err as Error).message }));
@@ -198,7 +199,12 @@ function scheduleFlush(): void {
   flushTimer.unref();
 }
 
-export async function flushAnalyticsWrites(): Promise<void> {
+export async function flushAnalyticsWrites(options?: { stop?: boolean }): Promise<void> {
+  if (options?.stop) stopped = true;
+  if (flushTimer) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
   await Promise.all([flushEvents(), flushSalesDaily(), flushProductPerformance()]);
 }
 

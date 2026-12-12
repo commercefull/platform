@@ -26,7 +26,7 @@ import {
 import type { OrderNote, OrderNoteCreateParams } from '../../domain/repositories/OrderNoteRepository';
 export type { OrderNote, OrderNoteCreateParams } from '../../domain/repositories/OrderNoteRepository';
 
-import type { DiscountType, OrderDiscount, OrderDiscountCreateParams } from '../../domain/repositories/OrderDiscountRepository';
+import type { OrderDiscount, OrderDiscountCreateParams } from '../../domain/repositories/OrderDiscountRepository';
 export type { DiscountType, OrderDiscount, OrderDiscountCreateParams } from '../../domain/repositories/OrderDiscountRepository';
 
 import type {
@@ -39,11 +39,7 @@ export type {
   OrderShippingCreateParams,
   OrderShippingUpdateParams,
 } from '../../domain/repositories/OrderShippingRepository';
-import type {
-  ShippingCarrier,
-  OrderShippingRate,
-  OrderShippingRateCreateParams,
-} from '../../domain/repositories/OrderShippingRateRepository';
+import type { OrderShippingRate, OrderShippingRateCreateParams } from '../../domain/repositories/OrderShippingRateRepository';
 export type {
   ShippingCarrier,
   OrderShippingRate,
@@ -65,110 +61,31 @@ export type {
   OrderPaymentCreateParams,
 } from '../../domain/repositories/OrderPaymentRepository';
 
-import type { OrderPaymentRefundStatus } from '../../domain/repositories/OrderPaymentRefundRepository';
 export type { OrderPaymentRefundStatus } from '../../domain/repositories/OrderPaymentRefundRepository';
 import type { OrderPaymentRefund, OrderPaymentRefundCreateParams } from '../../domain/repositories/OrderPaymentRefundRepository';
+import {
+  ORDER_DISCOUNT_COLUMNS,
+  ORDER_NOTE_COLUMNS,
+  ORDER_PAYMENT_COLUMNS,
+  ORDER_PAYMENT_REFUND_COLUMNS,
+  ORDER_SHIPPING_COLUMNS,
+  ORDER_SHIPPING_RATE_COLUMNS,
+  ORDER_TAX_COLUMNS,
+} from 'libs/db/columns';
 export type { OrderPaymentRefund, OrderPaymentRefundCreateParams } from '../../domain/repositories/OrderPaymentRefundRepository';
+
+import { toDate, toDateReq, mapToNote, mapToDiscount, mapToShipping, mapToShippingRate, mapToTax, mapToRefund } from './orderQueryMappers';
 
 // ============================================================================
 // Consolidated Order Query Repository
 // ============================================================================
-
-const toDate = (d: Date | string | null | undefined): Date | undefined => (d == null ? undefined : d instanceof Date ? d : new Date(d));
-const toDateReq = (d: Date | string): Date => (d instanceof Date ? d : new Date(d));
-
-function mapToNote(row: DbOrderNote): OrderNote {
-  return {
-    ...row,
-    createdBy: row.createdBy ?? undefined,
-    deletedAt: toDate(row.deletedAt),
-    createdAt: toDateReq(row.createdAt),
-    updatedAt: toDateReq(row.updatedAt),
-  };
-}
-
-function mapToDiscount(row: DbOrderDiscount): OrderDiscount {
-  return {
-    ...row,
-    orderItemId: row.orderItemId ?? undefined,
-    code: row.code ?? undefined,
-    description: row.description ?? undefined,
-    type: row.type as DiscountType,
-    value: Number(row.value),
-    promotionId: row.promotionId ?? undefined,
-    ruleId: row.ruleId ?? undefined,
-    policyVersion: row.policyVersion ?? undefined,
-    decisionInputs: (row.decisionInputs as Record<string, unknown> | null) ?? undefined,
-    createdAt: toDateReq(row.createdAt),
-    updatedAt: toDateReq(row.updatedAt),
-  };
-}
-
-function mapToShipping(row: DbOrderShipping): OrderShipping {
-  return {
-    ...row,
-    carrier: row.carrier ?? undefined,
-    service: row.service ?? undefined,
-    taxAmountCents: row.taxAmountCents ?? undefined,
-    trackingNumber: row.trackingNumber ?? undefined,
-    trackingUrl: row.trackingUrl ?? undefined,
-    estimatedDeliveryDate: toDate(row.estimatedDeliveryDate),
-    createdAt: toDateReq(row.createdAt),
-    updatedAt: toDateReq(row.updatedAt),
-  };
-}
-
-function mapToShippingRate(row: DbOrderShippingRate): OrderShippingRate {
-  return {
-    ...row,
-    carrier: row.carrier as ShippingCarrier,
-    estimatedDays: row.estimatedDays ?? undefined,
-    estimatedDeliveryDate: toDate(row.estimatedDeliveryDate),
-    carrierAccountId: row.carrierAccountId ?? undefined,
-    shipmentId: row.shipmentId ?? undefined,
-    rateData: (row.rateData as Record<string, unknown> | null) ?? undefined,
-    createdAt: toDateReq(row.createdAt),
-    updatedAt: toDateReq(row.updatedAt),
-  };
-}
-
-function mapToTax(row: DbOrderTax): OrderTax {
-  return {
-    ...row,
-    orderItemId: row.orderItemId ?? undefined,
-    rate: Number(row.rate),
-    jurisdiction: row.jurisdiction ?? undefined,
-    taxProvider: row.taxProvider ?? undefined,
-    providerTaxId: row.providerTaxId ?? undefined,
-    taxRuleId: row.taxRuleId ?? undefined,
-    taxRegime: row.taxRegime ?? undefined,
-    policyVersion: row.policyVersion ?? undefined,
-    decisionInputs: (row.decisionInputs as Record<string, unknown> | null) ?? undefined,
-    createdAt: toDateReq(row.createdAt),
-    updatedAt: toDateReq(row.updatedAt),
-  };
-}
-
-function mapToRefund(row: DbOrderPaymentRefund): OrderPaymentRefund {
-  return {
-    ...row,
-    reason: row.reason ?? undefined,
-    notes: row.notes ?? undefined,
-    transactionId: row.transactionId ?? undefined,
-    status: row.status as OrderPaymentRefundStatus,
-    gatewayResponse: (row.gatewayResponse as Record<string, unknown> | null) ?? undefined,
-    refundedBy: row.refundedBy ?? undefined,
-    createdAt: toDateReq(row.createdAt),
-    updatedAt: toDateReq(row.updatedAt),
-  };
-}
 
 class OrderQueryRepo {
   // --- Order Notes ---
 
   async findNotesByOrder(orderId: string): Promise<OrderNote[]> {
     const results = await query<DbOrderNote[]>(
-      `SELECT * FROM "orderNote" WHERE "orderId" = $1 AND "deletedAt" IS NULL ORDER BY "createdAt" ASC`,
+      `SELECT ${ORDER_NOTE_COLUMNS} FROM "orderNote" WHERE "orderId" = $1 AND "deletedAt" IS NULL ORDER BY "createdAt" ASC`,
       [orderId],
     );
     return (results || []).map(mapToNote);
@@ -199,9 +116,10 @@ class OrderQueryRepo {
   // --- Order Discounts ---
 
   async findDiscountsByOrder(orderId: string): Promise<OrderDiscount[]> {
-    const results = await query<DbOrderDiscount[]>(`SELECT * FROM "orderDiscount" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`, [
-      orderId,
-    ]);
+    const results = await query<DbOrderDiscount[]>(
+      `SELECT ${ORDER_DISCOUNT_COLUMNS} FROM "orderDiscount" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`,
+      [orderId],
+    );
     return (results || []).map(mapToDiscount);
   }
 
@@ -239,9 +157,10 @@ class OrderQueryRepo {
   // --- Order Shipping ---
 
   async findShippingByOrder(orderId: string): Promise<OrderShipping[]> {
-    const results = await query<DbOrderShipping[]>(`SELECT * FROM "orderShipping" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`, [
-      orderId,
-    ]);
+    const results = await query<DbOrderShipping[]>(
+      `SELECT ${ORDER_SHIPPING_COLUMNS} FROM "orderShipping" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`,
+      [orderId],
+    );
     return (results || []).map(mapToShipping);
   }
 
@@ -285,7 +204,9 @@ class OrderQueryRepo {
     }
 
     if (fields.length === 0) {
-      const row = await queryOne<DbOrderShipping>(`SELECT * FROM "orderShipping" WHERE "orderShippingId" = $1`, [orderShippingId]);
+      const row = await queryOne<DbOrderShipping>(`SELECT ${ORDER_SHIPPING_COLUMNS} FROM "orderShipping" WHERE "orderShippingId" = $1`, [
+        orderShippingId,
+      ]);
       return row ? mapToShipping(row) : null;
     }
 
@@ -303,9 +224,10 @@ class OrderQueryRepo {
   // --- Order Shipping Rates ---
 
   async findShippingRatesByOrder(orderId: string): Promise<OrderShippingRate[]> {
-    const results = await query<DbOrderShippingRate[]>(`SELECT * FROM "orderShippingRate" WHERE "orderId" = $1 ORDER BY "rateCents" ASC`, [
-      orderId,
-    ]);
+    const results = await query<DbOrderShippingRate[]>(
+      `SELECT ${ORDER_SHIPPING_RATE_COLUMNS} FROM "orderShippingRate" WHERE "orderId" = $1 ORDER BY "rateCents" ASC`,
+      [orderId],
+    );
     return (results || []).map(mapToShippingRate);
   }
 
@@ -343,7 +265,9 @@ class OrderQueryRepo {
   // --- Order Tax ---
 
   async findTaxesByOrder(orderId: string): Promise<OrderTax[]> {
-    const results = await query<DbOrderTax[]>(`SELECT * FROM "orderTax" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`, [orderId]);
+    const results = await query<DbOrderTax[]>(`SELECT ${ORDER_TAX_COLUMNS} FROM "orderTax" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`, [
+      orderId,
+    ]);
     return (results || []).map(mapToTax);
   }
 
@@ -404,12 +328,17 @@ class OrderQueryRepo {
   }
 
   async findPaymentsByOrder(orderId: string): Promise<OrderPayment[]> {
-    const results = await query<DbOrderPayment[]>(`SELECT * FROM "orderPayment" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`, [orderId]);
+    const results = await query<DbOrderPayment[]>(
+      `SELECT ${ORDER_PAYMENT_COLUMNS} FROM "orderPayment" WHERE "orderId" = $1 ORDER BY "createdAt" ASC`,
+      [orderId],
+    );
     return (results || []).map(row => this.toOrderPayment(row));
   }
 
   async findPaymentById(orderPaymentId: string): Promise<OrderPayment | null> {
-    const row = await queryOne<DbOrderPayment>(`SELECT * FROM "orderPayment" WHERE "orderPaymentId" = $1`, [orderPaymentId]);
+    const row = await queryOne<DbOrderPayment>(`SELECT ${ORDER_PAYMENT_COLUMNS} FROM "orderPayment" WHERE "orderPaymentId" = $1`, [
+      orderPaymentId,
+    ]);
     return row ? this.toOrderPayment(row) : null;
   }
 
@@ -462,9 +391,10 @@ class OrderQueryRepo {
   }
 
   async findRefundById(orderPaymentRefundId: string): Promise<OrderPaymentRefund | null> {
-    const row = await queryOne<DbOrderPaymentRefund>(`SELECT * FROM "orderPaymentRefund" WHERE "orderPaymentRefundId" = $1`, [
-      orderPaymentRefundId,
-    ]);
+    const row = await queryOne<DbOrderPaymentRefund>(
+      `SELECT ${ORDER_PAYMENT_REFUND_COLUMNS} FROM "orderPaymentRefund" WHERE "orderPaymentRefundId" = $1`,
+      [orderPaymentRefundId],
+    );
     return row ? mapToRefund(row) : null;
   }
 

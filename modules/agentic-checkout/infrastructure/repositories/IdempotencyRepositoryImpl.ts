@@ -11,6 +11,7 @@ import type { AgenticCheckoutIdempotencyRecord as DbAgenticCheckoutIdempotencyRe
 import type { IdempotencyRepository } from '../../domain/repositories/IdempotencyRepository';
 import { IdempotencyRecord, type IdempotencyState } from '../../domain/entities/IdempotencyRecord';
 
+import { AGENTIC_CHECKOUT_IDEMPOTENCY_RECORD_COLUMNS } from 'libs/db/columns';
 function mapToEntity(row: DbAgenticCheckoutIdempotencyRecord): IdempotencyRecord {
   return IdempotencyRecord.reconstitute({
     idempotencyRecordId: row.agenticCheckoutIdempotencyRecordId,
@@ -56,7 +57,7 @@ class IdempotencyRepositoryImpl implements IdempotencyRepository {
 
   async findByKey(integrationId: string, key: string): Promise<IdempotencyRecord | null> {
     const row = await queryOne<DbAgenticCheckoutIdempotencyRecord>(
-      `SELECT * FROM "agenticCheckoutIdempotencyRecord" WHERE "integrationId" = $1 AND "key" = $2`,
+      `SELECT ${AGENTIC_CHECKOUT_IDEMPOTENCY_RECORD_COLUMNS} FROM "agenticCheckoutIdempotencyRecord" WHERE "integrationId" = $1 AND "key" = $2`,
       [integrationId, key],
     );
     return row ? mapToEntity(row) : null;

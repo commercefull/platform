@@ -18,12 +18,16 @@ import type {
   SupportTicket as DbSupportTicket,
 } from '../../../../libs/db/types';
 
+import { SUPPORT_MESSAGE_COLUMNS } from 'libs/db/columns';
 export type SupportTicket = SupportTicketProps;
 type SupportMessage = DbSupportMessage;
 type SupportAttachment = DbSupportAttachment;
 
 export async function getTicket(supportTicketId: string): Promise<SupportTicket | null> {
-  const row = await queryOne<DbSupportTicket>('SELECT * FROM "supportTicket" WHERE "supportTicketId" = $1', [supportTicketId]);
+  const row = await queryOne<DbSupportTicket>(
+    'SELECT "supportTicketId", "ticketNumber", "customerId", "orderId", "email", "name", "phone", "subject", "description", "status", "priority", "category", "subcategory", "channel", "assignedAgentId", "lastMessageBy", "lastMessageByType", "lastMessageAt", "firstResponseAt", "responseTimeMinutes", "resolvedAt", "resolutionTimeMinutes", "resolutionType", "resolutionNotes", "customerSatisfaction", "customerFeedback", "feedbackRequested", "feedbackRequestedAt", "tags", "isEscalated", "escalatedTo", "escalatedAt", "escalationReason", "isSpam", "reopenCount", "customFields", "metadata", "createdAt", "updatedAt", "closedAt", "dueAt" FROM "supportTicket" WHERE "supportTicketId" = $1',
+    [supportTicketId],
+  );
   return row ? mapToTicket(row) : null;
 }
 
@@ -195,9 +199,10 @@ export async function getMessages(supportTicketId: string, includeInternal: bool
     whereClause += ' AND "isInternal" = false';
   }
 
-  const rows = await query<DbSupportMessage[]>(`SELECT * FROM "supportMessage" WHERE ${whereClause} ORDER BY "createdAt" ASC`, [
-    supportTicketId,
-  ]);
+  const rows = await query<DbSupportMessage[]>(
+    `SELECT ${SUPPORT_MESSAGE_COLUMNS} FROM "supportMessage" WHERE ${whereClause} ORDER BY "createdAt" ASC`,
+    [supportTicketId],
+  );
   return (rows || []).map(mapToMessage);
 }
 
@@ -301,7 +306,7 @@ export async function markMessagesRead(supportTicketId: string, readBy: string):
 
 export async function getAttachments(supportTicketId: string): Promise<SupportAttachment[]> {
   const rows = await query<DbSupportAttachment[]>(
-    'SELECT * FROM "supportAttachment" WHERE "supportTicketId" = $1 ORDER BY "createdAt" ASC',
+    'SELECT "supportAttachmentId", "supportTicketId", "supportMessageId", "fileName", "originalName", "mimeType", "fileSize", "storageUrl", "thumbnailUrl", "uploadedBy", "uploadedByType", "isPublic", "isScanned", "isSafe", "metadata", "createdAt" FROM "supportAttachment" WHERE "supportTicketId" = $1 ORDER BY "createdAt" ASC',
     [supportTicketId],
   );
   return (rows || []).map(mapToAttachment);

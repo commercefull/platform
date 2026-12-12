@@ -28,6 +28,7 @@ import {
 } from '../../application/useCases/wired';
 import { GetProductCardsCommand } from '../../application/useCases/GetProductCards';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Additional use cases imported from wired.ts
@@ -49,13 +50,12 @@ function buildProductFilters(query: HttpRequest['query']): Record<string, unknow
 export const listProducts = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { status, visibility, categoryId, search, limit, offset, orderBy, orderDirection } = req.query;
 
-  const command = new ListProductsCommand(
-    buildProductFilters(req.query),
-    parseInt(limit as string) || 50,
-    parseInt(offset as string) || 0,
-    (orderBy as string) || 'createdAt',
-    (orderDirection as 'asc' | 'desc') || 'desc',
-  );
+  const command = new ListProductsCommand(buildProductFilters(req.query), {
+    limit: parsePagination({ limit }, 50).limit,
+    offset: parsePagination({ offset }).offset,
+    orderBy: (orderBy as string) || 'createdAt',
+    orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
+  });
 
   const result = await listProductsUseCase.execute(command);
 

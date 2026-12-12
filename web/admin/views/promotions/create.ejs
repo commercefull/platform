@@ -234,7 +234,7 @@
               </div>
             </form>
 
-<script>
+<script nonce="<%= cspNonce %>">
   document.getElementById('previewBtn').addEventListener('click', async function() {
     const cartTotal = parseFloat(document.getElementById('previewCartTotal').value) || 0;
     const itemQty = parseInt(document.getElementById('previewItemQty').value) || 1;
@@ -296,7 +296,7 @@
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
 function updateDiscountLabel() {
   const type = document.getElementById('type').value;
   const label = document.getElementById('discountLabel');

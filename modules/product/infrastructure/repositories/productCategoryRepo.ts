@@ -7,23 +7,26 @@ import type {
   ProductCategoryUpdateParams,
 } from '../../domain/repositories/ProductCatalogPorts';
 import type { ProductCategory as DbProductCategory } from '../../../../libs/db/types';
+import { PRODUCT_CATEGORY_COLUMNS } from 'libs/db/columns';
 export type { ProductCategoryCreateParams, ProductCategoryUpdateParams } from '../../domain/repositories/ProductCatalogPorts';
 export type ProductCategory = ProductCategoryRow;
 
 class ProductCategoryRepo {
   async findAll(includeDeleted = false): Promise<ProductCategory[]> {
     const sql = includeDeleted
-      ? `SELECT * FROM "productCategory" ORDER BY "position" ASC, "name" ASC`
-      : `SELECT * FROM "productCategory" ORDER BY "position" ASC, "name" ASC`;
+      ? `SELECT ${PRODUCT_CATEGORY_COLUMNS} FROM "productCategory" ORDER BY "position" ASC, "name" ASC`
+      : `SELECT ${PRODUCT_CATEGORY_COLUMNS} FROM "productCategory" ORDER BY "position" ASC, "name" ASC`;
     return (await query<DbProductCategory[]>(sql)) || [];
   }
 
   async findById(productCategoryId: string): Promise<ProductCategory | null> {
-    return queryOne<DbProductCategory>(`SELECT * FROM "productCategory" WHERE "productCategoryId" = $1`, [productCategoryId]);
+    return queryOne<DbProductCategory>(`SELECT ${PRODUCT_CATEGORY_COLUMNS} FROM "productCategory" WHERE "productCategoryId" = $1`, [
+      productCategoryId,
+    ]);
   }
 
   async findBySlug(slug: string): Promise<ProductCategory | null> {
-    return queryOne<DbProductCategory>(`SELECT * FROM "productCategory" WHERE "slug" = $1`, [slug]);
+    return queryOne<DbProductCategory>(`SELECT ${PRODUCT_CATEGORY_COLUMNS} FROM "productCategory" WHERE "slug" = $1`, [slug]);
   }
 
   async create(params: ProductCategoryCreateParams): Promise<ProductCategory> {

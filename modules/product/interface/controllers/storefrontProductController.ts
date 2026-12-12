@@ -20,6 +20,7 @@ import { GetProductCardsCommand } from '../../application/useCases/GetProductCar
 import { RecordProductViewCommand } from '../../application/useCases/RecordProductView';
 import { storefrontRecommendationPort } from '../../application/wired';
 import { logger } from '../../../../libs/logger';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Store context helper — reads from res.locals (set by storeResolutionMiddleware)
@@ -112,11 +113,11 @@ export const listProducts = async (req: HttpRequest, res: HttpResponse): Promise
   } = req.query;
   const storeCtx = getStoreContext(res);
   const pageNum = parseInt(page as string);
-  const limitNum = parseInt(limit as string);
+  const limitNum = parsePagination({ limit }).limit;
 
   const filters = buildListingFilters(req.query, storeCtx);
   const assortmentOk = applyAssortmentConstraint(res, filters);
-  const command = new ListProductsCommand(filters, limitNum, (pageNum - 1) * limitNum);
+  const command = new ListProductsCommand(filters, { limit: limitNum, offset: (pageNum - 1) * limitNum });
 
   const result = assortmentOk ? await listProductsUseCase.execute(command) : emptyListing(command.limit, command.offset);
   const availableBrands = await fetchAvailableBrands();
@@ -305,7 +306,10 @@ export const getCategoryProducts = async (req: HttpRequest, res: HttpResponse): 
   }
 
   const assortmentOk = applyAssortmentConstraint(res, filters);
-  const command = new ListProductsCommand(filters, parseInt(limit as string), (parseInt(page as string) - 1) * parseInt(limit as string));
+  const command = new ListProductsCommand(filters, {
+    limit: parsePagination({ limit }).limit,
+    offset: (parseInt(page as string) - 1) * parsePagination({ limit }).limit,
+  });
 
   const useCase = listProductsUseCase;
   const result = assortmentOk ? await useCase.execute(command) : emptyListing(command.limit, command.offset);
@@ -321,9 +325,9 @@ export const getCategoryProducts = async (req: HttpRequest, res: HttpResponse): 
 
   const pagination = {
     currentPage: parseInt(page as string),
-    totalPages: Math.ceil(result.total / parseInt(limit as string)),
+    totalPages: Math.ceil(result.total / parsePagination({ limit }).limit),
     totalProducts: result.total,
-    hasNext: parseInt(page as string) * parseInt(limit as string) < result.total,
+    hasNext: parseInt(page as string) * parsePagination({ limit }).limit < result.total,
     hasPrev: parseInt(page as string) > 1,
     nextUrl: `/categories/${categorySlug}?${new URLSearchParams({ ...req.query, page: String(parseInt(page as string) + 1) }).toString()}`,
   };
@@ -390,7 +394,10 @@ export const searchProducts = async (req: HttpRequest, res: HttpResponse): Promi
   }
 
   const assortmentOk = applyAssortmentConstraint(res, filters);
-  const command = new ListProductsCommand(filters, parseInt(limit as string), (parseInt(page as string) - 1) * parseInt(limit as string));
+  const command = new ListProductsCommand(filters, {
+    limit: parsePagination({ limit }).limit,
+    offset: (parseInt(page as string) - 1) * parsePagination({ limit }).limit,
+  });
 
   const useCase = listProductsUseCase;
   const result = assortmentOk ? await useCase.execute(command) : emptyListing(command.limit, command.offset);
@@ -410,9 +417,9 @@ export const searchProducts = async (req: HttpRequest, res: HttpResponse): Promi
     totalProducts: result.total,
     pagination: {
       currentPage: parseInt(page as string),
-      totalPages: Math.ceil(result.total / parseInt(limit as string)),
+      totalPages: Math.ceil(result.total / parsePagination({ limit }).limit),
       totalProducts: result.total,
-      hasNext: parseInt(page as string) * parseInt(limit as string) < result.total,
+      hasNext: parseInt(page as string) * parsePagination({ limit }).limit < result.total,
       hasPrev: parseInt(page as string) > 1,
     },
     filters: { search, sort, brand, size, colour, priceMin, priceMax, onSale, inStock },
@@ -441,7 +448,7 @@ export const searchAutocomplete = async (req: HttpRequest, res: HttpResponse): P
     filters.storeId = storeCtx.storeId;
   }
   const assortmentOk = applyAssortmentConstraint(res, filters);
-  const command = new ListProductsCommand(filters, 5, 0);
+  const command = new ListProductsCommand(filters, { limit: 5 });
   const result = assortmentOk ? await listProductsUseCase.execute(command) : emptyListing(command.limit, command.offset);
 
   const products = (result.products || []).map(p => ({
@@ -494,7 +501,7 @@ export const generateSitemap = async (req: HttpRequest, res: HttpResponse): Prom
 
   // Products
   try {
-    const productCommand = new ListProductsCommand({}, 1000, 0);
+    const productCommand = new ListProductsCommand({}, { limit: 1000 });
     const productResult = await listProductsUseCase.execute(productCommand);
     (productResult.products || []).forEach(p => {
       urls.push({

@@ -1,6 +1,7 @@
 import { AxiosInstance } from 'axios';
 import { createTestTicket, createTestFaqCategory, createTestFaqArticle } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser } from '../testUtils';
+import { loginTestAdmin, loginTestUser } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Support Feature Tests', () => {
   let client: AxiosInstance;

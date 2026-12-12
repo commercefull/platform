@@ -3,11 +3,12 @@
  * Tests the complete media processing pipeline through HTTP API endpoints
  */
 
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { loginTestAdmin } from '../testUtils';
 import FormData from 'form-data';
+import { createTestClient } from '../testUtils';
 
 // Create a minimal 1x1 PNG for testing (Sharp-readable)
 const createTestImageBuffer = (): Buffer => {
@@ -18,16 +19,7 @@ const createTestImageBuffer = (): Buffer => {
   );
 };
 
-const createClient = (): AxiosInstance =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    timeout: 15000,
-    headers: {
-      Accept: 'application/json',
-      'X-Test-Request': 'true',
-    },
-  });
+const createClient = (): AxiosInstance => createTestClient();
 
 describe('Media API Integration', () => {
   let client: AxiosInstance;

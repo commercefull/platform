@@ -85,3 +85,4 @@ export {
   CreateShippingSurchargeInput,
   UpdateShippingSurchargeInput,
 };
+export { GetShippingMethodsQuery } from './useCases/GetShippingMethods';

@@ -1,16 +1,9 @@
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { ADMIN_CREDENTIALS } from '../testConstants';
+import { createTestClient } from '../testUtils';
 
 // Create axios client for tests
-const createClient = () =>
-  axios.create({
-    baseURL: process.env.API_URL || 'http://localhost:3000',
-    validateStatus: () => true,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-  });
+const createClient = () => createTestClient();
 
 // Helper to get date range for tests
 const getTestDateRange = (daysBack: number = 30) => {

@@ -6,6 +6,7 @@
 import { query, queryOne } from '../../../../libs/db';
 import type { InventoryStockAlert as DbInventoryStockAlert, SupportPriceAlert as DbSupportPriceAlert } from '../../../../libs/db/types';
 
+import { INVENTORY_STOCK_ALERT_COLUMNS, SUPPORT_PRICE_ALERT_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -95,7 +96,10 @@ function mapToPriceAlert(row: Record<string, unknown>): PriceAlert {
 // ============================================================================
 
 export async function getStockAlert(stockAlertId: string): Promise<StockAlert | null> {
-  const row = await queryOne<DbInventoryStockAlert>('SELECT * FROM "inventoryStockAlert" WHERE "stockAlertId" = $1', [stockAlertId]);
+  const row = await queryOne<DbInventoryStockAlert>(
+    'SELECT "stockAlertId", "customerId", "email", "phone", "productId", "productVariantId", "productName", "variantName", "sku", "status", "desiredQuantity", "stockThreshold", "notifyOnAnyStock", "notificationChannel", "notifiedAt", "notificationCount", "lastNotifiedAt", "purchasedAt", "purchaseOrderId", "expiresAt", "metadata", "createdAt", "updatedAt" FROM "inventoryStockAlert" WHERE "stockAlertId" = $1',
+    [stockAlertId],
+  );
   return row ? mapToStockAlert(row) : null;
 }
 
@@ -126,7 +130,7 @@ export async function getStockAlerts(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbInventoryStockAlert[]>(
-    `SELECT * FROM "inventoryStockAlert" WHERE ${whereClause} 
+    `SELECT ${INVENTORY_STOCK_ALERT_COLUMNS} FROM "inventoryStockAlert" WHERE ${whereClause} 
      ORDER BY "createdAt" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
   );
@@ -146,7 +150,10 @@ export async function getActiveStockAlertsForProduct(productId: string, productV
     params.push(productVariantId);
   }
 
-  const rows = await query<DbInventoryStockAlert[]>(`SELECT * FROM "inventoryStockAlert" WHERE ${whereClause}`, params);
+  const rows = await query<DbInventoryStockAlert[]>(
+    `SELECT ${INVENTORY_STOCK_ALERT_COLUMNS} FROM "inventoryStockAlert" WHERE ${whereClause}`,
+    params,
+  );
   return (rows || []).map(mapToStockAlert);
 }
 
@@ -221,7 +228,10 @@ export async function cancelStockAlert(stockAlertId: string): Promise<void> {
 // ============================================================================
 
 export async function getPriceAlert(priceAlertId: string): Promise<PriceAlert | null> {
-  const row = await queryOne<DbSupportPriceAlert>('SELECT * FROM "supportPriceAlert" WHERE "priceAlertId" = $1', [priceAlertId]);
+  const row = await queryOne<DbSupportPriceAlert>(
+    'SELECT "priceAlertId", "customerId", "email", "phone", "productId", "productVariantId", "productName", "variantName", "sku", "status", "alertType", "targetPriceCents", "percentageDrop", "originalPriceCents", "currentPriceCents", "currencyCode", "notificationChannel", "notifiedAt", "notifiedPriceCents", "notificationCount", "lastNotifiedAt", "purchasedAt", "purchaseOrderId", "expiresAt", "metadata", "createdAt", "updatedAt" FROM "supportPriceAlert" WHERE "priceAlertId" = $1',
+    [priceAlertId],
+  );
   return row ? mapToPriceAlert(row) : null;
 }
 
@@ -252,7 +262,7 @@ export async function getPriceAlerts(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbSupportPriceAlert[]>(
-    `SELECT * FROM "supportPriceAlert" WHERE ${whereClause} 
+    `SELECT ${SUPPORT_PRICE_ALERT_COLUMNS} FROM "supportPriceAlert" WHERE ${whereClause} 
      ORDER BY "createdAt" DESC LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
     [...params, limit, offset],
   );
@@ -265,8 +275,7 @@ export async function getPriceAlerts(
 
 export async function getPriceAlertsToNotify(productId: string, newPriceCents: number): Promise<PriceAlert[]> {
   const rows = await query<DbSupportPriceAlert[]>(
-    `SELECT * FROM "supportPriceAlert" 
-     WHERE "productId" = $1 AND "status" = 'active'
+    `SELECT ${SUPPORT_PRICE_ALERT_COLUMNS} FROM "supportPriceAlert" WHERE "productId" = $1 AND "status" = 'active'
      AND (
        ("alertType" = 'target' AND "targetPriceCents" >= $2)
        OR ("alertType" = 'any_drop' AND "originalPriceCents" > $2)

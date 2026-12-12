@@ -19,6 +19,7 @@ import type {
   ReportingReportSchedule as DbReportingReportSchedule,
 } from '../../../../libs/db/types';
 
+import { REPORTING_REPORT_EXECUTION_COLUMNS, REPORTING_REPORT_SCHEDULE_COLUMNS } from 'libs/db/columns';
 export interface CreateReportScheduleParams {
   organizationId?: string;
   name: string;
@@ -40,13 +41,16 @@ export interface UpdateReportScheduleParams {
 }
 
 export async function findScheduleById(id: string): Promise<ReportScheduleProps | null> {
-  const row = await queryOne<DbReportingReportSchedule>(`SELECT * FROM "reportingReportSchedule" WHERE "reportScheduleId" = $1`, [id]);
+  const row = await queryOne<DbReportingReportSchedule>(
+    `SELECT ${REPORTING_REPORT_SCHEDULE_COLUMNS} FROM "reportingReportSchedule" WHERE "reportScheduleId" = $1`,
+    [id],
+  );
   return row ? mapScheduleRow(row) : null;
 }
 
 export async function listActiveSchedules(): Promise<ReportScheduleProps[]> {
   const rows = await query<DbReportingReportSchedule[]>(
-    `SELECT * FROM "reportingReportSchedule" WHERE "isActive" = true ORDER BY "nextRunAt" ASC`,
+    `SELECT ${REPORTING_REPORT_SCHEDULE_COLUMNS} FROM "reportingReportSchedule" WHERE "isActive" = true ORDER BY "nextRunAt" ASC`,
   );
   return (rows || []).map(mapScheduleRow);
 }
@@ -223,7 +227,7 @@ export async function createSchedule(params: CreateReportScheduleParams): Promis
 }
 
 export async function listSchedules(organizationId?: string): Promise<ReportScheduleProps[]> {
-  let sql = `SELECT * FROM "reportingReportSchedule"`;
+  let sql = `SELECT ${REPORTING_REPORT_SCHEDULE_COLUMNS} FROM "reportingReportSchedule"`;
   const params: unknown[] = [];
   if (organizationId) {
     sql += ` WHERE "organizationId" = $1`;
@@ -275,13 +279,16 @@ export async function deleteSchedule(id: string): Promise<boolean> {
 
 export async function listExecutions(scheduleId: string, limit: number = 20): Promise<ReportExecutionProps[]> {
   const rows = await query<DbReportingReportExecution[]>(
-    `SELECT * FROM "reportingReportExecution" WHERE "reportScheduleId" = $1 ORDER BY "startedAt" DESC LIMIT $2`,
+    `SELECT ${REPORTING_REPORT_EXECUTION_COLUMNS} FROM "reportingReportExecution" WHERE "reportScheduleId" = $1 ORDER BY "startedAt" DESC LIMIT $2`,
     [scheduleId, limit],
   );
   return (rows || []).map(mapExecutionRow);
 }
 
 export async function findExecutionById(id: string): Promise<ReportExecutionProps | null> {
-  const row = await queryOne<DbReportingReportExecution>(`SELECT * FROM "reportingReportExecution" WHERE "reportExecutionId" = $1`, [id]);
+  const row = await queryOne<DbReportingReportExecution>(
+    `SELECT ${REPORTING_REPORT_EXECUTION_COLUMNS} FROM "reportingReportExecution" WHERE "reportExecutionId" = $1`,
+    [id],
+  );
   return row ? mapExecutionRow(row) : null;
 }

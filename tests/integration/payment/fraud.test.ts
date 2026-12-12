@@ -1,5 +1,6 @@
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestAdmin } from '../testUtils';
+import { loginTestAdmin } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Payment Fraud Prevention Tests', () => {
   let client: AxiosInstance;
@@ -18,8 +19,6 @@ describe('Payment Fraud Prevention Tests', () => {
     let testRuleId: string;
 
     it('UC-PAY-009: should list fraud rules', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/rules', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -30,8 +29,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-009: should list only active rules by default', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/rules?activeOnly=true', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -46,8 +43,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-010: should create a fraud rule', async () => {
-      if (!adminToken) return;
-
       const ruleData = {
         name: `Test Fraud Rule ${Date.now()}`,
         description: 'Test rule for integration tests',
@@ -73,8 +68,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-010: should reject rule creation without required fields', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/fraud/rules',
         { name: 'Missing fields rule' },
@@ -97,8 +90,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-011: should return 404 for non-existent rule', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/rules/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -148,8 +139,6 @@ describe('Payment Fraud Prevention Tests', () => {
 
   describe('Fraud Checks', () => {
     it('UC-PAY-014: should list fraud checks', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/checks', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -159,8 +148,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-014: should filter checks by status', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/checks?status=pending', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -170,8 +157,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-014: should filter checks by risk level', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/checks?riskLevel=high', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -181,8 +166,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-015: should get a fraud check by ID', async () => {
-      if (!adminToken) return;
-
       // First list to get an existing check ID
       const listResponse = await client.get('/business/fraud/checks', {
         headers: { Authorization: `Bearer ${adminToken}` },
@@ -201,8 +184,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-015: should return 404 for non-existent check', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/checks/00000000-0000-0000-0000-000000000000', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -211,8 +192,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-016: should get pending reviews', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/reviews', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -223,8 +202,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-017: should review a fraud check', async () => {
-      if (!adminToken) return;
-
       // Get pending reviews to find a check to review
       const reviewsResponse = await client.get('/business/fraud/reviews', {
         headers: { Authorization: `Bearer ${adminToken}` },
@@ -244,8 +221,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-017: should reject review with invalid decision', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/fraud/checks/00000000-0000-0000-0000-000000000000/review',
         { decision: 'invalid' },
@@ -264,8 +239,6 @@ describe('Payment Fraud Prevention Tests', () => {
     let testBlacklistId: string;
 
     it('UC-PAY-018: should list blacklist entries', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/blacklist', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -275,8 +248,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-018: should filter blacklist by type', async () => {
-      if (!adminToken) return;
-
       const response = await client.get('/business/fraud/blacklist?type=ip', {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
@@ -286,8 +257,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-019: should add an entry to blacklist', async () => {
-      if (!adminToken) return;
-
       const entryData = {
         type: 'ip',
         value: `192.168.100.${Math.floor(Math.random() * 255)}`,
@@ -307,8 +276,6 @@ describe('Payment Fraud Prevention Tests', () => {
     });
 
     it('UC-PAY-019: should reject blacklist entry without required fields', async () => {
-      if (!adminToken) return;
-
       const response = await client.post(
         '/business/fraud/blacklist',
         { reason: 'Missing type and value' },

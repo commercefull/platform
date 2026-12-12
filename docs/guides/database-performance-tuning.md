@@ -99,7 +99,12 @@ backends selected by `createCache({ namespace, ttlMs })`:
   degrade to direct loader calls, never request failures. Use this in multi-instance
   deployments so all app instances share the same cache.
 - **`MemoryCache`** — in-process `TtlCache` backend; automatic fallback and the choice for
-  single-instance deployments and tests (`type: 'memory'` to force).
+  single-instance deployments and tests (`type: 'memory'` to force). Bounded: `maxEntries`
+  (default `1000`, configurable per `createCache` call) applies LRU eviction so
+  attacker-controlled keys (`?store=<random>`) cannot grow the Map without bound.
+
+Both backends coalesce `getOrSet` misses single-flight: concurrent callers on the same key
+share one in-flight `loader()` promise instead of stampeding the database.
 
 Applied with a 30s TTL to:
 

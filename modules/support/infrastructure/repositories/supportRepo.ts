@@ -25,19 +25,22 @@ import type { SupportTicket } from './supportTicketOpsQueries';
 import { getTicket, mapToTicket, updateAgentTicketCount } from './supportTicketOpsQueries';
 import type { SupportAgent as DbSupportAgent, SupportTicket as DbSupportTicket } from '../../../../libs/db/types';
 
+import { SUPPORT_AGENT_COLUMNS, SUPPORT_TICKET_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Support Agents
 // ============================================================================
 
 export async function getAgent(supportAgentId: string): Promise<SupportAgent | null> {
-  const row = await queryOne<DbSupportAgent>('SELECT * FROM "supportAgent" WHERE "supportAgentId" = $1', [supportAgentId]);
+  const row = await queryOne<DbSupportAgent>(
+    'SELECT "supportAgentId", "email", "firstName", "lastName", "displayName", "avatarUrl", "role", "department", "skills", "languages", "isActive", "isAvailable", "maxTickets", "currentTickets", "totalTicketsHandled", "averageResponseTimeMinutes", "averageResolutionTimeMinutes", "satisfactionScore", "satisfactionCount", "timezone", "workingHours", "notificationPreferences", "metadata", "lastActiveAt", "createdAt", "updatedAt" FROM "supportAgent" WHERE "supportAgentId" = $1',
+    [supportAgentId],
+  );
   return row ? mapToAgent(row) : null;
 }
 
 async function getAvailableAgent(_category?: string): Promise<SupportAgent | null> {
   const row = await queryOne<DbSupportAgent>(
-    `SELECT * FROM "supportAgent" 
-     WHERE "isActive" = true AND "isAvailable" = true 
+    `SELECT ${SUPPORT_AGENT_COLUMNS} FROM "supportAgent" WHERE "isActive" = true AND "isAvailable" = true 
      AND "currentTickets" < "maxTickets"
      ORDER BY "currentTickets" ASC, "satisfactionScore" DESC NULLS LAST
      LIMIT 1`,
@@ -111,7 +114,10 @@ function mapToAgent(row: Record<string, unknown>): SupportAgent {
 }
 
 export async function getAgentByEmail(email: string): Promise<SupportAgent | null> {
-  const row = await queryOne<DbSupportAgent>('SELECT * FROM "supportAgent" WHERE "email" = $1', [email]);
+  const row = await queryOne<DbSupportAgent>(
+    'SELECT "supportAgentId", "email", "firstName", "lastName", "displayName", "avatarUrl", "role", "department", "skills", "languages", "isActive", "isAvailable", "maxTickets", "currentTickets", "totalTicketsHandled", "averageResponseTimeMinutes", "averageResolutionTimeMinutes", "satisfactionScore", "satisfactionCount", "timezone", "workingHours", "notificationPreferences", "metadata", "lastActiveAt", "createdAt", "updatedAt" FROM "supportAgent" WHERE "email" = $1',
+    [email],
+  );
   return row ? mapToAgent(row) : null;
 }
 
@@ -133,7 +139,10 @@ export async function getAgents(filters?: { isActive?: boolean; isAvailable?: bo
     params.push(filters.department);
   }
 
-  const rows = await query<DbSupportAgent[]>(`SELECT * FROM "supportAgent" WHERE ${whereClause} ORDER BY "lastName", "firstName"`, params);
+  const rows = await query<DbSupportAgent[]>(
+    `SELECT ${SUPPORT_AGENT_COLUMNS} FROM "supportAgent" WHERE ${whereClause} ORDER BY "lastName", "firstName"`,
+    params,
+  );
   return (rows || []).map(mapToAgent);
 }
 
@@ -225,7 +234,7 @@ export async function getTickets(
   const offset = pagination?.offset || 0;
 
   const rows = await query<DbSupportTicket[]>(
-    `SELECT * FROM "supportTicket" WHERE ${whereClause}
+    `SELECT ${SUPPORT_TICKET_COLUMNS} FROM "supportTicket" WHERE ${whereClause}
      ORDER BY
        CASE "priority" WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END,
        "createdAt" DESC

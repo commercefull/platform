@@ -1,5 +1,6 @@
 import { query, queryOne } from '../../../../libs/db';
 
+import { INVENTORY_RESERVATION_COLUMNS } from 'libs/db/columns';
 export interface InventoryReservationRow {
   reservationId: string;
   inventoryItemId: string;
@@ -80,15 +81,19 @@ export class InventoryReservationRepo {
   }
 
   async findReservationById(reservationId: string): Promise<InventoryReservationRow | null> {
-    const row = await queryOne<DbReservationRow>(`SELECT * FROM "inventoryReservation" WHERE "inventoryReservationId" = $1`, [
-      reservationId,
-    ]);
+    const row = await queryOne<DbReservationRow>(
+      `SELECT ${INVENTORY_RESERVATION_COLUMNS} FROM "inventoryReservation" WHERE "inventoryReservationId" = $1`,
+      [reservationId],
+    );
     if (!row) return null;
     return mapReservation(row);
   }
 
   async findReservationsByOrderId(orderId: string): Promise<InventoryReservationRow[]> {
-    const rows = await query<DbReservationRow[]>(`SELECT * FROM "inventoryReservation" WHERE "orderId" = $1`, [orderId]);
+    const rows = await query<DbReservationRow[]>(
+      `SELECT ${INVENTORY_RESERVATION_COLUMNS} FROM "inventoryReservation" WHERE "orderId" = $1`,
+      [orderId],
+    );
     return (rows || []).map(mapReservation);
   }
 

@@ -5,7 +5,8 @@
 
 import { AxiosInstance } from 'axios';
 import { testCoupon, SEEDED_COUPON_CODE_FIXED, SEEDED_COUPON_CODE_PERCENTAGE, SEEDED_COUPON_CODE_EXPIRED } from './testUtils';
-import { createTestClient, loginTestAdmin, loginTestUser, expectStatus } from '../testUtils';
+import { loginTestAdmin, loginTestUser, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 // Seeded single-use baskets ($59.98 each) owned by testcustomer@example.com —
 // sized above TESTPERCENT15's minOrderAmount of 50
@@ -143,8 +144,6 @@ describe('Coupon Expanded Tests', () => {
     let createdCouponId: string;
 
     it('should create a coupon with all fields', async () => {
-      if (!adminToken) return;
-
       const resp = await client.post('/business/coupons', testCoupon, {
         headers: adminAuthHeaders(),
       });
@@ -205,8 +204,6 @@ describe('Coupon Expanded Tests', () => {
 
   describe('Coupon Usage Limits', () => {
     it('should list coupons with usage counts', async () => {
-      if (!adminToken) return;
-
       const resp = await client.get('/business/coupons', {
         headers: adminAuthHeaders(),
       });

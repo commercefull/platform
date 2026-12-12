@@ -230,7 +230,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function updateStatus(ticketId, status) {
     if (!confirm('<%= t('support:confirmUpdateStatus') %>')) return;
     const res = await fetch(`/admin/support/tickets/${ticketId}/status`, {

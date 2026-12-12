@@ -8,6 +8,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateTaxError } from '../../domain/errors/TaxErrors';
 import type { TaxCalculation as DbTaxCalculation } from '../../../../libs/db/types';
 
+import { TAX_CALCULATION_COLUMNS } from 'libs/db/columns';
 type TaxCalculationStatus = 'pending' | 'completed' | 'failed';
 type TaxCalculationSourceType = 'order' | 'invoice' | 'basket';
 
@@ -49,32 +50,34 @@ function taxCalculationInsertValues(params: TaxCalculationCreateParams, now: str
 
 class TaxCalculationRepo {
   async findById(id: string): Promise<TaxCalculation | null> {
-    return await queryOne<DbTaxCalculation>(`SELECT * FROM "taxCalculation" WHERE "taxCalculationId" = $1`, [id]);
+    return await queryOne<DbTaxCalculation>(`SELECT ${TAX_CALCULATION_COLUMNS} FROM "taxCalculation" WHERE "taxCalculationId" = $1`, [id]);
   }
 
   async findByOrder(orderId: string): Promise<TaxCalculation | null> {
-    return await queryOne<DbTaxCalculation>(`SELECT * FROM "taxCalculation" WHERE "orderId" = $1 ORDER BY "createdAt" DESC LIMIT 1`, [
-      orderId,
-    ]);
+    return await queryOne<DbTaxCalculation>(
+      `SELECT ${TAX_CALCULATION_COLUMNS} FROM "taxCalculation" WHERE "orderId" = $1 ORDER BY "createdAt" DESC LIMIT 1`,
+      [orderId],
+    );
   }
 
   async findByBasket(basketId: string): Promise<TaxCalculation | null> {
-    return await queryOne<DbTaxCalculation>(`SELECT * FROM "taxCalculation" WHERE "basketId" = $1 ORDER BY "createdAt" DESC LIMIT 1`, [
-      basketId,
-    ]);
+    return await queryOne<DbTaxCalculation>(
+      `SELECT ${TAX_CALCULATION_COLUMNS} FROM "taxCalculation" WHERE "basketId" = $1 ORDER BY "createdAt" DESC LIMIT 1`,
+      [basketId],
+    );
   }
 
   async findBySource(sourceType: TaxCalculationSourceType, sourceId: string): Promise<TaxCalculation[]> {
     return (
       (await query<DbTaxCalculation[]>(
-        `SELECT * FROM "taxCalculation" WHERE "sourceType" = $1 AND "sourceId" = $2 ORDER BY "createdAt" DESC`,
+        `SELECT ${TAX_CALCULATION_COLUMNS} FROM "taxCalculation" WHERE "sourceType" = $1 AND "sourceId" = $2 ORDER BY "createdAt" DESC`,
         [sourceType, sourceId],
       )) || []
     );
   }
 
   async findByMerchant(organizationId: string, status?: TaxCalculationStatus, limit = 100): Promise<TaxCalculation[]> {
-    let sql = `SELECT * FROM "taxCalculation" WHERE "organizationId" = $1`;
+    let sql = `SELECT ${TAX_CALCULATION_COLUMNS} FROM "taxCalculation" WHERE "organizationId" = $1`;
     const params: unknown[] = [organizationId];
     if (status) {
       sql += ` AND "status" = $2`;

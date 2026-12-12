@@ -1,3 +1,4 @@
+import { parsePagination } from '../../../../libs/validation';
 import { GetProductCommand } from '../../application/useCases/GetProduct';
 import { ListProductsCommand } from '../../application/useCases/ListProducts';
 import { SearchProductsCommand } from '../../application/useCases/SearchProducts';
@@ -31,13 +32,13 @@ export const productResolvers = {
       },
     ) => {
       const useCase = listProductsUseCase;
-      const command = new ListProductsCommand(
-        args.filters,
-        args.limit ?? 20,
-        args.offset ?? 0,
-        args.orderBy ?? 'createdAt',
-        args.orderDirection ?? 'desc',
-      );
+      const { limit, offset } = parsePagination({ limit: args.limit, offset: args.offset });
+      const command = new ListProductsCommand(args.filters, {
+        limit,
+        offset,
+        orderBy: args.orderBy ?? 'createdAt',
+        orderDirection: args.orderDirection ?? 'desc',
+      });
       return useCase.execute(command);
     },
 
@@ -52,11 +53,12 @@ export const productResolvers = {
       },
     ) => {
       const useCase = searchProductsUseCase;
+      const { limit, offset } = parsePagination({ limit: args.limit, offset: args.offset });
       const command = new SearchProductsCommand(
         args.query,
         args.filters,
-        args.limit ?? 20,
-        args.offset ?? 0,
+        limit,
+        offset,
         (args.orderBy as 'relevance' | 'price_asc' | 'price_desc' | 'newest' | 'name') ?? 'relevance',
       );
       return useCase.execute(command);

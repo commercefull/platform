@@ -210,7 +210,7 @@
   </section>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function deleteRule(ruleId) {
     if (!confirm('Delete this allocation rule?')) return;
     try {

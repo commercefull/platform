@@ -3,6 +3,7 @@ import { StoreCreditLedgerEntry } from '../../domain/entities/StoreCredit';
 import { ReturnNotFoundError } from '../../domain/errors/ReturnErrors';
 import type { ReturnRequestRepository, StoreCreditRepository } from '../../domain/repositories/ReturnRepository';
 import { eventBus } from '../../../../libs/events/eventBus';
+import { query, withTransaction } from '../../../../libs/db';
 import { logger } from '../../../../libs/logger';
 
 export class CompleteReturnRequestUseCase {
@@ -11,8 +12,8 @@ export class CompleteReturnRequestUseCase {
     private storeCreditRepo: StoreCreditRepository,
   ) {}
 
-  async execute(returnId: string): Promise<ReturnRequest> {
-    const returnRequest = await this.returnRepo.findById(returnId);
+  async execute(returnId: string, organizationId?: string): Promise<ReturnRequest> {
+    const returnRequest = await this.returnRepo.findById(returnId, organizationId);
     if (!returnRequest) throw new ReturnNotFoundError(returnId);
 
     returnRequest.complete();
@@ -20,19 +21,24 @@ export class CompleteReturnRequestUseCase {
     if (!updated) throw new ReturnNotFoundError(returnId);
 
     if (updated.returnType === 'storeCredit' && updated.customerId) {
-      const balanceCents = await this.storeCreditRepo.getBalance(updated.customerId);
-      const creditAmountCents = updated.totalRefundAmount;
-      const newBalance = balanceCents.balanceCents + creditAmountCents;
-      const entry = StoreCreditLedgerEntry.create({
-        customerId: updated.customerId,
-        entryType: 'credit',
-        referenceType: 'return',
-        referenceId: updated.orderReturnId,
-        amountCents: creditAmountCents,
-        balanceAfterCents: newBalance,
-        reason: `Store credit from return ${updated.returnNumber}`,
+      // INT-04: same per-customer advisory lock as DebitStoreCredit — issuance
+      // serializes with debits so the ledger stays consistent.
+      const customerId = updated.customerId;
+      await withTransaction(async () => {
+        await query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`storeCredit:${customerId}`]);
+        const balanceCents = await this.storeCreditRepo.getBalance(customerId);
+        const creditAmountCents = updated.totalRefundAmount;
+        const entry = StoreCreditLedgerEntry.create({
+          customerId,
+          entryType: 'credit',
+          referenceType: 'return',
+          referenceId: updated.orderReturnId,
+          amountCents: creditAmountCents,
+          balanceAfterCents: balanceCents.balanceCents + creditAmountCents,
+          reason: `Store credit from return ${updated.returnNumber}`,
+        });
+        await this.storeCreditRepo.addEntry(entry);
       });
-      await this.storeCreditRepo.addEntry(entry);
     }
 
     eventBus.emit('return.completed', {

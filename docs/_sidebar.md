@@ -22,6 +22,7 @@
   - [Market Launch](guides/market-launch.md)
   - [Migrating From Shopify](guides/migrating-from-shopify.md)
   - [Module Registry](guides/module-registry.md)
+  - [Observability](guides/observability.md)
   - [Order Management](guides/order-management.md)
   - [Organization Setup](guides/organization-setup.md)
   - [Payments Setup](guides/payments-setup.md)

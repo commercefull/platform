@@ -3,6 +3,7 @@ import { Table, ProductAttribute } from '../../../../libs/db/types';
 import { ProductValidationError, FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductAttribute as DbProductAttribute } from '../../../../libs/db/types';
 
+import { PRODUCT_ATTRIBUTE_COLUMNS } from 'libs/db/columns';
 // Use ProductAttribute type directly from libs/db/types.ts
 export type { ProductAttribute };
 
@@ -16,24 +17,29 @@ type AttributeUpdateProps = Partial<AttributeCreateProps>;
 
 export class AttributeRepo {
   async findOne(id: string): Promise<ProductAttribute | null> {
-    return queryOne<DbProductAttribute>(`SELECT * FROM "${Table.ProductAttribute}" WHERE "productAttributeId" = $1`, [id]);
+    return queryOne<DbProductAttribute>(
+      `SELECT ${PRODUCT_ATTRIBUTE_COLUMNS} FROM "${Table.ProductAttribute}" WHERE "productAttributeId" = $1`,
+      [id],
+    );
   }
 
   async findAll(): Promise<ProductAttribute[]> {
-    return (await query<DbProductAttribute[]>(`SELECT * FROM "${Table.ProductAttribute}" ORDER BY "name" ASC`)) || [];
+    return (
+      (await query<DbProductAttribute[]>(`SELECT ${PRODUCT_ATTRIBUTE_COLUMNS} FROM "${Table.ProductAttribute}" ORDER BY "name" ASC`)) || []
+    );
   }
 
   async findByGroup(groupId: string): Promise<ProductAttribute[]> {
     return (
       (await query<DbProductAttribute[]>(
-        `SELECT * FROM "${Table.ProductAttribute}" WHERE "groupId" = $1 ORDER BY "position" ASC, "name" ASC`,
+        `SELECT ${PRODUCT_ATTRIBUTE_COLUMNS} FROM "${Table.ProductAttribute}" WHERE "groupId" = $1 ORDER BY "position" ASC, "name" ASC`,
         [groupId],
       )) || []
     );
   }
 
   async findByCode(code: string): Promise<ProductAttribute | null> {
-    return queryOne<DbProductAttribute>(`SELECT * FROM "${Table.ProductAttribute}" WHERE "code" = $1`, [code]);
+    return queryOne<DbProductAttribute>(`SELECT ${PRODUCT_ATTRIBUTE_COLUMNS} FROM "${Table.ProductAttribute}" WHERE "code" = $1`, [code]);
   }
 
   async create(attribute: AttributeCreateProps): Promise<ProductAttribute> {

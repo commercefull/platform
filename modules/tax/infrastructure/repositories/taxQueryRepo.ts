@@ -24,6 +24,7 @@ import type {
   CustomerTaxExemption as DbCustomerTaxExemption,
 } from '../../../../libs/db/types';
 
+import { CUSTOMER_TAX_EXEMPTION_COLUMNS, TAX_CATEGORY_COLUMNS, TAX_RATE_COLUMNS, TAX_ZONE_COLUMNS } from 'libs/db/columns';
 // ============================================================================
 // Table Constants
 // ============================================================================
@@ -47,7 +48,7 @@ import type {
 class TaxQueryRepo {
   // Tax Rate query methods
   async findTaxRateById(id: string): Promise<TaxRate | null> {
-    const result = await queryOne<DbTaxRate>(`SELECT * FROM "taxRate" WHERE "taxRateId" = $1`, [id]);
+    const result = await queryOne<DbTaxRate>(`SELECT ${TAX_RATE_COLUMNS} FROM "taxRate" WHERE "taxRateId" = $1`, [id]);
     if (!result) return null;
     return { ...result, id: result.taxRateId, rate: Number(result.rate) } as TaxRate;
   }
@@ -86,9 +87,7 @@ class TaxQueryRepo {
 
   async findTaxRatesByCategoryAndZone(categoryId: string, zoneId: string, status: TaxRate['isActive'] = true): Promise<TaxRate[]> {
     const results = await query<DbTaxRate[]>(
-      `SELECT * 
-       FROM "taxRate" 
-       WHERE "taxCategoryId" = $1 
+      `SELECT ${TAX_RATE_COLUMNS} FROM "taxRate" WHERE "taxCategoryId" = $1 
        AND "taxZoneId" = $2 
        AND "isActive" = $3
        ORDER BY "priority" DESC, "rate" ASC`,
@@ -100,22 +99,20 @@ class TaxQueryRepo {
 
   // Tax Zone query methods
   async findTaxZoneById(id: string): Promise<TaxZone | null> {
-    const result = await queryOne<DbTaxZone>(`SELECT * FROM "taxZone" WHERE "taxZoneId" = $1`, [id]);
+    const result = await queryOne<DbTaxZone>(`SELECT ${TAX_ZONE_COLUMNS} FROM "taxZone" WHERE "taxZoneId" = $1`, [id]);
     if (!result) return null;
     return { ...result, id: result.taxZoneId } as TaxZone;
   }
 
   async findTaxZoneByCode(code: string): Promise<TaxZone | null> {
-    const result = await queryOne<DbTaxZone>(`SELECT * FROM "taxZone" WHERE "code" = $1`, [code]);
+    const result = await queryOne<DbTaxZone>(`SELECT ${TAX_ZONE_COLUMNS} FROM "taxZone" WHERE "code" = $1`, [code]);
     if (!result) return null;
     return { ...result, id: result.taxZoneId } as TaxZone;
   }
 
   async findAllTaxZones(status: TaxZone['isActive'] = true, limit: number = 50, offset: number = 0): Promise<TaxZone[]> {
     const results = await query<DbTaxZone[]>(
-      `SELECT * 
-       FROM "taxZone" 
-       WHERE "isActive" = $1
+      `SELECT ${TAX_ZONE_COLUMNS} FROM "taxZone" WHERE "isActive" = $1
        ORDER BY "isDefault" DESC, "name" ASC
        LIMIT $2 OFFSET $3`,
       [status, limit, offset],
@@ -138,8 +135,7 @@ class TaxQueryRepo {
    */
   async findTaxZonesForAddress(country: string, state?: string, postalCode?: string, city?: string): Promise<TaxZone[]> {
     let sql = `
-      SELECT * FROM "taxZone"
-      WHERE "isActive" = true
+      SELECT ${TAX_ZONE_COLUMNS} FROM "taxZone" WHERE "isActive" = true
       AND "countries" @> $1::jsonb
     `;
 
@@ -173,22 +169,20 @@ class TaxQueryRepo {
 
   // Tax Category query methods
   async findTaxCategoryById(id: string): Promise<TaxCategory | null> {
-    const result = await queryOne<DbTaxCategory>(`SELECT * FROM "taxCategory" WHERE "taxCategoryId" = $1`, [id]);
+    const result = await queryOne<DbTaxCategory>(`SELECT ${TAX_CATEGORY_COLUMNS} FROM "taxCategory" WHERE "taxCategoryId" = $1`, [id]);
     if (!result) return null;
     return { ...result, id: result.taxCategoryId } as TaxCategory;
   }
 
   async findTaxCategoryByCode(code: string): Promise<TaxCategory | null> {
-    const result = await queryOne<DbTaxCategory>(`SELECT * FROM "taxCategory" WHERE "code" = $1`, [code]);
+    const result = await queryOne<DbTaxCategory>(`SELECT ${TAX_CATEGORY_COLUMNS} FROM "taxCategory" WHERE "code" = $1`, [code]);
     if (!result) return null;
     return { ...result, id: result.taxCategoryId } as TaxCategory;
   }
 
   async findAllTaxCategories(status: TaxCategory['isActive'] = true, limit: number = 50, offset: number = 0): Promise<TaxCategory[]> {
     const results = await query<DbTaxCategory[]>(
-      `SELECT * 
-       FROM "taxCategory" 
-       WHERE "isActive" = $1
+      `SELECT ${TAX_CATEGORY_COLUMNS} FROM "taxCategory" WHERE "isActive" = $1
        ORDER BY "sortOrder" ASC, "name" ASC
        LIMIT $2 OFFSET $3`,
       [status, limit, offset],
@@ -199,9 +193,7 @@ class TaxQueryRepo {
 
   async findDefaultTaxCategory(): Promise<TaxCategory | null> {
     const result = await queryOne<DbTaxCategory>(
-      `SELECT *
-       FROM "taxCategory"
-       WHERE "isDefault" = true AND "isActive" = true
+      `SELECT ${TAX_CATEGORY_COLUMNS} FROM "taxCategory" WHERE "isDefault" = true AND "isActive" = true
        LIMIT 1`,
     );
     if (!result) return null;
@@ -212,9 +204,7 @@ class TaxQueryRepo {
   async findCustomerTaxExemptions(customerId: string, status: TaxExemptionStatus = 'approved'): Promise<CustomerTaxExemption[]> {
     try {
       const results = await query<DbCustomerTaxExemption[]>(
-        `SELECT * 
-         FROM "customerTaxExemption" 
-         WHERE "customerId" = $1 
+        `SELECT ${CUSTOMER_TAX_EXEMPTION_COLUMNS} FROM "customerTaxExemption" WHERE "customerId" = $1 
          AND "status" = $2
          AND ("expiryDate" IS NULL OR "expiryDate" > CURRENT_TIMESTAMP)
          ORDER BY "startDate" DESC`,
@@ -251,9 +241,7 @@ class TaxQueryRepo {
     status: TaxExemptionStatus = 'active',
   ): Promise<CustomerTaxExemption[]> {
     const results = await query<DbCustomerTaxExemption[]>(
-      `SELECT *
-       FROM "customerTaxExemption"
-       WHERE "customerId" = $1
+      `SELECT ${CUSTOMER_TAX_EXEMPTION_COLUMNS} FROM "customerTaxExemption" WHERE "customerId" = $1
        AND ("applicableTaxCategoryIds" IS NULL OR "applicableTaxCategoryIds" ? $2)
        AND "status" = $3
        AND ("expiryDate" IS NULL OR "expiryDate" > CURRENT_TIMESTAMP)
@@ -273,7 +261,7 @@ class TaxQueryRepo {
    * Epic F — admin exemption management screen.
    */
   async findAllTaxExemptions(status?: TaxExemptionStatus, limit = 50, offset = 0): Promise<CustomerTaxExemption[]> {
-    let sql = `SELECT * FROM "customerTaxExemption"`;
+    let sql = `SELECT ${CUSTOMER_TAX_EXEMPTION_COLUMNS} FROM "customerTaxExemption"`;
     const params: unknown[] = [];
     if (status) {
       sql += ` WHERE "status" = $1`;

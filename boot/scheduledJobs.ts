@@ -7,9 +7,10 @@
  * modules so libs/jobs stays free of module imports.
  */
 
-import { cronScheduler } from '../libs/jobs/cronScheduler';
+import { cronScheduler, recoverDurableJobs } from '../libs/jobs/cronScheduler';
 import type { ScheduledJobDefinition } from '../libs/jobs/cronScheduler';
 import { moduleRegistry } from './moduleManifests';
+import { logger } from '../libs/logger';
 
 import { scheduledJobs as inventoryJobs } from '../modules/inventory/scheduledJobs';
 import { scheduledJobs as identityJobs } from '../modules/identity/scheduledJobs';
@@ -44,4 +45,7 @@ export const initializeScheduledJobs = (): void => {
       cronScheduler.registerJob(job.id, job.name, job.handler, job.intervalMs, job.startImmediately);
     }
   }
+
+  // INT-04: re-enqueue durable jobs left pending by a restart — creators are now registered.
+  void recoverDurableJobs().catch(err => logger.warn('durable job recovery skipped', { error: String(err) }));
 };

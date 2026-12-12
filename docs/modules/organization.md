@@ -78,8 +78,8 @@ The Organization module manages organization accounts. It handles organization p
 | GET    | `/business/organizations/:organizationId/addresses`                   | `asyncHandler(getOrganizationAddresses)`      | —           |
 | POST   | `/business/organizations/:organizationId/addresses`                   | `asyncHandler(addOrganizationAddress)`        | —           |
 | PUT    | `/business/organizations/:organizationId/addresses/:addressId`        | `asyncHandler(updateOrganizationAddress)`     | —           |
-| GET    | `/business/organizations/:organizationId/payment-info`                | `asyncHandler(getOrganizationPaymentInfo)`    | —           |
-| POST   | `/business/organizations/:organizationId/payment-info`                | `asyncHandler(addOrganizationPaymentInfo)`    | —           |
-| PUT    | `/business/organizations/:organizationId/payment-info/:paymentInfoId` | `asyncHandler(updateOrganizationPaymentInfo)` | —           |
+| GET    | `/business/organizations/:organizationId/payment-info`                | `requirePermission('organization', 'update')` | —           |
+| POST   | `/business/organizations/:organizationId/payment-info`                | `requirePermission('organization', 'update')` | —           |
+| PUT    | `/business/organizations/:organizationId/payment-info/:paymentInfoId` | `requirePermission('organization', 'update')` | —           |
 
 <!-- GENERATED:ENDPOINTS:END -->

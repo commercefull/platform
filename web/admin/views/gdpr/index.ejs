@@ -205,7 +205,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= cspNonce %>">
   async function processRequest(requestId) {
     if (!confirm('<%= t("gdpr:confirmProcessRequest") %>')) return;
     const res = await fetch(`/admin/gdpr/requests/${requestId}/process`, { method: 'POST' });

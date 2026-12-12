@@ -7,6 +7,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpNext, HttpRequest, HttpResponse } from 'libs/http';
 import { manageBundlesUseCase } from '../../application/useCases/wired';
 import { BundleType, ProductBundle, BundleItem } from '../../application/wired';
+import { parsePagination } from 'libs/validation';
 
 type AsyncHandler = (req: HttpRequest, res: HttpResponse, _next: HttpNext) => Promise<void>;
 
@@ -18,7 +19,7 @@ export const getBundles: AsyncHandler = async (req, res, _next) => {
   const { bundleType, isActive, limit, offset } = req.query;
   const result = await manageBundlesUseCase.listBundles(
     { bundleType: bundleType as BundleType | undefined, isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };

@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreatePricingError } from '../../domain/errors/PricingErrors';
 import type { PricingPriceList as DbPricingPriceList } from '../../../../libs/db/types';
 
+import { PRICING_PRICE_LIST_COLUMNS } from 'libs/db/columns';
 export interface PriceList {
   priceListId: string;
   createdAt: Date;
@@ -34,17 +35,22 @@ export type PriceListUpdateParams = Partial<Omit<PriceList, 'priceListId' | 'cre
 
 class PriceListRepo {
   async findById(id: string): Promise<PriceList | null> {
-    const row = await queryOne<DbPricingPriceList>(`SELECT * FROM "pricingPriceList" WHERE "priceListId" = $1`, [id]);
+    const row = await queryOne<DbPricingPriceList>(
+      `SELECT ${PRICING_PRICE_LIST_COLUMNS} FROM "pricingPriceList" WHERE "priceListId" = $1`,
+      [id],
+    );
     return row ? rowToPriceList(row) : null;
   }
 
   async findByName(name: string): Promise<PriceList | null> {
-    const row = await queryOne<DbPricingPriceList>(`SELECT * FROM "pricingPriceList" WHERE "name" = $1`, [name]);
+    const row = await queryOne<DbPricingPriceList>(`SELECT ${PRICING_PRICE_LIST_COLUMNS} FROM "pricingPriceList" WHERE "name" = $1`, [
+      name,
+    ]);
     return row ? rowToPriceList(row) : null;
   }
 
   async findAll(activeOnly = false): Promise<PriceList[]> {
-    let sql = `SELECT * FROM "pricingPriceList"`;
+    let sql = `SELECT ${PRICING_PRICE_LIST_COLUMNS} FROM "pricingPriceList"`;
     if (activeOnly) {
       sql += ` WHERE "isActive" = true AND ("startDate" IS NULL OR "startDate" <= $1) AND ("endDate" IS NULL OR "endDate" >= $1)`;
       const rows = await query<DbPricingPriceList[]>(sql, [unixTimestamp()]);

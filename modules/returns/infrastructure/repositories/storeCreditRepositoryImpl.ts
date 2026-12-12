@@ -6,6 +6,12 @@ import type { StoreCreditEntryType, CustomerStoreCreditBalance } from '../../dom
 import { ReturnValidationError } from '../../domain/errors/ReturnErrors';
 import type { StoreCreditLedger as DbStoreCreditLedger } from '../../../../libs/db/types';
 
+import { STORE_CREDIT_LEDGER_COLUMNS } from 'libs/db/columns';
+
+/** Signed contribution of a ledger entry to the running balance. */
+const balanceDelta = (entryType: StoreCreditEntryType, amountCents: number): number =>
+  entryType === 'debit' || entryType === 'expiry' ? -amountCents : amountCents;
+
 export class StoreCreditRepositoryImpl implements StoreCreditRepository {
   async getBalance(customerId: string): Promise<CustomerStoreCreditBalance> {
     const row = await queryOne<{
@@ -39,6 +45,7 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
 
   async addEntry(entry: StoreCreditLedgerEntry): Promise<StoreCreditLedgerEntry> {
     const props = entry.toJSON();
+    const delta = balanceDelta(props.entryType, props.amountCents);
     const row = await queryOne<{
       storeCreditLedgerId: string;
       customerId: string;
@@ -59,7 +66,17 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
         "customerId", "entryType", "referenceType", "referenceId",
         "amountCents", "balanceAfterCents", "currencyCode", "reason", "notes",
         "createdBy", "expiresAt", "createdAt", "updatedAt"
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      )
+      SELECT $1, $2, $3, $4, $5,
+             /* INT-04: balance computed atomically with the row insert —
+                a correlated read would race a concurrent entry. The signed
+                delta for this row ($13) is computed app-side. */
+             COALESCE((SELECT SUM(CASE WHEN "entryType" = 'credit' THEN "amountCents"
+                                       WHEN "entryType" IN ('debit', 'expiry') THEN -"amountCents"
+                                       ELSE 0 END)
+                       FROM "storeCreditLedger" WHERE "customerId" = $1), 0)
+               + $13,
+             $6, $7, $8, $9, $10, $11, $12
        RETURNING *`,
       [
         props.customerId,
@@ -67,7 +84,6 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
         props.referenceType ?? null,
         props.referenceId ?? null,
         props.amountCents,
-        props.balanceAfterCents,
         props.currency,
         props.reason ?? null,
         props.notes ?? null,
@@ -75,6 +91,7 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
         props.expiresAt ?? null,
         props.createdAt,
         props.updatedAt,
+        delta,
       ],
     );
     if (!row) throw new ReturnValidationError('Failed to create store credit entry');
@@ -96,7 +113,7 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
 
   async getLedger(customerId: string, limit = 50): Promise<StoreCreditLedgerEntry[]> {
     const rows = await query<DbStoreCreditLedger[]>(
-      `SELECT * FROM "storeCreditLedger" WHERE "customerId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
+      `SELECT ${STORE_CREDIT_LEDGER_COLUMNS} FROM "storeCreditLedger" WHERE "customerId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
       [customerId, limit],
     );
     return (rows || []).map((row: Record<string, unknown>) =>
@@ -120,10 +137,10 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
   }
 
   async findByReference(referenceType: string, referenceId: string): Promise<StoreCreditLedgerEntry | null> {
-    const row = await queryOne<DbStoreCreditLedger>(`SELECT * FROM "storeCreditLedger" WHERE "referenceType" = $1 AND "referenceId" = $2`, [
-      referenceType,
-      referenceId,
-    ]);
+    const row = await queryOne<DbStoreCreditLedger>(
+      `SELECT ${STORE_CREDIT_LEDGER_COLUMNS} FROM "storeCreditLedger" WHERE "referenceType" = $1 AND "referenceId" = $2`,
+      [referenceType, referenceId],
+    );
     if (!row) return null;
     return StoreCreditLedgerEntry.reconstitute({
       storeCreditLedgerId: row.storeCreditLedgerId as string,

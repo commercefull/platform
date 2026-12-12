@@ -1,6 +1,7 @@
 import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { query, queryOne } from '../../../../libs/db';
+import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 import {
   createReturnRequestUseCase,
   approveReturnRequestUseCase,
@@ -16,18 +17,25 @@ import {
   getStoreCreditLedgerUseCase,
   debitStoreCreditUseCase,
 } from '../../application/useCases/wired';
+import { parsePagination } from 'libs/validation';
 
 class ReturnController {
   listReturns = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+    const organizationId = resolveOrganizationId(req.user);
+    if (!organizationId) {
+      jsonResponse(res, 403, { success: false, message: 'Forbidden: organization scope required' });
+      return;
+    }
     const status = req.query.status as string | undefined;
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
-    const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
-    const returns = await listReturnRequestsUseCase.execute(status, limit, offset);
-    jsonResponse(res, 200, { success: true, data: returns.map(r => r.toJSON()) });
+    const limit = parsePagination(req.query, 50).limit;
+    const offset = req.query.offset ? parsePagination(req.query).offset : 0;
+    const cursor = req.query.cursor as string | undefined;
+    const result = await listReturnRequestsUseCase.execute(status, limit, offset, organizationId, cursor);
+    jsonResponse(res, 200, { success: true, data: result.returns.map(r => r.toJSON()), nextCursor: result.nextCursor });
   };
 
   getReturn = async (req: HttpRequest<{ returnId: string }>, res: HttpResponse): Promise<void> => {
-    const returnRequest = await getReturnRequestUseCase.execute(req.params.returnId);
+    const returnRequest = await getReturnRequestUseCase.execute(req.params.returnId, resolveOrganizationId(req.user));
     jsonResponse(res, 200, { success: true, data: returnRequest.toJSON() });
   };
 
@@ -130,7 +138,7 @@ class ReturnController {
     req: HttpRequest<{ returnId: string }, Record<string, never>, { rmaNumber?: string }>,
     res: HttpResponse,
   ): Promise<void> => {
-    const result = await approveReturnRequestUseCase.execute(req.params.returnId, req.body?.rmaNumber);
+    const result = await approveReturnRequestUseCase.execute(req.params.returnId, req.body?.rmaNumber, resolveOrganizationId(req.user));
     jsonResponse(res, 200, { success: true, data: result.toJSON() });
   };
 
@@ -138,7 +146,7 @@ class ReturnController {
     req: HttpRequest<{ returnId: string }, Record<string, never>, { reason?: string }>,
     res: HttpResponse,
   ): Promise<void> => {
-    const result = await denyReturnRequestUseCase.execute(req.params.returnId, req.body?.reason);
+    const result = await denyReturnRequestUseCase.execute(req.params.returnId, req.body?.reason, resolveOrganizationId(req.user));
     jsonResponse(res, 200, { success: true, data: result.toJSON() });
   };
 
@@ -146,12 +154,17 @@ class ReturnController {
     req: HttpRequest<{ returnId: string }, Record<string, never>, { trackingNumber?: string; trackingUrl?: string }>,
     res: HttpResponse,
   ): Promise<void> => {
-    const result = await markReturnInTransitUseCase.execute(req.params.returnId, req.body?.trackingNumber, req.body?.trackingUrl);
+    const result = await markReturnInTransitUseCase.execute(
+      req.params.returnId,
+      req.body?.trackingNumber,
+      req.body?.trackingUrl,
+      resolveOrganizationId(req.user),
+    );
     jsonResponse(res, 200, { success: true, data: result.toJSON() });
   };
 
   markReceived = async (req: HttpRequest<{ returnId: string }>, res: HttpResponse): Promise<void> => {
-    const result = await markReturnReceivedUseCase.execute(req.params.returnId);
+    const result = await markReturnReceivedUseCase.execute(req.params.returnId, resolveOrganizationId(req.user));
     jsonResponse(res, 200, { success: true, data: result.toJSON() });
   };
 
@@ -163,12 +176,17 @@ class ReturnController {
     >,
     res: HttpResponse,
   ): Promise<void> => {
-    const result = await completeReturnInspectionUseCase.execute(req.params.returnId, req.body?.passedItems, req.body?.failedItems);
+    const result = await completeReturnInspectionUseCase.execute(
+      req.params.returnId,
+      req.body?.passedItems,
+      req.body?.failedItems,
+      resolveOrganizationId(req.user),
+    );
     jsonResponse(res, 200, { success: true, data: result.toJSON() });
   };
 
   completeReturn = async (req: HttpRequest<{ returnId: string }>, res: HttpResponse): Promise<void> => {
-    const result = await completeReturnRequestUseCase.execute(req.params.returnId);
+    const result = await completeReturnRequestUseCase.execute(req.params.returnId, resolveOrganizationId(req.user));
     jsonResponse(res, 200, { success: true, data: result.toJSON() });
   };
 
@@ -176,7 +194,7 @@ class ReturnController {
     req: HttpRequest<{ returnId: string }, Record<string, never>, { reason?: string }>,
     res: HttpResponse,
   ): Promise<void> => {
-    const result = await cancelReturnRequestUseCase.execute(req.params.returnId, req.body?.reason);
+    const result = await cancelReturnRequestUseCase.execute(req.params.returnId, req.body?.reason, resolveOrganizationId(req.user));
     jsonResponse(res, 200, { success: true, data: result.toJSON() });
   };
 
@@ -196,7 +214,7 @@ class ReturnController {
       jsonResponse(res, 200, { success: true, data: [] });
       return;
     }
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+    const limit = parsePagination(req.query, 50).limit;
     const ledger = await getStoreCreditLedgerUseCase.execute(customerId, limit);
     jsonResponse(res, 200, { success: true, data: ledger.map(e => e.toJSON()) });
   };

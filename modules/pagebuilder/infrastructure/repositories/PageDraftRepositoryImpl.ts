@@ -8,15 +8,18 @@ import { PageDraft, PageDraftProps } from '../../domain/entities/PageDraft';
 import { PageDraftRepository } from '../../domain/repositories/PageDraftRepository';
 import { PageDraftValidationError } from '../../domain/errors/PageBuilderErrors';
 
+import { PAGEBUILDER_PAGE_DRAFT_COLUMNS } from 'libs/db/columns';
 export class PageDraftRepositoryImpl implements PageDraftRepository {
   async findById(draftId: string): Promise<PageDraft | null> {
-    const row = await queryOne<DbPageDraft>(`SELECT * FROM "pagebuilderPageDraft" WHERE "draftId" = $1`, [draftId]);
+    const row = await queryOne<DbPageDraft>(`SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "draftId" = $1`, [
+      draftId,
+    ]);
     return row ? this.mapToDraft(row) : null;
   }
 
   async findByPageId(pageId: string): Promise<PageDraft | null> {
     const row = await queryOne<DbPageDraft>(
-      `SELECT * FROM "pagebuilderPageDraft" WHERE "pageId" = $1 AND "status" != 'archived' ORDER BY "updatedAt" DESC LIMIT 1`,
+      `SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "pageId" = $1 AND "status" != 'archived' ORDER BY "updatedAt" DESC LIMIT 1`,
       [pageId],
     );
     return row ? this.mapToDraft(row) : null;
@@ -24,7 +27,7 @@ export class PageDraftRepositoryImpl implements PageDraftRepository {
 
   async findByStore(storeId: string): Promise<PageDraft[]> {
     const rows = await query<DbPageDraft[]>(
-      `SELECT * FROM "pagebuilderPageDraft" WHERE "storeId" = $1 AND "status" != 'archived' ORDER BY "updatedAt" DESC`,
+      `SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "storeId" = $1 AND "status" != 'archived' ORDER BY "updatedAt" DESC`,
       [storeId],
     );
     return (rows || []).map(row => this.mapToDraft(row));
@@ -32,7 +35,7 @@ export class PageDraftRepositoryImpl implements PageDraftRepository {
 
   async findByOrganization(organizationId: string): Promise<PageDraft[]> {
     const rows = await query<DbPageDraft[]>(
-      `SELECT * FROM "pagebuilderPageDraft" WHERE "organizationId" = $1 AND "status" != 'archived' ORDER BY "updatedAt" DESC`,
+      `SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "organizationId" = $1 AND "status" != 'archived' ORDER BY "updatedAt" DESC`,
       [organizationId],
     );
     return (rows || []).map(row => this.mapToDraft(row));
@@ -40,7 +43,7 @@ export class PageDraftRepositoryImpl implements PageDraftRepository {
 
   async findAll(): Promise<PageDraft[]> {
     const rows = await query<DbPageDraft[]>(
-      `SELECT * FROM "pagebuilderPageDraft" WHERE "status" != 'archived' ORDER BY "updatedAt" DESC`,
+      `SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "status" != 'archived' ORDER BY "updatedAt" DESC`,
       [],
     );
     return (rows || []).map(row => this.mapToDraft(row));
@@ -48,7 +51,7 @@ export class PageDraftRepositoryImpl implements PageDraftRepository {
 
   async findBySlug(slug: string, storeId: string): Promise<PageDraft | null> {
     const row = await queryOne<DbPageDraft>(
-      `SELECT * FROM "pagebuilderPageDraft" WHERE "slug" = $1 AND "storeId" = $2 AND "status" != 'archived' LIMIT 1`,
+      `SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "slug" = $1 AND "storeId" = $2 AND "status" != 'archived' LIMIT 1`,
       [slug, storeId],
     );
     return row ? this.mapToDraft(row) : null;
@@ -56,7 +59,7 @@ export class PageDraftRepositoryImpl implements PageDraftRepository {
 
   async findPublishedByStore(storeId: string): Promise<PageDraft[]> {
     const rows = await query<DbPageDraft[]>(
-      `SELECT * FROM "pagebuilderPageDraft" WHERE "storeId" = $1 AND "status" = 'published' ORDER BY "publishedAt" DESC`,
+      `SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "storeId" = $1 AND "status" = 'published' ORDER BY "publishedAt" DESC`,
       [storeId],
     );
     return (rows || []).map(row => this.mapToDraft(row));
@@ -64,7 +67,7 @@ export class PageDraftRepositoryImpl implements PageDraftRepository {
 
   async findPublishedBySlug(slug: string, storeId: string): Promise<PageDraft | null> {
     const row = await queryOne<DbPageDraft>(
-      `SELECT * FROM "pagebuilderPageDraft" WHERE "slug" = $1 AND "storeId" = $2 AND "status" = 'published' LIMIT 1`,
+      `SELECT ${PAGEBUILDER_PAGE_DRAFT_COLUMNS} FROM "pagebuilderPageDraft" WHERE "slug" = $1 AND "storeId" = $2 AND "status" = 'published' LIMIT 1`,
       [slug, storeId],
     );
     return row ? this.mapToDraft(row) : null;

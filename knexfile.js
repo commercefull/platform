@@ -65,6 +65,11 @@ const ssl =
       }
     : undefined;
 
+// Zero-downtime migration guards (staff review §7.4): a blocked DDL must never
+// queue behind a long read. lock_timeout aborts waiting for a lock quickly;
+// statement_timeout caps total statement time. Overridable per-env.
+const migrationGuards = `-c lock_timeout=${process.env.PG_MIGRATION_LOCK_TIMEOUT_MS || '3000'} -c statement_timeout=${process.env.PG_MIGRATION_STATEMENT_TIMEOUT_MS || '30000'}`;
+
 module.exports = {
   development: {
     client: 'pg',
@@ -74,6 +79,7 @@ module.exports = {
       user: process.env.POSTGRES_USER || 'postgres',
       password: process.env.POSTGRES_PASSWORD || 'postgres',
       database: process.env.POSTGRES_DB || 'commercefull_dev',
+      options: migrationGuards,
     },
     migrations: {
       directory: './migrations',
@@ -93,6 +99,7 @@ module.exports = {
       password: process.env.POSTGRES_PASSWORD,
       database: process.env.POSTGRES_DB || 'commercefull_staging',
       ssl,
+      options: migrationGuards,
     },
     migrations: {
       directory: './migrations',
@@ -114,6 +121,7 @@ module.exports = {
       password: process.env.POSTGRES_PASSWORD,
       database: process.env.POSTGRES_DB || 'commercefull_prod',
       ssl,
+      options: migrationGuards,
     },
     migrations: {
       directory: './migrations',

@@ -1,9 +1,11 @@
 import { createHttpRouter } from 'libs/http';
 import { asyncHandler } from '../../../../libs/asyncHandler';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import segmentController from '../controllers/segmentController';
 
 export const segmentBusinessRouter = createHttpRouter();
+segmentBusinessRouter.use('/segment', isOrganizationLoggedIn, requireResourceAccess('customer'), requireStoreAccess());
 
 // Segment CRUD
 segmentBusinessRouter.get('/segment', isOrganizationLoggedIn, asyncHandler(segmentController.listSegments));

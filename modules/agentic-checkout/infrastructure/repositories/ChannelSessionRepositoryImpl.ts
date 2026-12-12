@@ -17,6 +17,7 @@ import {
   type ChannelSessionStatus,
 } from '../../domain/entities/ChannelSession';
 
+import { AGENTIC_CHECKOUT_SESSION_COLUMNS } from 'libs/db/columns';
 function mapToEntity(row: DbAgenticCheckoutSession): ChannelSession {
   return ChannelSession.reconstitute({
     channelSessionId: row.agenticCheckoutSessionId,
@@ -81,14 +82,18 @@ class ChannelSessionRepositoryImpl implements ChannelSessionRepository {
   }
 
   async findById(channelSessionId: string): Promise<ChannelSession | null> {
-    const row = await queryOne<DbAgenticCheckoutSession>(`SELECT * FROM "agenticCheckoutSession" WHERE "agenticCheckoutSessionId" = $1`, [
-      channelSessionId,
-    ]);
+    const row = await queryOne<DbAgenticCheckoutSession>(
+      `SELECT ${AGENTIC_CHECKOUT_SESSION_COLUMNS} FROM "agenticCheckoutSession" WHERE "agenticCheckoutSessionId" = $1`,
+      [channelSessionId],
+    );
     return row ? mapToEntity(row) : null;
   }
 
   async findByCheckoutId(checkoutId: string): Promise<ChannelSession | null> {
-    const row = await queryOne<DbAgenticCheckoutSession>(`SELECT * FROM "agenticCheckoutSession" WHERE "checkoutId" = $1`, [checkoutId]);
+    const row = await queryOne<DbAgenticCheckoutSession>(
+      `SELECT ${AGENTIC_CHECKOUT_SESSION_COLUMNS} FROM "agenticCheckoutSession" WHERE "checkoutId" = $1`,
+      [checkoutId],
+    );
     return row ? mapToEntity(row) : null;
   }
 
@@ -97,7 +102,7 @@ class ChannelSessionRepositoryImpl implements ChannelSessionRepository {
     filters?: { status?: string; limit?: number; offset?: number },
   ): Promise<ChannelSession[]> {
     const params: unknown[] = [integrationId];
-    let sql = `SELECT * FROM "agenticCheckoutSession" WHERE "integrationId" = $1`;
+    let sql = `SELECT ${AGENTIC_CHECKOUT_SESSION_COLUMNS} FROM "agenticCheckoutSession" WHERE "integrationId" = $1`;
     if (filters?.status) {
       params.push(filters.status);
       sql += ` AND "status" = $${params.length}`;

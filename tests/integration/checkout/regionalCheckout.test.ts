@@ -8,7 +8,8 @@
  */
 
 import { AxiosInstance } from 'axios';
-import { createTestClient, loginTestUser, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestUser, loginTestAdmin, expectStatus } from '../testUtils';
+import { createTestClient } from '../testUtils';
 
 const PRODUCT_ID = '00000000-0000-0000-0000-000000000001';
 

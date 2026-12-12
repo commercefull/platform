@@ -6,9 +6,11 @@
 
 import { createHttpRouter } from 'libs/http';
 import { isOrganizationLoggedIn } from '../../../../libs/auth';
+import { requireResourceAccess, requirePermission, requireStoreAccess } from '../../../../libs/rbac/middleware';
 import { trackingController } from '../controllers/trackingController';
 
 const router = createHttpRouter();
+router.use('/tracking', isOrganizationLoggedIn, requireResourceAccess('tracking'), requireStoreAccess());
 
 // Config CRUD
 router.get('/tracking/config', isOrganizationLoggedIn, trackingController.getConfig);
@@ -29,7 +31,12 @@ router.post('/tracking/config/:storeId/mappings', isOrganizationLoggedIn, tracki
 router.delete('/tracking/config/:storeId/mappings/:sourceEvent', isOrganizationLoggedIn, trackingController.removeEventMapping);
 
 // Lifecycle
-router.post('/tracking/config/:storeId/activate', isOrganizationLoggedIn, trackingController.activate);
+router.post(
+  '/tracking/config/:storeId/activate',
+  requirePermission('tracking', 'update'),
+  isOrganizationLoggedIn,
+  trackingController.activate,
+);
 router.post('/tracking/config/:storeId/disable', isOrganizationLoggedIn, trackingController.disable);
 router.post('/tracking/config/:storeId/hash-pii', isOrganizationLoggedIn, trackingController.setHashPii);
 router.post('/tracking/config/:storeId/server-side', isOrganizationLoggedIn, trackingController.setServerSideEnabled);

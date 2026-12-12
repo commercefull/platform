@@ -49,63 +49,63 @@ The Localization feature manages multi-language support and regional settings. I
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                                   | Controller                                 | Description                                              |
-| ------ | ---------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
-| GET    | `/admin/settings/business`                                 | `asyncHandler(businessInfo)`               | Business Information                                     |
-| POST   | `/admin/settings/business`                                 | `asyncHandler(updateBusinessInfo)`         | —                                                        |
-| POST   | `/admin/settings/currencies`                               | `asyncHandler(createCurrency)`             | —                                                        |
-| PUT    | `/admin/settings/currencies/:currencyId`                   | `asyncHandler(updateCurrency)`             | —                                                        |
-| DELETE | `/admin/settings/currencies/:currencyId`                   | `asyncHandler(deleteCurrency)`             | —                                                        |
-| POST   | `/admin/settings/languages`                                | `asyncHandler(createLanguage)`             | Legacy settings routes (keep for backward compatibility) |
-| PUT    | `/admin/settings/languages/:languageId`                    | `asyncHandler(updateLanguage)`             | —                                                        |
-| DELETE | `/admin/settings/languages/:languageId`                    | `asyncHandler(deleteLanguage)`             | —                                                        |
-| GET    | `/admin/settings/localization`                             | `asyncHandler(localizationDashboard)`      | Localization                                             |
-| GET    | `/admin/settings/localization/currencies`                  | `asyncHandler(listCurrencies)`             | —                                                        |
-| POST   | `/admin/settings/localization/currencies`                  | `asyncHandler(createCurrencyLocalization)` | —                                                        |
-| POST   | `/admin/settings/localization/currencies/:currencyId`      | `asyncHandler(updateCurrencyLocalization)` | —                                                        |
-| DELETE | `/admin/settings/localization/currencies/:currencyId`      | `asyncHandler(deleteCurrencyLocalization)` | —                                                        |
-| GET    | `/admin/settings/localization/currencies/:currencyId/edit` | `asyncHandler(editCurrencyForm)`           | —                                                        |
-| GET    | `/admin/settings/localization/currencies/create`           | `asyncHandler(createCurrencyForm)`         | —                                                        |
-| GET    | `/admin/settings/localization/languages`                   | `asyncHandler(listLanguages)`              | —                                                        |
-| POST   | `/admin/settings/localization/languages`                   | `asyncHandler(createLanguageLocalization)` | —                                                        |
-| POST   | `/admin/settings/localization/languages/:languageId`       | `asyncHandler(updateLanguageLocalization)` | —                                                        |
-| DELETE | `/admin/settings/localization/languages/:languageId`       | `asyncHandler(deleteLanguageLocalization)` | —                                                        |
-| GET    | `/admin/settings/localization/languages/:languageId/edit`  | `asyncHandler(editLanguageForm)`           | —                                                        |
-| GET    | `/admin/settings/localization/languages/create`            | `asyncHandler(createLanguageForm)`         | —                                                        |
-| GET    | `/admin/settings/localization/regions`                     | `asyncHandler(listRegions)`                | —                                                        |
-| POST   | `/admin/settings/localization/regions`                     | `asyncHandler(createRegion)`               | —                                                        |
-| POST   | `/admin/settings/localization/regions/:regionId`           | `asyncHandler(updateRegion)`               | —                                                        |
-| DELETE | `/admin/settings/localization/regions/:regionId`           | `asyncHandler(deleteRegion)`               | —                                                        |
-| GET    | `/admin/settings/localization/regions/:regionId/edit`      | `asyncHandler(editRegionForm)`             | —                                                        |
-| GET    | `/admin/settings/localization/regions/create`              | `asyncHandler(createRegionForm)`           | —                                                        |
-| GET    | `/admin/settings/store`                                    | `asyncHandler(storeSettings)`              | Store Settings                                           |
-| POST   | `/admin/settings/store`                                    | `asyncHandler(updateStoreSettings)`        | —                                                        |
-| GET    | `/business/countries`                                      | `asyncHandler(getCountries)`               | Country CRUD                                             |
-| POST   | `/business/countries`                                      | `asyncHandler(createCountry)`              | —                                                        |
-| GET    | `/business/countries/:id`                                  | `asyncHandler(getCountryById)`             | —                                                        |
-| PUT    | `/business/countries/:id`                                  | `asyncHandler(updateCountry)`              | —                                                        |
-| DELETE | `/business/countries/:id`                                  | `asyncHandler(deleteCountry)`              | —                                                        |
-| POST   | `/business/countries/:id/activate`                         | `asyncHandler(activateCountry)`            | Country status management                                |
-| POST   | `/business/countries/:id/deactivate`                       | `asyncHandler(deactivateCountry)`          | —                                                        |
-| GET    | `/business/countries/code/:code`                           | `asyncHandler(getCountryByCode)`           | —                                                        |
-| GET    | `/business/countries/region/:region`                       | `asyncHandler(getCountriesByRegion)`       | —                                                        |
-| GET    | `/business/locales`                                        | `asyncHandler(getLocales)`                 | Locale CRUD                                              |
-| POST   | `/business/locales`                                        | `asyncHandler(createLocale)`               | —                                                        |
-| GET    | `/business/locales/:id`                                    | `asyncHandler(getLocaleById)`              | —                                                        |
-| PUT    | `/business/locales/:id`                                    | `asyncHandler(updateLocale)`               | —                                                        |
-| DELETE | `/business/locales/:id`                                    | `asyncHandler(deleteLocale)`               | —                                                        |
-| POST   | `/business/locales/:id/activate`                           | `asyncHandler(activateLocale)`             | —                                                        |
-| POST   | `/business/locales/:id/deactivate`                         | `asyncHandler(deactivateLocale)`           | —                                                        |
-| POST   | `/business/locales/:id/default`                            | `asyncHandler(setDefaultLocale)`           | Locale status management                                 |
-| GET    | `/business/locales/code/:code`                             | `asyncHandler(getLocaleByCode)`            | —                                                        |
-| GET    | `/business/locales/country/:countryCode`                   | `asyncHandler(getLocalesByCountry)`        | —                                                        |
-| GET    | `/business/locales/default`                                | `asyncHandler(getDefaultLocale)`           | —                                                        |
-| GET    | `/business/locales/language/:language`                     | `asyncHandler(getLocalesByLanguage)`       | —                                                        |
-| GET    | `/business/locales/statistics`                             | `asyncHandler(getLocaleStatistics)`        | —                                                        |
-| GET    | `/customer/localization/countries`                         | `asyncHandler(getActiveCountries)`         | —                                                        |
-| GET    | `/customer/localization/countries/:code`                   | `asyncHandler(getCountryByCode)`           | —                                                        |
-| GET    | `/customer/localization/detect`                            | `asyncHandler(detectLocale)`               | —                                                        |
-| GET    | `/customer/localization/locales`                           | `asyncHandler(getActiveLocales)`           | Public routes (no auth required)                         |
-| GET    | `/customer/localization/locales/:code`                     | `asyncHandler(getLocaleByCode)`            | —                                                        |
+| Method | Endpoint                                                   | Controller                                    | Description                                              |
+| ------ | ---------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
+| GET    | `/admin/settings/business`                                 | `asyncHandler(businessInfo)`                  | Business Information                                     |
+| POST   | `/admin/settings/business`                                 | `asyncHandler(updateBusinessInfo)`            | —                                                        |
+| POST   | `/admin/settings/currencies`                               | `asyncHandler(createCurrency)`                | —                                                        |
+| PUT    | `/admin/settings/currencies/:currencyId`                   | `asyncHandler(updateCurrency)`                | —                                                        |
+| DELETE | `/admin/settings/currencies/:currencyId`                   | `asyncHandler(deleteCurrency)`                | —                                                        |
+| POST   | `/admin/settings/languages`                                | `asyncHandler(createLanguage)`                | Legacy settings routes (keep for backward compatibility) |
+| PUT    | `/admin/settings/languages/:languageId`                    | `asyncHandler(updateLanguage)`                | —                                                        |
+| DELETE | `/admin/settings/languages/:languageId`                    | `asyncHandler(deleteLanguage)`                | —                                                        |
+| GET    | `/admin/settings/localization`                             | `asyncHandler(localizationDashboard)`         | Localization                                             |
+| GET    | `/admin/settings/localization/currencies`                  | `asyncHandler(listCurrencies)`                | —                                                        |
+| POST   | `/admin/settings/localization/currencies`                  | `asyncHandler(createCurrencyLocalization)`    | —                                                        |
+| POST   | `/admin/settings/localization/currencies/:currencyId`      | `asyncHandler(updateCurrencyLocalization)`    | —                                                        |
+| DELETE | `/admin/settings/localization/currencies/:currencyId`      | `asyncHandler(deleteCurrencyLocalization)`    | —                                                        |
+| GET    | `/admin/settings/localization/currencies/:currencyId/edit` | `asyncHandler(editCurrencyForm)`              | —                                                        |
+| GET    | `/admin/settings/localization/currencies/create`           | `asyncHandler(createCurrencyForm)`            | —                                                        |
+| GET    | `/admin/settings/localization/languages`                   | `asyncHandler(listLanguages)`                 | —                                                        |
+| POST   | `/admin/settings/localization/languages`                   | `asyncHandler(createLanguageLocalization)`    | —                                                        |
+| POST   | `/admin/settings/localization/languages/:languageId`       | `asyncHandler(updateLanguageLocalization)`    | —                                                        |
+| DELETE | `/admin/settings/localization/languages/:languageId`       | `asyncHandler(deleteLanguageLocalization)`    | —                                                        |
+| GET    | `/admin/settings/localization/languages/:languageId/edit`  | `asyncHandler(editLanguageForm)`              | —                                                        |
+| GET    | `/admin/settings/localization/languages/create`            | `asyncHandler(createLanguageForm)`            | —                                                        |
+| GET    | `/admin/settings/localization/regions`                     | `asyncHandler(listRegions)`                   | —                                                        |
+| POST   | `/admin/settings/localization/regions`                     | `asyncHandler(createRegion)`                  | —                                                        |
+| POST   | `/admin/settings/localization/regions/:regionId`           | `asyncHandler(updateRegion)`                  | —                                                        |
+| DELETE | `/admin/settings/localization/regions/:regionId`           | `asyncHandler(deleteRegion)`                  | —                                                        |
+| GET    | `/admin/settings/localization/regions/:regionId/edit`      | `asyncHandler(editRegionForm)`                | —                                                        |
+| GET    | `/admin/settings/localization/regions/create`              | `asyncHandler(createRegionForm)`              | —                                                        |
+| GET    | `/admin/settings/store`                                    | `asyncHandler(storeSettings)`                 | Store Settings                                           |
+| POST   | `/admin/settings/store`                                    | `asyncHandler(updateStoreSettings)`           | —                                                        |
+| GET    | `/business/countries`                                      | `asyncHandler(getCountries)`                  | Country CRUD                                             |
+| POST   | `/business/countries`                                      | `asyncHandler(createCountry)`                 | —                                                        |
+| GET    | `/business/countries/:id`                                  | `asyncHandler(getCountryById)`                | —                                                        |
+| PUT    | `/business/countries/:id`                                  | `asyncHandler(updateCountry)`                 | —                                                        |
+| DELETE | `/business/countries/:id`                                  | `asyncHandler(deleteCountry)`                 | —                                                        |
+| POST   | `/business/countries/:id/activate`                         | `requirePermission('localization', 'update')` | Country status management                                |
+| POST   | `/business/countries/:id/deactivate`                       | `requirePermission('localization', 'update')` | —                                                        |
+| GET    | `/business/countries/code/:code`                           | `asyncHandler(getCountryByCode)`              | —                                                        |
+| GET    | `/business/countries/region/:region`                       | `asyncHandler(getCountriesByRegion)`          | —                                                        |
+| GET    | `/business/locales`                                        | `asyncHandler(getLocales)`                    | Locale CRUD                                              |
+| POST   | `/business/locales`                                        | `asyncHandler(createLocale)`                  | —                                                        |
+| GET    | `/business/locales/:id`                                    | `asyncHandler(getLocaleById)`                 | —                                                        |
+| PUT    | `/business/locales/:id`                                    | `asyncHandler(updateLocale)`                  | —                                                        |
+| DELETE | `/business/locales/:id`                                    | `asyncHandler(deleteLocale)`                  | —                                                        |
+| POST   | `/business/locales/:id/activate`                           | `requirePermission('localization', 'update')` | —                                                        |
+| POST   | `/business/locales/:id/deactivate`                         | `requirePermission('localization', 'update')` | —                                                        |
+| POST   | `/business/locales/:id/default`                            | `asyncHandler(setDefaultLocale)`              | Locale status management                                 |
+| GET    | `/business/locales/code/:code`                             | `asyncHandler(getLocaleByCode)`               | —                                                        |
+| GET    | `/business/locales/country/:countryCode`                   | `asyncHandler(getLocalesByCountry)`           | —                                                        |
+| GET    | `/business/locales/default`                                | `asyncHandler(getDefaultLocale)`              | —                                                        |
+| GET    | `/business/locales/language/:language`                     | `asyncHandler(getLocalesByLanguage)`          | —                                                        |
+| GET    | `/business/locales/statistics`                             | `asyncHandler(getLocaleStatistics)`           | —                                                        |
+| GET    | `/customer/localization/countries`                         | `asyncHandler(getActiveCountries)`            | —                                                        |
+| GET    | `/customer/localization/countries/:code`                   | `asyncHandler(getCountryByCode)`              | —                                                        |
+| GET    | `/customer/localization/detect`                            | `asyncHandler(detectLocale)`                  | —                                                        |
+| GET    | `/customer/localization/locales`                           | `asyncHandler(getActiveLocales)`              | Public routes (no auth required)                         |
+| GET    | `/customer/localization/locales/:code`                     | `asyncHandler(getLocaleByCode)`               | —                                                        |
 
 <!-- GENERATED:ENDPOINTS:END -->

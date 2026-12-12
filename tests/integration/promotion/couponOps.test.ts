@@ -9,8 +9,9 @@
 
 import { AxiosInstance } from 'axios';
 import { randomUUID } from 'node:crypto';
-import { createTestClient, loginTestAdmin, expectStatus } from '../testUtils';
+import { loginTestAdmin, expectStatus } from '../testUtils';
 import { SEEDED_COUPON_CODE_PERCENTAGE, SEEDED_COUPON_CODE_FIXED } from './testUtils';
+import { createTestClient } from '../testUtils';
 
 describe('Coupon Apply/Redeem Tests', () => {
   let client: AxiosInstance;

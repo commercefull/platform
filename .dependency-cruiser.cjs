@@ -35,20 +35,49 @@ module.exports = {
     {
       name: 'infra-no-application-interface',
       severity: 'error',
-      comment: 'Infrastructure layer must not import from application or interface (except ACL adapters and composition roots bridging modules)',
+      comment:
+        'Infrastructure layer must not import from application or interface (except ACL adapters and composition roots bridging modules)',
       from: {
         path: 'modules/[^/]+/infrastructure/',
-        pathNot: [
-          'modules/[^/]+/infrastructure/acl/',
-          'modules/[^/]+/infrastructure/compositionRoot',
-        ],
+        pathNot: ['modules/[^/]+/infrastructure/acl/', 'modules/[^/]+/infrastructure/compositionRoot'],
       },
       to: {
         path: 'modules/[^/]+/(application|interface)/',
+        pathNot: ['modules/[^/]+/application/ports/'],
+      },
+    },
+    // Cross-module edges must go through sanctioned seams only — see
+    // docs/guidelines/module-integration.md. Enforced at error now that the
+    // backlog is down to 0.
+    {
+      name: 'no-cross-module-deep-imports',
+      severity: 'error',
+      comment: 'Cross-module deep imports must go through index.ts barrels, wired.ts singletons, or infrastructure/acl adapters.',
+      from: {
+        path: '^modules/([^/]+)/',
         pathNot: [
-          'modules/[^/]+/application/ports/',
+          '^modules/[^/]+/infrastructure/acl/',
+          '^modules/[^/]+/infrastructure/compositionRoot',
+          '^modules/[^/]+/application/.*wired\\.ts$',
         ],
       },
+      to: {
+        path: '^modules/(?!$1/)[^/]+/',
+        pathNot: ['^modules/[^/]+/index\\.ts$', '^modules/[^/]+/application/.*wired\\.ts$'],
+        // Type-only edges (entity/port types as vocabulary) are erased at
+        // runtime — no runtime coupling leak.
+        dependencyTypesNot: ['type-only'],
+      },
+    },
+    // Interface layer must never reach into another module's infrastructure —
+    // hard error even while the deeper warn backlog exists.
+    {
+      name: 'interface-no-cross-module-infra',
+      severity: 'error',
+      comment:
+        "Interface layer must never import another module's infrastructure — use the provider's index.ts barrel, wired use-case singletons, or an ACL adapter.",
+      from: { path: '^modules/([^/]+)/interface/' },
+      to: { path: '^modules/(?!$1/)[^/]+/infrastructure/' },
     },
     // Application must not depend on infrastructure or interface (directly)
     // Exception: wired.ts files are composition roots — they import concrete
@@ -57,22 +86,18 @@ module.exports = {
     {
       name: 'application-no-infra-interface',
       severity: 'error',
-      comment: 'Application layer must not import from infrastructure or interface directly — use ports. wired.ts composition roots are exempt.',
+      comment:
+        'Application layer must not import from infrastructure or interface directly — use ports. wired.ts composition roots are exempt.',
       from: {
         path: 'modules/[^/]+/application/',
-        pathNot: [
-          'modules/[^/]+/application/wired\\.ts$',
-          'modules/[^/]+/application/useCases/wired\\.ts$',
-        ],
+        pathNot: ['modules/[^/]+/application/wired\\.ts$', 'modules/[^/]+/application/useCases/wired\\.ts$'],
       },
       to: {
         path: 'modules/[^/]+/(infrastructure|interface)/',
         pathNot: [
-          'modules/[^/]+/infrastructure/index(?:\\.ts|\\.js)?$',
           'modules/[^/]+/infrastructure/acl/',
           'modules/[^/]+/infrastructure/services/',
           'modules/[^/]+/infrastructure/compositionRoot',
-          'modules/[^/]+/interface/controllers/',
         ],
       },
     },
@@ -81,13 +106,11 @@ module.exports = {
     {
       name: 'application-no-infra-repos',
       severity: 'error',
-      comment: 'Application layer must not import from infrastructure/repositories — use domain/repositories interfaces. wired.ts composition roots are exempt.',
+      comment:
+        'Application layer must not import from infrastructure/repositories — use domain/repositories interfaces. wired.ts composition roots are exempt.',
       from: {
         path: 'modules/[^/]+/application/',
-        pathNot: [
-          'modules/[^/]+/application/wired\\.ts$',
-          'modules/[^/]+/application/useCases/wired\\.ts$',
-        ],
+        pathNot: ['modules/[^/]+/application/wired\\.ts$', 'modules/[^/]+/application/useCases/wired\\.ts$'],
       },
       to: {
         path: 'modules/[^/]+/infrastructure/repositories/',
@@ -171,7 +194,8 @@ module.exports = {
       comment: 'Module is not reachable from any entry point',
       from: {
         orphan: true,
-        pathNot: '(__mocks__|\\.test\\.|\\.spec\\.|tests/|seeds/|migrations/|scripts/|tailwind\\.config\\.|postcss\\.config\\.|knexfile\\.|jest\\.config\\.|eslint\\.config\\.|\\.dependency-cruiser\\.|pm2\\.config\\.|commitlint\\.config\\.)',
+        pathNot:
+          '(__mocks__|\\.test\\.|\\.spec\\.|tests/|seeds/|migrations/|scripts/|tailwind\\.config\\.|postcss\\.config\\.|knexfile\\.|jest\\.config\\.|eslint\\.config\\.|\\.dependency-cruiser\\.|pm2\\.config\\.|commitlint\\.config\\.)',
       },
       to: {},
     },

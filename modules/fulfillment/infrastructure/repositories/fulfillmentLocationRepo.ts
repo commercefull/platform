@@ -79,15 +79,22 @@ async function create(params: CreateFulfillmentLocationParams): Promise<Fulfillm
 }
 
 async function findById(locationId: string): Promise<FulfillmentLocation | null> {
-  return queryOne<DbFulfillmentLocation>('SELECT * FROM "fulfillmentLocation" WHERE "fulfillmentLocationId" = $1', [locationId]);
+  return queryOne<DbFulfillmentLocation>(
+    'SELECT "fulfillmentLocationId", "organizationId", "type", "name", "code", "addressId", "timezone", "sellerId", "isActive", "capabilities", "operatingHours", "latitude", "longitude", "createdAt", "updatedAt" FROM "fulfillmentLocation" WHERE "fulfillmentLocationId" = $1',
+    [locationId],
+  );
 }
 
 async function findByCode(code: string): Promise<FulfillmentLocation | null> {
-  return queryOne<DbFulfillmentLocation>('SELECT * FROM "fulfillmentLocation" WHERE "code" = $1', [code]);
+  return queryOne<DbFulfillmentLocation>(
+    'SELECT "fulfillmentLocationId", "organizationId", "type", "name", "code", "addressId", "timezone", "sellerId", "isActive", "capabilities", "operatingHours", "latitude", "longitude", "createdAt", "updatedAt" FROM "fulfillmentLocation" WHERE "code" = $1',
+    [code],
+  );
 }
 
 async function findByOrganization(organizationId: string, options?: { type?: string; isActive?: boolean }): Promise<FulfillmentLocation[]> {
-  let sql = 'SELECT * FROM "fulfillmentLocation" WHERE "organizationId" = $1';
+  let sql =
+    'SELECT "fulfillmentLocationId", "organizationId", "type", "name", "code", "addressId", "timezone", "sellerId", "isActive", "capabilities", "operatingHours", "latitude", "longitude", "createdAt", "updatedAt" FROM "fulfillmentLocation" WHERE "organizationId" = $1';
   const params: unknown[] = [organizationId];
   let paramIndex = 2;
 
@@ -108,7 +115,7 @@ async function findByOrganization(organizationId: string, options?: { type?: str
 
 async function findBySeller(sellerId: string): Promise<FulfillmentLocation[]> {
   const result = await query<DbFulfillmentLocation[]>(
-    'SELECT * FROM "fulfillmentLocation" WHERE "sellerId" = $1 AND "isActive" = true ORDER BY "name" ASC',
+    'SELECT "fulfillmentLocationId", "organizationId", "type", "name", "code", "addressId", "timezone", "sellerId", "isActive", "capabilities", "operatingHours", "latitude", "longitude", "createdAt", "updatedAt" FROM "fulfillmentLocation" WHERE "sellerId" = $1 AND "isActive" = true ORDER BY "name" ASC',
     [sellerId],
   );
   return result ?? [];

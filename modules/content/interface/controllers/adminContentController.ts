@@ -10,6 +10,7 @@ import { UpdatePageCommand } from '../../application/useCases/UpdatePage';
 import { PublishPageCommand } from '../../application/useCases/PublishPage';
 import { createPageUseCase, updatePageUseCase, publishPageUseCase, manageContentUseCase } from '../../application/useCases/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // Content Pages
@@ -18,8 +19,8 @@ import { adminRespond } from '../../../../libs/adminRespond';
 export const listContentPages = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const status = req.query.status as string | undefined;
   const contentTypeId = req.query.contentTypeId as string | undefined;
-  const limit = parseInt(req.query.limit as string) || 50;
-  const offset = parseInt(req.query.offset as string) || 0;
+  const limit = parsePagination(req.query, 50).limit;
+  const offset = parsePagination(req.query, 20).offset;
 
   const pages = await manageContentUseCase.findAllPages(
     status as 'draft' | 'published' | 'scheduled' | 'archived' | undefined,

@@ -41,6 +41,7 @@ import { registerIntegrationEventHandlers } from '../modules/integration/applica
 import { registerNotificationEventHandlers } from '../modules/notification/application/eventHandlers';
 import { registerRecommendationEventHandlers } from '../modules/recommendation/application/eventHandlers';
 import { initializeAnalyticsHandlers } from '../modules/analytics/application/analyticsEventHandler';
+import { analyticsWriteBuffer } from '../modules/analytics/infrastructure';
 import { registerTrackingEventHandlers, setConsentRepository } from '../modules/tracking/application/eventHandlers/trackingEventHandlers';
 import type { WebhookDispatchService } from '../modules/webhook/application/services/WebhookDispatchService';
 
@@ -137,7 +138,7 @@ const eventHandlerModules: { module: string; register: () => void }[] = [
   // Notification handlers (transactional emails/notifications for order, payment, inventory, customer, supplier events)
   { module: 'notification', register: registerNotificationEventHandlers },
   // Analytics handlers (order/basket/checkout funnel event tracking)
-  { module: 'analytics', register: initializeAnalyticsHandlers },
+  { module: 'analytics', register: () => initializeAnalyticsHandlers(analyticsWriteBuffer) },
   // Recommendation handlers (co-purchase counting on order.paid, reversal, product cleanup)
   { module: 'recommendation', register: registerRecommendationEventHandlers },
 ];

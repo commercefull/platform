@@ -4,6 +4,7 @@ import type { IntegrationLog as DbIntegrationLog } from '../../../../libs/db/typ
 import { IntegrationLog, type IntegrationLogProps, type LogStatus } from '../../domain/entities/IntegrationLog';
 import type { IntegrationLogRepository } from '../../domain/repositories/IntegrationRepository';
 
+import { INTEGRATION_LOG_COLUMNS } from 'libs/db/columns';
 type LogDbRow = DbIntegrationLog;
 
 export class IntegrationLogRepositoryImpl implements IntegrationLogRepository {
@@ -34,7 +35,7 @@ export class IntegrationLogRepositoryImpl implements IntegrationLogRepository {
   }
 
   async findById(logId: string): Promise<IntegrationLog | null> {
-    const row = await queryOne<LogDbRow>(`SELECT * FROM "${Table.IntegrationLog}" WHERE "logId" = $1`, [logId]);
+    const row = await queryOne<LogDbRow>(`SELECT ${INTEGRATION_LOG_COLUMNS} FROM "${Table.IntegrationLog}" WHERE "logId" = $1`, [logId]);
     if (!row) return null;
     return IntegrationLog.reconstitute(this.mapRowToProps(row));
   }
@@ -43,7 +44,7 @@ export class IntegrationLogRepositoryImpl implements IntegrationLogRepository {
     integrationId: string,
     filters?: { status?: LogStatus; limit?: number; offset?: number },
   ): Promise<{ data: IntegrationLog[]; total: number }> {
-    let sql = `SELECT * FROM "${Table.IntegrationLog}" WHERE "integrationId" = $1`;
+    let sql = `SELECT ${INTEGRATION_LOG_COLUMNS} FROM "${Table.IntegrationLog}" WHERE "integrationId" = $1`;
     const params: unknown[] = [integrationId];
     if (filters?.status) {
       params.push(filters.status);
@@ -69,7 +70,7 @@ export class IntegrationLogRepositoryImpl implements IntegrationLogRepository {
 
   async findBySubscription(subscriptionId: string, limit = 50): Promise<IntegrationLog[]> {
     const rows = await query<LogDbRow[]>(
-      `SELECT * FROM "${Table.IntegrationLog}" WHERE "subscriptionId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
+      `SELECT ${INTEGRATION_LOG_COLUMNS} FROM "${Table.IntegrationLog}" WHERE "subscriptionId" = $1 ORDER BY "createdAt" DESC LIMIT $2`,
       [subscriptionId, limit],
     );
     return (rows ?? []).map(r => IntegrationLog.reconstitute(this.mapRowToProps(r)));

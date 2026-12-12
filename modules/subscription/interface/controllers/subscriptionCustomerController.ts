@@ -7,6 +7,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpNext, HttpRequest, HttpResponse } from 'libs/http';
 import { manageCustomerSubscriptionsUseCase } from '../../application/wired';
 import type { SubscriptionStatus } from '../../domain/repositories/SubscriptionRepository';
+import { parsePagination } from 'libs/validation';
 
 type AsyncHandler = (req: HttpRequest, res: HttpResponse, _next: HttpNext) => Promise<void>;
 
@@ -55,7 +56,7 @@ export const getMySubscriptions: AsyncHandler = async (req, res, _next) => {
 
   const result = await manageCustomerSubscriptionsUseCase.getCustomerSubscriptions(
     { customerId, status: status as SubscriptionStatus | undefined },
-    { limit: parseInt(limit as string) || 20, offset: parseInt(offset as string) || 0 },
+    { limit: parsePagination({ limit }, 20).limit, offset: parsePagination({ offset }).offset },
   );
   jsonResponse(res, 200, { success: true, ...result });
 };

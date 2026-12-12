@@ -29,6 +29,7 @@ import { OrderStatus } from '../../domain/valueObjects/OrderStatus';
 import { PaymentStatus } from '../../domain/valueObjects/PaymentStatus';
 import { FulfillmentStatus } from '../../domain/valueObjects/FulfillmentStatus';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { parsePagination } from 'libs/validation';
 
 // ============================================================================
 // List Orders
@@ -65,13 +66,12 @@ function echoedOrderFilters(query: HttpRequest['query']): Record<string, unknown
 export const listOrders = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { limit, offset, orderBy, orderDirection } = req.query;
 
-  const command = new ListOrdersCommand(
-    buildOrderListFilters(req.query),
-    parseInt(limit as string) || 50,
-    parseInt(offset as string) || 0,
-    (orderBy as string) || 'createdAt',
-    (orderDirection as 'asc' | 'desc') || 'desc',
-  );
+  const command = new ListOrdersCommand(buildOrderListFilters(req.query), {
+    limit: parsePagination({ limit }, 50).limit,
+    offset: parsePagination({ offset }).offset,
+    orderBy: (orderBy as string) || 'createdAt',
+    orderDirection: (orderDirection as 'asc' | 'desc') || 'desc',
+  });
 
   const result = await listOrdersUseCase.execute(command);
 

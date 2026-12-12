@@ -3,6 +3,7 @@ import { unixTimestamp } from '../../../../libs/date';
 import { FailedToCreateProductError } from '../../domain/errors/ProductErrors';
 import type { ProductDownload as DbProductDownload } from '../../../../libs/db/types';
 
+import { PRODUCT_DOWNLOAD_COLUMNS } from 'libs/db/columns';
 export type ProductDownload = DbProductDownload;
 
 export type ProductDownloadCreateParams = Omit<ProductDownload, 'productDownloadId' | 'createdAt' | 'updatedAt'>;
@@ -10,11 +11,13 @@ export type ProductDownloadUpdateParams = Partial<Omit<ProductDownload, 'product
 
 class ProductDownloadRepo {
   async findById(id: string): Promise<ProductDownload | null> {
-    return await queryOne<DbProductDownload>(`SELECT * FROM "productDownload" WHERE "productDownloadId" = $1`, [id]);
+    return await queryOne<DbProductDownload>(`SELECT ${PRODUCT_DOWNLOAD_COLUMNS} FROM "productDownload" WHERE "productDownloadId" = $1`, [
+      id,
+    ]);
   }
 
   async findByProductId(productId: string, productVariantId?: string, activeOnly = false): Promise<ProductDownload[]> {
-    let sql = `SELECT * FROM "productDownload" WHERE "productId" = $1`;
+    let sql = `SELECT ${PRODUCT_DOWNLOAD_COLUMNS} FROM "productDownload" WHERE "productId" = $1`;
     const params: unknown[] = [productId];
 
     if (productVariantId) {
@@ -31,7 +34,7 @@ class ProductDownloadRepo {
   }
 
   async findByVariantId(productVariantId: string, activeOnly = false): Promise<ProductDownload[]> {
-    let sql = `SELECT * FROM "productDownload" WHERE "productVariantId" = $1`;
+    let sql = `SELECT ${PRODUCT_DOWNLOAD_COLUMNS} FROM "productDownload" WHERE "productVariantId" = $1`;
     if (activeOnly) sql += ` AND "isActive" = true`;
     sql += ` ORDER BY "sortOrder" ASC`;
     return (await query<DbProductDownload[]>(sql, [productVariantId])) || [];
