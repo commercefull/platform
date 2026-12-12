@@ -12,17 +12,43 @@
 | `azure/`  | Terraform + Container Apps     | Azure deployment              |
 | `aws/`    | AWS CDK + ECS Fargate + RDS    | High availability, enterprise |
 
-## Docker Development
+## Docker Development & Distroless Production Image
 
 ```bash
-# Start all services
+# Start all services (dev)
 docker-compose up -d
 
-# Production build
+# Production build (Alpine)
 docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+# Slim distroless production image (Debian 12 glibc, nonroot uid 65532, no shell/TS/tests)
+docker build -f infra/docker/Dockerfile.distroless -t commercefull .
 ```
 
-## Health Check
+- `infra/docker/Dockerfile.distroless` builds in `node:22-bookworm-slim` (matching the Debian 12 glibc ABI of `gcr.io/distroless/nodejs22-debian12:nonroot` so native modules like `sharp` link cleanly), strips `.ts`/test files from `web/`, keeps application code root-owned read-only (only `/app/uploads` and `/app/public/uploads` are owned by `nonroot`), and defaults `LOG_FILE_ENABLED=0`.
+- **Signed Builds & SBOM**: `.github/workflows/signed-image.yml` builds and pushes `Dockerfile.distroless` to GHCR on `main` pushes and `v*` release tags, signs the image digest keyless via Cosign (GitHub OIDC → Fulcio), attaches a CycloneDX SBOM attestation, and verifies the signature round-trips:
+
+```bash
+cosign verify ghcr.io/<owner>/<repo>@sha256:<digest> \
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp="^https://github.com/<owner>/<repo>/"
+```
+
+## Zero-Downtime Migration Guards
+
+- `knexfile.js` applies connection-level DDL timeouts to every migration connection:
+  - `PG_MIGRATION_LOCK_TIMEOUT_MS` (default `3000` ms) — aborts DDL waiting for a table lock instead of queueing behind long reads.
+  - `PG_MIGRATION_STATEMENT_TIMEOUT_MS` (default `30000` ms) — caps total statement execution time.
+- CI validates all new/modified migrations via `scripts/validate-migrations.ts` (enforcing expand/contract rules on `exports.up` and requiring `exports.down`).
+
+## Background Jobs & Multi-Replica Safety
+
+- `CronScheduler` (`libs/jobs/cronScheduler.ts`) acquires a non-blocking PostgreSQL session advisory lock (`pg_try_advisory_lock(hashtextextended('cron:<jobId>', 0))`) per run with up to 3s tick jitter so scaled replicas do not double-run scheduled jobs.
+- `AsyncJobQueue` (`libs/jobs/asyncJobQueue.ts`) persists `JobScheduler.schedule*` tasks (email, report, notification) into the `backgroundJob` table before enqueueing (`pending → running → completed/failed`), drains in-flight work on `SIGTERM`/`SIGINT`, and re-enqueues pending or stale `running` (>10 min) rows at boot via `recoverDurableJobs()`.
+
+## Observability & Health Check
+
+> For OpenTelemetry tracing, W3C outbox trace propagation, PII-redacted structured logging, and Prometheus metric families, see the [Observability Guide](../guides/observability.md).
 
 ```
 GET /live   → liveness only (no dependency probes)

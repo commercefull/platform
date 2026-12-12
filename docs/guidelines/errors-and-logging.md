@@ -78,13 +78,16 @@ Current shape: `{ success: false, error: { message, statusCode } }` — no code,
 - Publish the error catalogue at the documented `type` URLs, generated from the registered domain errors.
 - Never return internal `error.message` verbatim; `detail` is a deliberately authored, safe string.
 
-## 5. Structured Logging & Correlation
+## 5. Structured Logging, Redaction & Distributed Tracing
+
+> Full operational guide (OpenTelemetry setup, trace propagation across the outbox, Prometheus metrics, and local Jaeger recipe): [Observability Guide](../guides/observability.md).
 
 - Use `libs/logger` — never `console.*` in production code.
 - Default level: `info` in production, `debug` in development.
 - Structured calls: `logger.error('payment.capture_failed', { orderId, gateway, err })` — not `logger.error('Error:', error)`.
-- Correlation ID via `AsyncLocalStorage`, set per request, auto-attached to every log line, returned in the response and in problem details, and propagated through events and webhook deliveries.
-- Redact PII and secrets in a formatter (emails, tokens, card fields, addresses).
+- **Correlation & Trace IDs**: `correlationFormat` auto-attaches `correlationId` (from `AsyncLocalStorage`) plus `traceId` and `spanId` (when `OTEL_ENABLED=1`) to both application logs and HTTP access logs (`httpAccessLogger`), and propagates W3C `traceparent`/`tracestate` through `platformEventOutbox` rows into worker dispatch.
+- **PII & Secret Redaction**: `redactionFormat` recursively scrubs sensitive keys (`password`, `token`, `authorization`, `cookie`, `secret`, `apiKey`, `creditCard`, `cvv`, `ssn`) and strips query strings (`?…`) before serialization. `expressHttpLogger` logs `req.path` only (never raw `req.url`).
+- **12-Factor Output**: `LOG_FILE_ENABLED` defaults to off in production (stdout-only for containers); opt in with `LOG_FILE_ENABLED=1` only on bare-metal VPS deployments.
 - Define alerting on `error` **rate** once severity is trustworthy.
 
 ## 6. Lint Rules (Phase 1: `warn`, Phase 2+: `error`)

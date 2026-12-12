@@ -129,3 +129,25 @@ try {
   throw new Error('Operation failed', { cause: error });
 }
 ```
+
+## Request Validation & Pagination (`libs/validation`)
+
+- Use `validateRequest({ body, query, params })` from `libs/validation` (backed by Zod) for edge shape validation. Validated/coerced values replace `req.body`/`req.query`/`req.params` (Express 5 getter-safe for `req.query`); failures return `400 { success: false, message, issues }`.
+- Every list endpoint (REST and GraphQL) must clamp pagination via `parsePagination(req.query, defaultLimit)` (`limit` ∈ `[1, 100]`, `offset >= 0`) — never `parseInt(req.query.limit)` directly.
+- High-growth list endpoints also support `?cursor=<uuidv7>` keyset pagination (`libs/db/pagination.ts`: `keysetPredicate` / `nextCursorFor`), returning `nextCursor` and `total: -1` (skipping `COUNT(*)` for $O(1)$ deep paging).
+
+## Idempotency (`Idempotency-Key`, `libs/idempotency.ts`)
+
+Mutating financial and state-transition endpoints mount `idempotencyMiddleware('<scope>')` backed by the `idempotencyKey` table (migration `20261201000004_platform_createIdempotencyKeyTable.js`):
+
+- **Opt-in per client**: requests without an `Idempotency-Key` header pass through unchanged.
+- **Tenant-scoped**: keys are scoped by `${scope}:${principal}` (`organizationId ?? userId ?? id ?? 'anonymous'`) so keys never collide or replay across tenants.
+- **Response semantics**:
+  - Fresh key → claims `(scope, key)` as `in_flight`, echoes `Idempotency-Key`, persists `< 500` JSON responses for 24h.
+  - Concurrent duplicate while `in_flight` → `409 Conflict`.
+  - Completed duplicate with matching request hash → replays stored status & body verbatim with `Idempotent-Replayed: true`.
+  - Same key with different payload (or key > 255 chars) → `422 Unprocessable Entity`.
+  - `5xx` error or non-JSON completion → releases the `in_flight` claim so the client can safely retry.
+  - Store outage → fails open (logs error and delegates to handler).
+
+Currently mounted on: `POST /customer/order`, `POST /business/orders`, `POST /business/orders/:id/refund`, `POST /business/orders/:id/refunds`, `POST /business/transactions`, `POST /business/transactions/:id/refund`, `POST /customer/checkout`, `POST /customer/checkout/:checkoutId/payment-intent`, `POST /customer/checkout/:checkoutId/complete`, and `POST /business/webhooks`.

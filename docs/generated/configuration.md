@@ -125,6 +125,26 @@
 | `POSTGRES_QUERY_TIMEOUT_MS`      | `35000`            | —                                                                                |
 | `POSTGRES_APPLICATION_NAME`      | `commercefull-web` | —                                                                                |
 
+## Zero-downtime DDL migration guards applied by knexfile.js
+
+| Variable                            | Default | Description                                               |
+| ----------------------------------- | ------- | --------------------------------------------------------- |
+| `PG_MIGRATION_LOCK_TIMEOUT_MS`      | `3000`  | Zero-downtime DDL migration guards applied by knexfile.js |
+| `PG_MIGRATION_STATEMENT_TIMEOUT_MS` | `30000` | —                                                         |
+
+## Enable OpenTelemetry distributed tracing (OTLP/HTTP exporter)
+
+| Variable            | Default        | Description                                                                                                                                                                                                                                                                |
+| ------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OTEL_ENABLED`      | `0`            | ============================================================================ Observability (OpenTelemetry & Prometheus Metrics) ============================================================================ Enable OpenTelemetry distributed tracing (OTLP/HTTP exporter) |
+| `OTEL_SERVICE_NAME` | `commercefull` | —                                                                                                                                                                                                                                                                          |
+
+## OTLP/HTTP trace collector endpoint (e.g. Jaeger or OTel Collector on :4318)
+
+| Variable          | Default | Description                                                                                                                                                                                                                   |
+| ----------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `METRICS_ENABLED` | `0`     | OTLP/HTTP trace collector endpoint (e.g. Jaeger or OTel Collector on :4318) OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318/v1/traces Enable Prometheus /metrics endpoint (requires METRICS_TOKEN or private/loopback peer) |
+
 ## CORS and Cookies
 
 | Variable          | Default                  | Description                                                                                                                                                                |
