@@ -49,9 +49,7 @@ const shutdown = (signal: string): void => {
   server.close(() => {
     void flushAnalyticsWrites({ stop: true })
       .catch(() => {})
-      .then(() =>
-        Promise.allSettled([stopGraphQLServer(), stopEventTransport(), closeRedisClient(), closeDatabasePool(), stopTracing()]),
-      )
+      .then(() => Promise.allSettled([stopGraphQLServer(), stopEventTransport(), closeRedisClient(), closeDatabasePool(), stopTracing()]))
       .then(results => {
         clearTimeout(forceShutdown);
         const failed = results.some(result => result.status === 'rejected');
