@@ -116,9 +116,14 @@ class InProcessClient {
   private run(method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head', url: string, data: Body, config?: AxiosRequestConfig) {
     const req = supertest(getTestApp())[method](url);
     // Read the per-file test DB at request time — clients may be constructed
-    // before jest.db.setup's beforeAll assigns global.__testDb.
+    // before jest.db.setup's beforeAll assigns global.__testDb. Fail fast when
+    // it is still unset at request time: dispatching without the header routes
+    // queries to the (null) shared pool and surfaces as a misleading 500.
     const testDb = (global as { __testDb?: { testDatabaseName?: string } }).__testDb?.testDatabaseName;
-    if (testDb) req.set('X-Test-Database', testDb);
+    if (!testDb) {
+      throw new Error('InProcessClient: global.__testDb is not set — jest.db.setup beforeAll must create the test DB before any request');
+    }
+    req.set('X-Test-Database', testDb);
     for (const [key, value] of Object.entries(this.defaults.headers.common)) {
       req.set(key, value);
     }
