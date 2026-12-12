@@ -7,6 +7,11 @@ import { ReturnValidationError } from '../../domain/errors/ReturnErrors';
 import type { StoreCreditLedger as DbStoreCreditLedger } from '../../../../libs/db/types';
 
 import { STORE_CREDIT_LEDGER_COLUMNS } from 'libs/db/columns';
+
+/** Signed contribution of a ledger entry to the running balance. */
+const balanceDelta = (entryType: StoreCreditEntryType, amountCents: number): number =>
+  entryType === 'debit' || entryType === 'expiry' ? -amountCents : amountCents;
+
 export class StoreCreditRepositoryImpl implements StoreCreditRepository {
   async getBalance(customerId: string): Promise<CustomerStoreCreditBalance> {
     const row = await queryOne<{
@@ -40,6 +45,7 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
 
   async addEntry(entry: StoreCreditLedgerEntry): Promise<StoreCreditLedgerEntry> {
     const props = entry.toJSON();
+    const delta = balanceDelta(props.entryType, props.amountCents);
     const row = await queryOne<{
       storeCreditLedgerId: string;
       customerId: string;
@@ -63,13 +69,14 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
       )
       SELECT $1, $2, $3, $4, $5,
              /* INT-04: balance computed atomically with the row insert —
-                a correlated read would race a concurrent entry. */
+                a correlated read would race a concurrent entry. The signed
+                delta for this row ($13) is computed app-side. */
              COALESCE((SELECT SUM(CASE WHEN "entryType" = 'credit' THEN "amountCents"
                                        WHEN "entryType" IN ('debit', 'expiry') THEN -"amountCents"
                                        ELSE 0 END)
                        FROM "storeCreditLedger" WHERE "customerId" = $1), 0)
-               + CASE WHEN $2 IN ('debit', 'expiry') THEN -$5 ELSE $5 END,
-             $7, $8, $9, $10, $11, $12, $13
+               + $13,
+             $6, $7, $8, $9, $10, $11, $12
        RETURNING *`,
       [
         props.customerId,
@@ -77,7 +84,6 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
         props.referenceType ?? null,
         props.referenceId ?? null,
         props.amountCents,
-        props.balanceAfterCents,
         props.currency,
         props.reason ?? null,
         props.notes ?? null,
@@ -85,6 +91,7 @@ export class StoreCreditRepositoryImpl implements StoreCreditRepository {
         props.expiresAt ?? null,
         props.createdAt,
         props.updatedAt,
+        delta,
       ],
     );
     if (!row) throw new ReturnValidationError('Failed to create store credit entry');
