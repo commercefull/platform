@@ -47,4 +47,3 @@ router.get('/stores/:storeId', async (req: HttpRequest, res: HttpResponse) => {
 });
 
 export const storeCustomerRouter = router;
-export default router;

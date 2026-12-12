@@ -48,4 +48,3 @@ router.put('/basket/:basketId/expiration', asyncHandler(extendExpiration));
 router.delete('/basket/:basketId', asyncHandler(deleteBasket));
 
 export const basketBusinessRouter = router;
-export default router;

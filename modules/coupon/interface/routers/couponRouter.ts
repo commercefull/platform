@@ -31,4 +31,3 @@ router.get('/coupons/:couponId', asyncHandler(getCoupon));
 router.delete('/coupons/:couponId', asyncHandler(deleteCoupon));
 
 export const couponBusinessRouter = router;
-export default router;
