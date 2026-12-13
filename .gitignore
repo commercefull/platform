@@ -124,3 +124,9 @@ postgres_data/
 redis_data/
 postgres_prod_data/
 redis_prod_data/
+# Playwright e2e
+/tests/e2e/.auth/
+/tests/e2e/logs/
+/playwright-report/
+/test-results/
+/blob-report/
