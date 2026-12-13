@@ -1,16 +1,18 @@
 import '../../tests/testUtils';
 import { CreatePromotionUseCase, CreatePromotionCommand } from './CreatePromotion';
 import { PromotionCodeAlreadyExistsError, PromotionValidationError } from '../../domain/errors/PromotionErrors';
-import { createPromotionRepository, createPromotion } from '../../tests/testUtils';
+import { createPromotionRepository, createCouponRepository, createPromotion, createPromotionCoupon } from '../../tests/testUtils';
 
 describe('CreatePromotionUseCase', () => {
   const promotionRepository = createPromotionRepository();
-  const useCase = new CreatePromotionUseCase(promotionRepository);
+  const couponRepository = createCouponRepository();
+  const useCase = new CreatePromotionUseCase(promotionRepository, couponRepository);
 
   beforeEach(() => {
     jest.clearAllMocks();
     promotionRepository.findById.mockResolvedValue(null);
     promotionRepository.create.mockResolvedValue(createPromotion());
+    couponRepository.findByCode.mockResolvedValue(null);
   });
 
   it('should create an active promotion with a percentage action', async () => {
@@ -61,7 +63,7 @@ describe('CreatePromotionUseCase', () => {
   });
 
   it('should throw PromotionCodeAlreadyExistsError when the code is taken', async () => {
-    promotionRepository.findById.mockResolvedValue(createPromotion());
+    couponRepository.findByCode.mockResolvedValue(createPromotionCoupon({ code: 'EXISTING' }));
 
     await expect(
       useCase.execute(new CreatePromotionCommand({ name: 'Sale', type: 'percentage', value: 10, code: 'EXISTING' })),
@@ -69,9 +71,19 @@ describe('CreatePromotionUseCase', () => {
     expect(promotionRepository.create).not.toHaveBeenCalled();
   });
 
+  it('should persist a linked coupon when a code is provided', async () => {
+    await useCase.execute(new CreatePromotionCommand({ name: 'Sale', type: 'percentage', value: 10, code: 'NEW-CODE' }));
+
+    expect(couponRepository.findByCode).toHaveBeenCalledWith('NEW-CODE');
+    expect(couponRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'NEW-CODE', promotionId: 'promo-1' }),
+    );
+  });
+
   it('should skip the duplicate check when no code is provided', async () => {
     await useCase.execute(new CreatePromotionCommand({ name: 'Sale', type: 'percentage', value: 10 }));
 
-    expect(promotionRepository.findById).not.toHaveBeenCalled();
+    expect(couponRepository.findByCode).not.toHaveBeenCalled();
+    expect(couponRepository.create).not.toHaveBeenCalled();
   });
 });
