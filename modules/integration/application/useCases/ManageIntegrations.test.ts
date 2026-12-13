@@ -41,6 +41,77 @@ describe('ManageIntegrationsUseCase', () => {
     await expect(useCase.getIntegration('missing')).rejects.toThrow(IntegrationNotFoundError);
   });
 
+  it('should apply partial updates when updating an integration', async () => {
+    integrationRepo.findById.mockResolvedValue(createIntegration());
+
+    const result = await useCase.updateIntegration('int-1', { name: 'Renamed', description: null });
+
+    expect(result.name).toBe('Renamed');
+    expect(result.description).toBeNull();
+    expect(integrationRepo.update).toHaveBeenCalled();
+  });
+
+  it('should deactivate an integration when it exists', async () => {
+    const integration = createIntegration();
+    integration.activate();
+    integrationRepo.findById.mockResolvedValue(integration);
+
+    const result = await useCase.deactivateIntegration('int-1');
+
+    expect(result.status).toBe('inactive');
+    expect(integrationRepo.update).toHaveBeenCalled();
+  });
+
+  it('should delegate integration deletion to the repository', async () => {
+    integrationRepo.delete.mockResolvedValue(true);
+
+    await expect(useCase.deleteIntegration('int-1')).resolves.toBe(true);
+    expect(integrationRepo.delete).toHaveBeenCalledWith('int-1');
+  });
+
+  it('should list credentials for an integration', async () => {
+    process.env.INTEGRATION_ENCRYPTION_KEY = 'a'.repeat(64);
+    const cred = await useCase.addCredential({
+      integrationId: 'int-1',
+      type: 'api_key',
+      label: 'Key',
+      credentials: { key: 'secret' },
+    });
+    credentialRepo.findByIntegration.mockResolvedValue([cred]);
+
+    await expect(useCase.getCredentials('int-1')).resolves.toEqual([cred]);
+    expect(credentialRepo.findByIntegration).toHaveBeenCalledWith('int-1');
+  });
+
+  it('should re-encrypt the payload when a credential is rotated', async () => {
+    process.env.INTEGRATION_ENCRYPTION_KEY = 'a'.repeat(64);
+    const cred = await useCase.addCredential({
+      integrationId: 'int-1',
+      type: 'api_key',
+      label: 'Key',
+      credentials: { key: 'old-secret' },
+    });
+    credentialRepo.findById.mockResolvedValue(cred);
+
+    const updated = await useCase.updateCredential(cred.credentialId, { key: 'rotated-secret' });
+    credentialRepo.findById.mockResolvedValue(updated);
+
+    await expect(useCase.getDecryptedCredential(cred.credentialId)).resolves.toEqual({ key: 'rotated-secret' });
+  });
+
+  it('should throw CredentialNotFoundError when rotating a missing credential', async () => {
+    credentialRepo.findById.mockResolvedValue(null);
+
+    await expect(useCase.updateCredential('missing', { key: 'x' })).rejects.toThrow(CredentialNotFoundError);
+  });
+
+  it('should delegate credential deletion to the repository', async () => {
+    credentialRepo.delete.mockResolvedValue(true);
+
+    await expect(useCase.deleteCredential('cred-1')).resolves.toBe(true);
+    expect(credentialRepo.delete).toHaveBeenCalledWith('cred-1');
+  });
+
   it('should add an encrypted credential', async () => {
     process.env.INTEGRATION_ENCRYPTION_KEY = 'a'.repeat(64);
 

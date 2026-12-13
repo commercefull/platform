@@ -51,4 +51,43 @@ describe('ManageSubscriptionsUseCase', () => {
 
     await expect(useCase.getSubscription('missing')).rejects.toThrow(SubscriptionNotFoundError);
   });
+
+  it('should return the subscription when it exists', async () => {
+    const sub = createSubscription();
+    subscriptionRepo.findById.mockResolvedValue(sub);
+
+    await expect(useCase.getSubscription('sub-1')).resolves.toBe(sub);
+  });
+
+  it('should list subscriptions for an integration', async () => {
+    const subs = [createSubscription(), createSubscription({ subscriptionId: 'sub-2' })];
+    subscriptionRepo.findByIntegration.mockResolvedValue(subs);
+
+    await expect(useCase.listSubscriptions('int-1')).resolves.toEqual(subs);
+    expect(subscriptionRepo.findByIntegration).toHaveBeenCalledWith('int-1');
+  });
+
+  it('should update the target action when provided', async () => {
+    subscriptionRepo.findById.mockResolvedValue(createSubscription());
+
+    const result = await useCase.updateSubscription('sub-1', { targetAction: 'update_contact' });
+
+    expect(result.targetAction).toBe('update_contact');
+    expect(subscriptionRepo.update).toHaveBeenCalled();
+  });
+
+  it('should delegate deletion to the repository', async () => {
+    subscriptionRepo.delete.mockResolvedValue(true);
+
+    await expect(useCase.deleteSubscription('sub-1')).resolves.toBe(true);
+    expect(subscriptionRepo.delete).toHaveBeenCalledWith('sub-1');
+  });
+
+  it('should find subscriptions by event type', async () => {
+    const subs = [createSubscription()];
+    subscriptionRepo.findByEventType.mockResolvedValue(subs);
+
+    await expect(useCase.findByEventType('order.created')).resolves.toEqual(subs);
+    expect(subscriptionRepo.findByEventType).toHaveBeenCalledWith('order.created');
+  });
 });

@@ -873,6 +873,37 @@ exports.seed = async function (knex) {
         })
         .onConflict('credentialId')
         .ignore();
+
+      const hasLog = await knex.schema.hasTable('integrationLog');
+      if (hasLog) {
+        await knex('integrationLog').where('integrationId', OPS_INTEGRATION_ID).del();
+        await knex('integrationLog')
+          .insert([
+            {
+              logId: '00000000-0000-0000-0000-000000007003',
+              integrationId: OPS_INTEGRATION_ID,
+              eventType: 'order.created',
+              targetAction: 'add_subscriber',
+              status: 'success',
+              requestPayload: { email: 'test@example.com' },
+              responseStatus: 200,
+              durationMs: 42,
+              createdAt: new Date(),
+            },
+            {
+              logId: '00000000-0000-0000-0000-000000007004',
+              integrationId: OPS_INTEGRATION_ID,
+              eventType: 'order.created',
+              targetAction: 'add_subscriber',
+              status: 'failed',
+              errorMessage: 'Provider timeout',
+              durationMs: 30000,
+              createdAt: new Date(),
+            },
+          ])
+          .onConflict('logId')
+          .ignore();
+      }
     }
   } catch (e) {}
 

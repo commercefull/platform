@@ -48,4 +48,25 @@ describe('Integration Credential Update Tests', () => {
     );
     expectStatus(resp, 404);
   });
+
+  describe('Logs', () => {
+    it('GET /business/integration/:integrationId/logs returns seeded entries', async () => {
+      const resp = await client.get(`/business/integration/${integrationId}/logs`, { headers: headers() });
+      expectStatus(resp, 200);
+      const items = resp.data.data?.data || resp.data.data || [];
+      expect(items.length).toBeGreaterThanOrEqual(2);
+      expect(items.map((l: { status: string }) => l.status)).toEqual(expect.arrayContaining(['success', 'failed']));
+    });
+
+    it('DELETE /business/integration/:integrationId/logs clears the log history', async () => {
+      const resp = await client.delete(`/business/integration/${integrationId}/logs`, { headers: headers() });
+      expectStatus(resp, 200);
+      expect(resp.data.success).toBe(true);
+
+      const after = await client.get(`/business/integration/${integrationId}/logs`, { headers: headers() });
+      expectStatus(after, 200);
+      const items = after.data.data?.data || after.data.data || [];
+      expect(items).toHaveLength(0);
+    });
+  });
 });
