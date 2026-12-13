@@ -107,7 +107,7 @@ export const createNotificationTemplate = async (req: HttpRequest, res: HttpResp
       isActive: true,
       categoryCode: categoryCode ?? undefined,
       previewData: undefined,
-      createdBy: req.user?.id ?? null,
+      createdBy: req.user?.id ?? undefined,
     });
 
     redirectResponse(

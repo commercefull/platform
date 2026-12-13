@@ -63,10 +63,12 @@ export const listSubscriptionPlans = async (req: HttpRequest, res: HttpResponse)
 
 export const createSubscriptionPlanForm = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const productId = req.query.productId as string;
+  const subscriptionProducts = await manageSubscriptionsUseCase.getSubscriptionProducts(true).catch(() => []);
 
   adminRespond(req, res, 'programs/subscription/plans/create', {
     pageName: 'Create Subscription Plan',
     productId,
+    subscriptionProducts,
   });
 };
 

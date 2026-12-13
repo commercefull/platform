@@ -2,7 +2,7 @@
 <div class="page-header d-print-none">
   <div class="row g-2 align-items-center">
     <div class="col"><h2 class="page-title"><%= pageName %></h2></div>
-    <div class="col-auto ms-auto"><a href="/admin/subscription/plans" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('common.back') %></a></div>
+    <div class="col-auto ms-auto"><a href="/admin/subscription/plans" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('shared:common.back') %></a></div>
   </div>
 </div>
 <section class="content">
@@ -15,19 +15,87 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label"><%= t('common.name') %></label>
-              <input type="text" name="name" class="form-control" value="<%= item?.name || '' %>" required>
+              <input type="text" name="name" class="form-control" value="<%= formData?.name || '' %>" required>
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label"><%= t('common.status') %></label>
-              <select name="status" class="form-select">
-                <option value="active" <%= item?.status === 'active' ? 'selected' : '' %>><%= t('common.active') %></option>
-                <option value="inactive" <%= item?.status === 'inactive' ? 'selected' : '' %>><%= t('common.inactive') %></option>
+              <label class="form-label"><%= t('subscription:product') %></label>
+              <select name="subscriptionProductId" class="form-select" required>
+                <option value="">—</option>
+                <% (subscriptionProducts || []).forEach(p => { %>
+                <option value="<%= p.subscriptionProductId %>" <%= (formData?.subscriptionProductId || productId) === p.subscriptionProductId ? 'selected' : '' %>><%= p.productId %></option>
+                <% }) %>
               </select>
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label"><%= t('common.description') %></label>
-            <textarea name="description" class="form-control" rows="3"><%= item?.description || '' %></textarea>
+            <label class="form-label"><%= t('shared:common.description') %></label>
+            <textarea name="description" class="form-control" rows="3"><%= formData?.description || '' %></textarea>
+          </div>
+          <div class="row">
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('subscription:billingInterval') %></label>
+              <select name="billingInterval" class="form-select">
+                <% ['day', 'week', 'month', 'year'].forEach(i => { %>
+                <option value="<%= i %>" <%= (formData?.billingInterval || 'month') === i ? 'selected' : '' %>><%= i %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('subscription:billingIntervalCount') %></label>
+              <input type="number" name="billingIntervalCount" class="form-control" value="<%= formData?.billingIntervalCount || 1 %>" min="1">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('common.price') %></label>
+              <input type="number" step="0.01" name="price" class="form-control" value="<%= formData?.price || '' %>" required>
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('common.currency') %></label>
+              <input type="text" name="currency" class="form-control" value="<%= formData?.currency || 'USD' %>">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('common.compareAtPrice') %></label>
+              <input type="number" step="0.01" name="compareAtPrice" class="form-control" value="<%= formData?.compareAtPrice || '' %>">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('subscription:setupFee') %></label>
+              <input type="number" step="0.01" name="setupFee" class="form-control" value="<%= formData?.setupFee || 0 %>">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('subscription:trialDays') %></label>
+              <input type="number" name="trialDays" class="form-control" value="<%= formData?.trialDays || '' %>" min="0">
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('subscription:contractLength') %></label>
+              <input type="number" name="contractLength" class="form-control" value="<%= formData?.contractLength || '' %>" min="0">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.features') %> (JSON)</label>
+              <textarea name="features" class="form-control" rows="3" placeholder='["Feature 1","Feature 2"]'><%= formData?.features || '' %></textarea>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('subscription:includedProducts') %> (JSON)</label>
+              <textarea name="includedProducts" class="form-control" rows="3" placeholder='["product-id-1"]'><%= formData?.includedProducts || '' %></textarea>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('common.sortOrder') %></label>
+              <input type="number" name="sortOrder" class="form-control" value="<%= formData?.sortOrder || 0 %>">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('subscription:freeShippingThreshold') %></label>
+              <input type="number" step="0.01" name="freeShippingThreshold" class="form-control" value="<%= formData?.freeShippingThreshold || '' %>">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-check"><input type="checkbox" name="isActive" class="form-check-input" <%= formData?.isActive !== false ? 'checked' : '' %>> <span class="form-check-label"><%= t('shared:common.active') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isPopular" class="form-check-input" <%= formData?.isPopular ? 'checked' : '' %>> <span class="form-check-label"><%= t('common.popular') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isContractRequired" class="form-check-input" <%= formData?.isContractRequired ? 'checked' : '' %>> <span class="form-check-label"><%= t('subscription:isContractRequired') %></span></label>
+            <label class="form-check"><input type="checkbox" name="includesFreeShipping" class="form-check-input" <%= formData?.includesFreeShipping ? 'checked' : '' %>> <span class="form-check-label"><%= t('subscription:includesFreeShipping') %></span></label>
           </div>
           <button type="submit" class="btn btn-primary"><%= t('common.save') %></button>
         </form>

@@ -2,7 +2,7 @@
 <div class="page-header d-print-none">
   <div class="row g-2 align-items-center">
     <div class="col"><h2 class="page-title"><%= pageName %></h2></div>
-    <div class="col-auto ms-auto"><a href="/admin/payments/gateways" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('common.back') %></a></div>
+    <div class="col-auto ms-auto"><a href="/admin/payments/gateways" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('shared:common.back') %></a></div>
   </div>
 </div>
 <section class="content">
@@ -13,21 +13,51 @@
       <div class="card-body">
         <form method="POST" action="/admin/payments/gateways">
           <div class="row">
-            <div class="col-md-6 mb-3">
+            <div class="col-md-4 mb-3">
               <label class="form-label"><%= t('common.name') %></label>
-              <input type="text" name="name" class="form-control" value="<%= item?.name || '' %>" required>
+              <input type="text" name="name" class="form-control" value="<%= formData?.name || '' %>" required>
             </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label"><%= t('common.status') %></label>
-              <select name="status" class="form-select">
-                <option value="active" <%= item?.status === 'active' ? 'selected' : '' %>><%= t('common.active') %></option>
-                <option value="inactive" <%= item?.status === 'inactive' ? 'selected' : '' %>><%= t('common.inactive') %></option>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('payment:provider') %></label>
+              <input type="text" name="provider" class="form-control" value="<%= formData?.provider || '' %>" placeholder="stripe" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('payment:supportedPaymentMethods') %></label>
+              <select name="supportedPaymentMethods" class="form-select">
+                <% ['creditCard', 'debitCard', 'giftCard', 'storeCredit', 'other'].forEach(m => { %>
+                <option value="<%= m %>" <%= (formData?.supportedPaymentMethods || 'creditCard') === m ? 'selected' : '' %>><%= m %></option>
+                <% }) %>
               </select>
             </div>
           </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('payment:apiKey') %></label>
+              <input type="text" name="apiKey" class="form-control" value="<%= formData?.apiKey || '' %>" autocomplete="off">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('payment:apiSecret') %></label>
+              <input type="password" name="apiSecret" class="form-control" value="<%= formData?.apiSecret || '' %>" autocomplete="new-password">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('payment:publicKey') %></label>
+              <input type="text" name="publicKey" class="form-control" value="<%= formData?.publicKey || '' %>">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('payment:webhookSecret') %></label>
+              <input type="password" name="webhookSecret" class="form-control" value="<%= formData?.webhookSecret || '' %>" autocomplete="new-password">
+            </div>
+          </div>
           <div class="mb-3">
-            <label class="form-label"><%= t('common.description') %></label>
-            <textarea name="description" class="form-control" rows="3"><%= item?.description || '' %></textarea>
+            <label class="form-label"><%= t('payment:apiEndpoint') %></label>
+            <input type="text" name="apiEndpoint" class="form-control" value="<%= formData?.apiEndpoint || '' %>" placeholder="https://api.example.com">
+          </div>
+          <div class="mb-3">
+            <label class="form-check"><input type="checkbox" name="isActive" value="true" class="form-check-input" <%= formData?.isActive !== false ? 'checked' : '' %>> <span class="form-check-label"><%= t('shared:common.active') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isDefault" value="true" class="form-check-input" <%= formData?.isDefault ? 'checked' : '' %>> <span class="form-check-label"><%= t('common.isDefault') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isTestMode" value="true" class="form-check-input" <%= formData?.isTestMode ? 'checked' : '' %>> <span class="form-check-label"><%= t('payment:testMode') %></span></label>
           </div>
           <button type="submit" class="btn btn-primary"><%= t('common.save') %></button>
         </form>

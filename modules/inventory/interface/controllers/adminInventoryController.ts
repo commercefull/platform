@@ -248,7 +248,7 @@ export const createDispatch = async (req: HttpRequest, res: HttpResponse): Promi
       toStoreId: body.toStoreId,
       items,
       notes: body.notes || undefined,
-      requestedBy: req.user?.userId || 'admin',
+      requestedBy: req.user!.userId!,
     });
     redirectResponse(res, `/admin/dispatches/${dispatch.dispatchId}?success=Dispatch created successfully`);
   } catch (error: unknown) {
@@ -274,7 +274,7 @@ export const viewDispatch = async (req: HttpRequest, res: HttpResponse): Promise
 
 export const approveDispatch = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   try {
-    await approveStoreDispatchUseCase.execute(req.params.dispatchId, req.user?.userId || 'admin');
+    await approveStoreDispatchUseCase.execute(req.params.dispatchId, req.user!.userId!);
     redirectResponse(res, `/admin/dispatches/${req.params.dispatchId}?success=Dispatch approved successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
@@ -287,7 +287,7 @@ export const approveDispatch = async (req: HttpRequest, res: HttpResponse): Prom
 
 export const markDispatched = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   try {
-    await dispatchFromStoreUseCase.execute(req.params.dispatchId, req.user?.userId || 'admin');
+    await dispatchFromStoreUseCase.execute(req.params.dispatchId, req.user!.userId!);
     redirectResponse(res, `/admin/dispatches/${req.params.dispatchId}?success=Dispatch marked as shipped`);
   } catch (error: unknown) {
     logger.warn('Error:', error);

@@ -16,6 +16,7 @@ import {
 } from '../../application/useCases';
 import type { MarketStatus, MarketTaxDisplayMode } from '../../domain/entities/Market';
 import { logCaughtError } from '../../../../libs/errors';
+import { adminOrgId } from '../../../../libs/adminOrg';
 
 function parseList(value: unknown): string[] {
   if (Array.isArray(value)) return value.map(v => String(v).trim()).filter(Boolean);
@@ -73,7 +74,7 @@ function bodyToWriteData(body: HttpRequestBody): MarketWriteData {
 }
 
 function organizationId(req: HttpRequest): string {
-  return (req.user?.organizationId || req.user?.id || '') as string;
+  return adminOrgId(req);
 }
 
 export const adminListMarkets = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

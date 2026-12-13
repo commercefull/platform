@@ -2,7 +2,7 @@
 <div class="page-header d-print-none">
   <div class="row g-2 align-items-center">
     <div class="col"><h2 class="page-title"><%= pageName %></h2></div>
-    <div class="col-auto ms-auto"><a href="/admin/notifications/templates" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('common.back') %></a></div>
+    <div class="col-auto ms-auto"><a href="/admin/notifications/templates" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('shared:common.back') %></a></div>
   </div>
 </div>
 <section class="content">
@@ -13,21 +13,68 @@
       <div class="card-body">
         <form method="POST" action="/admin/notifications/templates">
           <div class="row">
-            <div class="col-md-6 mb-3">
-              <label class="form-label"><%= t('common.name') %></label>
-              <input type="text" name="name" class="form-control" value="<%= item?.name || '' %>" required>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('common.code') %></label>
+              <input type="text" name="code" class="form-control" value="<%= formData?.code || '' %>" required>
             </div>
-            <div class="col-md-6 mb-3">
-              <label class="form-label"><%= t('common.status') %></label>
-              <select name="status" class="form-select">
-                <option value="active" <%= item?.status === 'active' ? 'selected' : '' %>><%= t('common.active') %></option>
-                <option value="inactive" <%= item?.status === 'inactive' ? 'selected' : '' %>><%= t('common.inactive') %></option>
-              </select>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('common.name') %></label>
+              <input type="text" name="name" class="form-control" value="<%= formData?.name || '' %>" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('common.type') %></label>
+              <input type="text" name="type" class="form-control" value="<%= formData?.type || '' %>" placeholder="order_confirmation" required>
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label"><%= t('common.description') %></label>
-            <textarea name="description" class="form-control" rows="3"><%= item?.description || '' %></textarea>
+            <label class="form-label"><%= t('shared:common.description') %></label>
+            <textarea name="description" class="form-control" rows="2"><%= formData?.description || '' %></textarea>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('notification:supportedChannels') %></label>
+              <input type="text" name="supportedChannels" class="form-control" value="<%= formData?.supportedChannels || '' %>" placeholder="email,sms,push" required>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('notification:defaultChannel') %></label>
+              <select name="defaultChannel" class="form-select" required>
+                <% ['email', 'sms', 'push'].forEach(ch => { %>
+                <option value="<%= ch %>" <%= (formData?.defaultChannel || 'email') === ch ? 'selected' : '' %>><%= ch %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('notification:categoryCode') %></label>
+              <input type="text" name="categoryCode" class="form-control" value="<%= formData?.categoryCode || '' %>" placeholder="transactional">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label"><%= t('common.subject') %></label>
+            <input type="text" name="subject" class="form-control" value="<%= formData?.subject || '' %>">
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('notification:htmlTemplate') %></label>
+              <textarea name="htmlTemplate" class="form-control" rows="5"><%= formData?.htmlTemplate || '' %></textarea>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('notification:textTemplate') %></label>
+              <textarea name="textTemplate" class="form-control" rows="5"><%= formData?.textTemplate || '' %></textarea>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('notification:pushTemplate') %></label>
+              <textarea name="pushTemplate" class="form-control" rows="3"><%= formData?.pushTemplate || '' %></textarea>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('notification:smsTemplate') %></label>
+              <textarea name="smsTemplate" class="form-control" rows="3"><%= formData?.smsTemplate || '' %></textarea>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label"><%= t('common.parameters') %> (JSON)</label>
+            <textarea name="parameters" class="form-control" rows="2" placeholder='["orderId","customerName"]'><%= formData?.parameters || '' %></textarea>
           </div>
           <button type="submit" class="btn btn-primary"><%= t('common.save') %></button>
         </form>

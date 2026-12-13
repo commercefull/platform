@@ -4,6 +4,7 @@
  */
 
 import { PromotionRepository, type Promotion } from '../../domain/repositories/PromotionRepository';
+import { CouponRepository, CouponType } from '../../domain/repositories/CouponRepository';
 import { PromotionCodeAlreadyExistsError, PromotionValidationError } from '../../domain/errors/PromotionErrors';
 export interface CreatePromotionCommandProps {
   name: string;
@@ -62,7 +63,10 @@ export interface CreatePromotionResponse {
 
 // Use Case
 export class CreatePromotionUseCase {
-  constructor(private readonly promotionRepo: PromotionRepository) {}
+  constructor(
+    private readonly promotionRepo: PromotionRepository,
+    private readonly couponRepo?: Pick<CouponRepository, 'findByCode' | 'create'>,
+  ) {}
 
   async execute(command: CreatePromotionCommand): Promise<CreatePromotionResponse> {
     // Validate command
@@ -78,7 +82,7 @@ export class CreatePromotionUseCase {
 
     // Check for duplicate code if provided
     if (command.code) {
-      const existing = await this.promotionRepo.findById(command.code);
+      const existing = this.couponRepo ? await this.couponRepo.findByCode(command.code) : null;
       if (existing) {
         throw new PromotionCodeAlreadyExistsError(command.code);
       }
@@ -107,7 +111,38 @@ export class CreatePromotionUseCase {
       ],
     });
 
+    if (command.code && this.couponRepo) {
+      await this.couponRepo.create({
+        code: command.code,
+        name: command.name,
+        description: command.description,
+        promotionId: promotion.promotionId,
+        type: this.mapTypeToCouponType(command.type),
+        discountAmountCents: command.type === 'fixed_amount' ? command.value : undefined,
+        minOrderAmountCents: command.minOrderAmountCents,
+        maxDiscountAmountCents: command.maxDiscountAmountCents,
+        startDate: command.startsAt,
+        endDate: command.endsAt,
+        maxUsage: command.usageLimit,
+        maxUsagePerCustomer: command.usageLimitPerCustomer,
+        organizationId: command.organizationId,
+      });
+    }
+
     return this.mapToResponse(promotion);
+  }
+
+  private mapTypeToCouponType(type: string): CouponType {
+    switch (type) {
+      case 'percentage':
+        return CouponType.PERCENTAGE;
+      case 'fixed_amount':
+        return CouponType.FIXED_AMOUNT;
+      case 'free_shipping':
+        return CouponType.FREE_SHIPPING;
+      default:
+        return CouponType.FIXED_AMOUNT;
+    }
   }
 
   private mapTypeToAction(type: string): 'discountByPercentage' | 'discountByAmount' | 'discountShipping' {

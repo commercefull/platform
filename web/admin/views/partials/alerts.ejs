@@ -1,31 +1,36 @@
 <!-- Alerts -->
-<% if (typeof messages !== 'undefined' && messages) { %>
-  <% if (messages.error) { %>
+<%
+  const alertMessages = typeof messages !== 'undefined' && messages ? messages : {};
+  const alertError = alertMessages.error || (typeof error !== 'undefined' ? error : null) || (typeof errorMsg !== 'undefined' ? errorMsg : null);
+  const alertSuccess = alertMessages.success || (typeof success !== 'undefined' ? success : null) || (typeof successMsg !== 'undefined' ? successMsg : null);
+  const alertInfo = alertMessages.info || (typeof info !== 'undefined' ? info : null);
+  const alertWarning = alertMessages.warning || (typeof warning !== 'undefined' ? warning : null);
+%>
+  <% if (alertError) { %>
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
       <i class="fas fa-exclamation-triangle me-2"></i>
-      <%= messages.error %>
+      <%= alertError %>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('common.close') %>"></button>
     </div>
   <% } %>
-  <% if (messages.success) { %>
+  <% if (alertSuccess) { %>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
       <i class="fas fa-check-circle me-2"></i>
-      <%= messages.success %>
+      <%= alertSuccess %>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('common.close') %>"></button>
     </div>
   <% } %>
-  <% if (messages.info) { %>
+  <% if (alertInfo) { %>
     <div class="alert alert-info alert-dismissible fade show" role="alert">
       <i class="fas fa-info-circle me-2"></i>
-      <%= messages.info %>
+      <%= alertInfo %>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('common.close') %>"></button>
     </div>
   <% } %>
-  <% if (messages.warning) { %>
+  <% if (alertWarning) { %>
     <div class="alert alert-warning alert-dismissible fade show" role="alert">
       <i class="fas fa-exclamation-circle me-2"></i>
-      <%= messages.warning %>
+      <%= alertWarning %>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('common.close') %>"></button>
     </div>
   <% } %>
-<% } %>

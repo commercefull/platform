@@ -15,19 +15,91 @@
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label"><%= t('common.name') %></label>
-              <input type="text" name="name" class="form-control" value="<%= item?.name || '' %>" required>
+              <input type="text" name="name" class="form-control" value="<%= formData?.name || '' %>" required>
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label"><%= t('common.status') %></label>
-              <select name="status" class="form-select">
-                <option value="active" <%= item?.status === 'active' ? 'selected' : '' %>><%= t('shared:common.active') %></option>
-                <option value="inactive" <%= item?.status === 'inactive' ? 'selected' : '' %>><%= t('shared:common.inactive') %></option>
-              </select>
+              <label class="form-label"><%= t('common.code') %></label>
+              <input type="text" name="code" class="form-control" value="<%= formData?.code || '' %>" required>
             </div>
           </div>
           <div class="mb-3">
             <label class="form-label"><%= t('shared:common.description') %></label>
-            <textarea name="description" class="form-control" rows="3"><%= item?.description || '' %></textarea>
+            <textarea name="description" class="form-control" rows="3"><%= formData?.description || '' %></textarea>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.addressLine1') %></label>
+              <input type="text" name="addressLine1" class="form-control" value="<%= formData?.addressLine1 || '' %>" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.addressLine2') %></label>
+              <input type="text" name="addressLine2" class="form-control" value="<%= formData?.addressLine2 || '' %>">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('common.city') %></label>
+              <input type="text" name="city" class="form-control" value="<%= formData?.city || '' %>" required>
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('common.state') %></label>
+              <input type="text" name="state" class="form-control" value="<%= formData?.state || '' %>" required>
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('common.postalCode') %></label>
+              <input type="text" name="postalCode" class="form-control" value="<%= formData?.postalCode || '' %>" required>
+            </div>
+            <div class="col-md-3 mb-3">
+              <label class="form-label"><%= t('common.country') %></label>
+              <input type="text" name="country" class="form-control" value="<%= formData?.country || '' %>" required>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.email') %></label>
+              <input type="email" name="email" class="form-control" value="<%= formData?.email || '' %>">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.phone') %></label>
+              <input type="text" name="phone" class="form-control" value="<%= formData?.phone || '' %>">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.contactName') %></label>
+              <input type="text" name="contactName" class="form-control" value="<%= formData?.contactName || '' %>">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.timezone') %></label>
+              <input type="text" name="timezone" class="form-control" value="<%= formData?.timezone || 'UTC' %>" placeholder="UTC">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.latitude') %></label>
+              <input type="number" step="any" name="latitude" class="form-control" value="<%= formData?.latitude || '' %>">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.longitude') %></label>
+              <input type="number" step="any" name="longitude" class="form-control" value="<%= formData?.longitude || '' %>">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('common.cutoffTime') %></label>
+              <input type="text" name="cutoffTime" class="form-control" value="<%= formData?.cutoffTime || '' %>" placeholder="14:00">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label"><%= t('common.processingTime') %></label>
+              <input type="number" name="processingTime" class="form-control" value="<%= formData?.processingTime || '' %>" min="0">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-check"><input type="checkbox" name="isActive" class="form-check-input" <%= formData?.isActive !== false ? 'checked' : '' %>> <span class="form-check-label"><%= t('shared:common.active') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isDefault" class="form-check-input" <%= formData?.isDefault ? 'checked' : '' %>> <span class="form-check-label"><%= t('common.isDefault') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isFulfillmentCenter" class="form-check-input" <%= formData?.isFulfillmentCenter ? 'checked' : '' %>> <span class="form-check-label"><%= t('warehouse:isFulfillmentCenter') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isReturnCenter" class="form-check-input" <%= formData?.isReturnCenter ? 'checked' : '' %>> <span class="form-check-label"><%= t('warehouse:isReturnCenter') %></span></label>
+            <label class="form-check"><input type="checkbox" name="isVirtual" class="form-check-input" <%= formData?.isVirtual ? 'checked' : '' %>> <span class="form-check-label"><%= t('warehouse:isVirtual') %></span></label>
           </div>
           <button type="submit" class="btn btn-primary"><%= t('common.save') %></button>
         </form>

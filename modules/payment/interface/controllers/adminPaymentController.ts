@@ -68,7 +68,7 @@ export const createPaymentGateway = async (req: HttpRequest, res: HttpResponse):
       publicKey: publicKey || undefined,
       webhookSecret: webhookSecret || undefined,
       apiEndpoint: apiEndpoint || undefined,
-      supportedPaymentMethods: JSON.stringify(['credit_card', 'debit_card', 'paypal']),
+      supportedPaymentMethods: String(body.supportedPaymentMethods || 'creditCard'),
       supportedCurrencies: ['USD', 'EUR', 'GBP'],
       processingFees: { percentage: 2.9, fixed: 0.3 },
       metadata: {},
