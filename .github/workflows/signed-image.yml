@@ -84,4 +84,4 @@ jobs:
           cosign verify "${{ env.IMAGE }}@${{ steps.build.outputs.digest }}" \
             --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
             --certificate-identity-regexp="^https://github.com/${{ github.repository }}/" \
-            | python3 -c "import json,sys; r=json.load(sys.stdin); print(f\"verified {len(r)} signature(s), issuer={r[0]['optional']['Issuer']}\")"
+            | python3 -c "import json,sys; r=json.load(sys.stdin); print(f\"verified {len(r)} signature(s), issuer={(r[0].get('optional') or {}).get('Issuer','n/a')}\")"
