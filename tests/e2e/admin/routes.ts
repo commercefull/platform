@@ -25,18 +25,17 @@ const adminSectionRows = (): string[] => {
 
 const routePath = (row: string): string | null => {
   const m = row.match(/`(\/admin[^`]*)`/);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 };
 
 /** All GET /admin/* routes without path parameters (deduped — some routes register twice). */
-export const paramlessGetRoutes = (): string[] =>
-  [
-    ...new Set(
-      adminSectionRows()
-        .map(routePath)
-        .filter((p): p is string => p !== null && !p.includes(':')),
-    ),
-  ];
+export const paramlessGetRoutes = (): string[] => [
+  ...new Set(
+    adminSectionRows()
+      .map(routePath)
+      .filter((p): p is string => p !== null && !p.includes(':')),
+  ),
+];
 
 /**
  * GET routes with params, with seeded IDs substituted. Keys are the literal
@@ -232,5 +231,4 @@ const fill = (template: string, values: string[]): string => {
   return template.replace(/:[^/]+/g, () => values[i++] ?? '00000000-0000-0000-0000-000000000000');
 };
 
-export const paramGetRoutes = (): string[] =>
-  Object.entries(PARAM_ROUTES).map(([tpl, values]) => fill(tpl, values));
+export const paramGetRoutes = (): string[] => Object.entries(PARAM_ROUTES).map(([tpl, values]) => fill(tpl, values));

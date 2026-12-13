@@ -33,7 +33,19 @@ const provisionAdminUser = async (database: string, password: string): Promise<v
   const sql = `INSERT INTO "adminUser" ("email", "name", "passwordHash", "role", "permissions", "status")
 VALUES ('${E2E_ADMIN.email}', '${E2E_ADMIN.name}', '${E2E_ADMIN.passwordHash}', 'super_admin', '["*"]'::jsonb, 'active')
 ON CONFLICT ("email") DO NOTHING;`;
-  await execFileAsync('docker', ['exec', '-e', `PGPASSWORD=${password}`, containerName, 'psql', '-U', 'ecomm-user', '-d', database, '-c', sql]);
+  await execFileAsync('docker', [
+    'exec',
+    '-e',
+    `PGPASSWORD=${password}`,
+    containerName,
+    'psql',
+    '-U',
+    'ecomm-user',
+    '-d',
+    database,
+    '-c',
+    sql,
+  ]);
   console.log(`[e2e] admin user '${E2E_ADMIN.email}' provisioned in '${database}'.`);
 };
 
@@ -64,7 +76,19 @@ INSERT INTO "shippingSurcharge" ("shippingSurchargeId","shippingRateId","type","
 INSERT INTO "storeDispatch" ("dispatchId","fromStoreId","toStoreId","dispatchNumber") VALUES ('00000000-0000-0000-0000-000000009013','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','E2E-D-1') ON CONFLICT DO NOTHING;
 INSERT INTO "webhookEndpoint" ("webhookEndpointId","name","url","secret") VALUES ('00000000-0000-0000-0000-000000009014','E2E Hook','https://example.com/e2e','e2e-secret') ON CONFLICT DO NOTHING;
 INSERT INTO "loyaltyPoints" ("loyaltyPointsId","customerId","tierId","currentPoints","lifetimePoints") VALUES ('00000000-0000-0000-0000-000000009015','00000000-0000-0000-0000-000000001001','01a26acc-390c-7664-a391-14f37a7ebaf9',120,120) ON CONFLICT DO NOTHING;`;
-  await execFileAsync('docker', ['exec', '-e', `PGPASSWORD=${password}`, containerName, 'psql', '-U', 'ecomm-user', '-d', database, '-c', sql]);
+  await execFileAsync('docker', [
+    'exec',
+    '-e',
+    `PGPASSWORD=${password}`,
+    containerName,
+    'psql',
+    '-U',
+    'ecomm-user',
+    '-d',
+    database,
+    '-c',
+    sql,
+  ]);
   console.log(`[e2e] detail fixtures provisioned in '${database}'.`);
 };
 

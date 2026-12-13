@@ -15,17 +15,15 @@ const ROOT = path.resolve(__dirname, '../..');
 async function main(): Promise<void> {
   await provisionE2eDb();
 
-  const child = spawn('node', [
-    '--env-file=' + path.join(ROOT, '.env'),
-    '--import', 'tsx',
-    path.join(ROOT, 'app.ts'),
-  ], {
+  const child = spawn('node', ['--env-file=' + path.join(ROOT, '.env'), '--import', 'tsx', path.join(ROOT, 'app.ts')], {
     env: process.env,
     stdio: 'inherit',
     cwd: ROOT,
   });
 
-  const shutdown = () => { if (!child.killed) child.kill('SIGTERM'); };
+  const shutdown = () => {
+    if (!child.killed) child.kill('SIGTERM');
+  };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
   process.on('exit', shutdown);

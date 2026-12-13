@@ -1,8 +1,7 @@
 import type { HttpRequest } from './http';
 
 /** Seeded single-tenant organization (seeds/…seedSampleMerchant.js). */
-export const DEFAULT_ORG_ID =
-  process.env.DEFAULT_ORGANIZATION_ID || '01911000-0000-7000-8000-000000000001';
+const DEFAULT_ORG_ID = process.env.DEFAULT_ORGANIZATION_ID || '01911000-0000-7000-8000-000000000001';
 
 /**
  * Organization scope for admin-portal handlers. Admin sessions usually carry

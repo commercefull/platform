@@ -75,9 +75,7 @@ describe('CreatePromotionUseCase', () => {
     await useCase.execute(new CreatePromotionCommand({ name: 'Sale', type: 'percentage', value: 10, code: 'NEW-CODE' }));
 
     expect(couponRepository.findByCode).toHaveBeenCalledWith('NEW-CODE');
-    expect(couponRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 'NEW-CODE', promotionId: 'promo-1' }),
-    );
+    expect(couponRepository.create).toHaveBeenCalledWith(expect.objectContaining({ code: 'NEW-CODE', promotionId: 'promo-1' }));
   });
 
   it('should skip the duplicate check when no code is provided', async () => {

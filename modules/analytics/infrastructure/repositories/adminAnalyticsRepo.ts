@@ -38,10 +38,7 @@ export async function findCustomerPurchaseHistory(customerId: string, limit: num
   );
 }
 
-export async function findDailySales(
-  startDate: Date,
-  endDate: Date,
-): Promise<Array<{ date: Date; orders: number; revenueCents: number }>> {
+export async function findDailySales(startDate: Date, endDate: Date): Promise<Array<{ date: Date; orders: number; revenueCents: number }>> {
   const rows = await query<Array<{ date: Date; orders: string; revenue: string }>>(
     `SELECT
       DATE("createdAt") as date,

@@ -20,6 +20,7 @@
     "libs/validation/index.ts": ["exports"],
     "libs/rbac/middleware.ts": ["exports"],
     "libs/tokenBlacklist.ts": ["exports"],
-    "libs/db/columns.ts": ["exports", "types", "enumMembers"]
+    "libs/db/columns.ts": ["exports", "types", "enumMembers"],
+    "tests/e2e/**": ["files"]
   }
 }

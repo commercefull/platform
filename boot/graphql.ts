@@ -304,10 +304,7 @@ export function configureGraphQL(app: HttpApplication): void {
   // their ESM builds, whose internal `import 'graphql'` picks up index.mjs.
   void (async () => {
     try {
-      const [{ ApolloServer }, { makeExecutableSchema }] = await Promise.all([
-        import('@apollo/server'),
-        import('@graphql-tools/schema'),
-      ]);
+      const [{ ApolloServer }, { makeExecutableSchema }] = await Promise.all([import('@apollo/server'), import('@graphql-tools/schema')]);
       const schema = makeExecutableSchema({
         typeDefs: mergeTypeDefs(enabledModules.map(m => m.defs)),
         resolvers: mergeResolvers(enabledModules.map(m => m.res) as unknown as NonNullable<Parameters<typeof mergeResolvers>[0]>),

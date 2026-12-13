@@ -129,7 +129,11 @@ class BrandRepo implements IBrandRepository {
   }
 
   async delete(brandId: string): Promise<void> {
-    await queryOne<DbBrand>('UPDATE "productBrand" SET "deletedAt" = $1, status = $2 WHERE "brandId" = $3', [new Date(), 'archived', brandId]);
+    await queryOne<DbBrand>('UPDATE "productBrand" SET "deletedAt" = $1, status = $2 WHERE "brandId" = $3', [
+      new Date(),
+      'archived',
+      brandId,
+    ]);
   }
 
   async countByOrganization(organizationId: string): Promise<number> {

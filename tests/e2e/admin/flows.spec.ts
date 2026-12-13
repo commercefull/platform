@@ -316,10 +316,7 @@ test.describe('admin module happy-path flows', () => {
         maxRedirects: 0,
       });
 
-      expect(
-        [200, 201, 302, 303].includes(res.status()),
-        `POST ${flow.postPath} → ${res.status()}`,
-      ).toBeTruthy();
+      expect([200, 201, 302, 303].includes(res.status()), `POST ${flow.postPath} → ${res.status()}`).toBeTruthy();
 
       if (res.status() === 302 || res.status() === 303) {
         const location = res.headers()['location'] ?? '';

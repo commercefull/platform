@@ -4,6 +4,7 @@
  */
 
 import { query, queryOne } from '../../../../libs/db';
+import { SHIPPING_SURCHARGE_COLUMNS } from '../../../../libs/db/columns';
 import { Table, ShippingSurcharge } from '../../../../libs/db/types';
 import type { ShippingSurcharge as DbShippingSurcharge } from '../../../../libs/db/types';
 
@@ -15,7 +16,7 @@ const TABLE = Table.ShippingSurcharge;
  * Find all surcharges across rates.
  */
 async function findAll(activeOnly = false): Promise<ShippingSurcharge[]> {
-  let sql = `SELECT * FROM "${TABLE}"`;
+  let sql = `SELECT ${SHIPPING_SURCHARGE_COLUMNS} FROM "${TABLE}"`;
   if (activeOnly) {
     sql += ` WHERE "isActive" = true`;
   }

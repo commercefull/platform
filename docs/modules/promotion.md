@@ -57,81 +57,81 @@ The Promotion feature manages discounts, coupons, gift cards, and promotional ca
 
 <!-- GENERATED:ENDPOINTS:START -->
 
-| Method | Endpoint                                             | Controller                                  | Description               |
-| ------ | ---------------------------------------------------- | ------------------------------------------- | ------------------------- |
-| GET    | `/admin/promotions`                                  | `asyncHandler(listPromotions)`              | —                         |
-| POST   | `/admin/promotions`                                  | `asyncHandler(createPromotion)`             | —                         |
-| GET    | `/admin/promotions/:promotionId`                     | `asyncHandler(viewPromotion)`               | —                         |
-| POST   | `/admin/promotions/:promotionId`                     | `asyncHandler(updatePromotion)`             | —                         |
-| PUT    | `/admin/promotions/:promotionId`                     | `asyncHandler(updatePromotion)`             | —                         |
-| DELETE | `/admin/promotions/:promotionId`                     | `asyncHandler(deletePromotion)`             | —                         |
-| GET    | `/admin/promotions/:promotionId/edit`                | `asyncHandler(editPromotionForm)`           | —                         |
-| GET    | `/admin/promotions/coupons`                          | `asyncHandler(listCoupons)`                 | —                         |
-| POST   | `/admin/promotions/coupons`                          | `asyncHandler(createCoupon)`                | —                         |
-| GET    | `/admin/promotions/coupons/:couponId`                | `asyncHandler(viewCoupon)`                  | —                         |
-| POST   | `/admin/promotions/coupons/:couponId`                | `asyncHandler(updateCoupon)`                | —                         |
-| DELETE | `/admin/promotions/coupons/:couponId`                | `asyncHandler(deleteCoupon)`                | —                         |
-| GET    | `/admin/promotions/coupons/:couponId/edit`           | `asyncHandler(editCouponForm)`              | —                         |
-| GET    | `/admin/promotions/coupons/create`                   | `asyncHandler(createCouponForm)`            | —                         |
-| POST   | `/admin/promotions/coupons/validate`                 | `asyncHandler(validateCoupon)`              | —                         |
-| GET    | `/admin/promotions/create`                           | `asyncHandler(createPromotionForm)`         | —                         |
-| GET    | `/admin/promotions/gift-cards`                       | `asyncHandler(listGiftCards)`               | —                         |
-| POST   | `/admin/promotions/gift-cards`                       | `asyncHandler(createGiftCard)`              | —                         |
-| GET    | `/admin/promotions/gift-cards/:giftCardId`           | `asyncHandler(viewGiftCard)`                | —                         |
-| POST   | `/admin/promotions/gift-cards/:giftCardId/activate`  | `asyncHandler(activateGiftCardAction)`      | —                         |
-| POST   | `/admin/promotions/gift-cards/:giftCardId/assign`    | `asyncHandler(assignGiftCardAction)`        | —                         |
-| POST   | `/admin/promotions/gift-cards/:giftCardId/cancel`    | `asyncHandler(cancelGiftCardAction)`        | —                         |
-| GET    | `/admin/promotions/gift-cards/:giftCardId/edit`      | `asyncHandler(editGiftCardForm)`            | —                         |
-| POST   | `/admin/promotions/gift-cards/:giftCardId/refund`    | `asyncHandler(refundToGiftCardAction)`      | —                         |
-| POST   | `/admin/promotions/gift-cards/:giftCardId/reload`    | `asyncHandler(reloadGiftCardAction)`        | —                         |
-| GET    | `/admin/promotions/gift-cards/balance/:code`         | `asyncHandler(checkGiftCardBalance)`        | —                         |
-| GET    | `/admin/promotions/gift-cards/create`                | `asyncHandler(createGiftCardForm)`          | —                         |
-| POST   | `/admin/promotions/preview`                          | `asyncHandler(previewPromotion)`            | —                         |
-| POST   | `/business/cart-promotions`                          | `asyncHandler(applyPromotion)`              | —                         |
-| GET    | `/business/cart-promotions/:id`                      | `asyncHandler(getCartPromotionById)`        | Cart Promotion routes     |
-| PUT    | `/business/cart-promotions/:id`                      | `asyncHandler(updateCartPromotion)`         | —                         |
-| DELETE | `/business/cart-promotions/:id`                      | `asyncHandler(removePromotion)`             | —                         |
-| GET    | `/business/cart-promotions/cart/:cartId`             | `asyncHandler(getPromotionsByCartId)`       | —                         |
-| POST   | `/business/category-promotions`                      | `asyncHandler(createCategoryPromotion)`     | —                         |
-| GET    | `/business/category-promotions/:id`                  | `asyncHandler(getCategoryPromotionById)`    | —                         |
-| PUT    | `/business/category-promotions/:id`                  | `asyncHandler(updateCategoryPromotion)`     | —                         |
-| DELETE | `/business/category-promotions/:id`                  | `asyncHandler(deleteCategoryPromotion)`     | —                         |
-| GET    | `/business/category-promotions/active`               | `asyncHandler(getActiveCategoryPromotions)` | Category Promotion routes |
-| GET    | `/business/category-promotions/category/:categoryId` | `asyncHandler(getPromotionsByCategoryId)`   | —                         |
-| GET    | `/business/coupons`                                  | `asyncHandler(getActiveCoupons)`            | Coupon routes             |
-| POST   | `/business/coupons`                                  | `asyncHandler(createCoupon)`                | —                         |
-| GET    | `/business/coupons/:id`                              | `asyncHandler(getCouponById)`               | —                         |
-| PUT    | `/business/coupons/:id`                              | `asyncHandler(updateCoupon)`                | —                         |
-| DELETE | `/business/coupons/:id`                              | `asyncHandler(deleteCoupon)`                | —                         |
-| GET    | `/business/coupons/:id/usage`                        | `asyncHandler(getCouponUsage)`              | —                         |
-| POST   | `/business/coupons/calculate`                        | `asyncHandler(calculateCouponDiscount)`     | —                         |
-| GET    | `/business/coupons/code/:code`                       | `asyncHandler(getCouponByCode)`             | —                         |
-| POST   | `/business/coupons/validate`                         | `asyncHandler(validateCoupon)`              | —                         |
-| GET    | `/business/discounts`                                | `asyncHandler(getActiveDiscounts)`          | Discount routes           |
-| POST   | `/business/discounts`                                | `asyncHandler(createDiscount)`              | —                         |
-| GET    | `/business/discounts/:id`                            | `asyncHandler(getDiscountById)`             | —                         |
-| PUT    | `/business/discounts/:id`                            | `asyncHandler(updateDiscount)`              | —                         |
-| DELETE | `/business/discounts/:id`                            | `asyncHandler(deleteDiscount)`              | —                         |
-| GET    | `/business/discounts/category/:categoryId`           | `asyncHandler(getDiscountsByCategoryId)`    | —                         |
-| GET    | `/business/discounts/product/:productId`             | `asyncHandler(getDiscountsByProductId)`     | —                         |
-| GET    | `/business/gift-cards`                               | `asyncHandler(getGiftCards)`                | Gift Card routes          |
-| POST   | `/business/gift-cards`                               | `asyncHandler(createGiftCard)`              | —                         |
-| GET    | `/business/gift-cards/:id`                           | `asyncHandler(getGiftCard)`                 | —                         |
-| POST   | `/business/gift-cards/:id/activate`                  | `requirePermission('promotion', 'update')`  | —                         |
-| POST   | `/business/gift-cards/:id/assign`                    | `requirePermission('promotion', 'update')`  | —                         |
-| POST   | `/business/gift-cards/:id/cancel`                    | `requirePermission('promotion', 'update')`  | —                         |
-| POST   | `/business/gift-cards/:id/refund`                    | `requirePermission('promotion', 'refund')`  | —                         |
-| GET    | `/business/promotions`                               | `asyncHandler(getPromotions)`               | Promotion routes          |
-| POST   | `/business/promotions`                               | `asyncHandler(createPromotion)`             | —                         |
-| GET    | `/business/promotions/:id`                           | `asyncHandler(getPromotionById)`            | —                         |
-| PUT    | `/business/promotions/:id`                           | `asyncHandler(updatePromotion)`             | —                         |
-| DELETE | `/business/promotions/:id`                           | `asyncHandler(deletePromotion)`             | —                         |
-| POST   | `/business/promotions/:id/activate`                  | `requirePermission('promotion', 'update')`  | —                         |
-| POST   | `/business/promotions/:id/pause`                     | `asyncHandler(pausePromotion)`              | —                         |
-| GET    | `/business/promotions/active`                        | `asyncHandler(getActivePromotions)`         | —                         |
-| GET    | `/customer/gift-cards/balance/:code`                 | `asyncHandler(checkGiftCardBalance)`        | Gift Card routes          |
-| GET    | `/customer/gift-cards/mine`                          | `isCustomerLoggedIn`                        | —                         |
-| POST   | `/customer/gift-cards/redeem`                        | `isCustomerLoggedIn`                        | —                         |
-| POST   | `/customer/gift-cards/reload`                        | `isCustomerLoggedIn`                        | —                         |
+| Method | Endpoint                                             | Controller                                  | Description                                                                                                                                             |
+| ------ | ---------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/admin/promotions`                                  | `asyncHandler(listPromotions)`              | —                                                                                                                                                       |
+| POST   | `/admin/promotions`                                  | `asyncHandler(createPromotion)`             | —                                                                                                                                                       |
+| GET    | `/admin/promotions/:promotionId`                     | `asyncHandler(viewPromotion)`               | :promotionId catch-alls must come last — they would otherwise shadow the literal /promotions/coupons, /promotions/gift-cards, /promotions/preview paths |
+| POST   | `/admin/promotions/:promotionId`                     | `asyncHandler(updatePromotion)`             | —                                                                                                                                                       |
+| PUT    | `/admin/promotions/:promotionId`                     | `asyncHandler(updatePromotion)`             | —                                                                                                                                                       |
+| DELETE | `/admin/promotions/:promotionId`                     | `asyncHandler(deletePromotion)`             | —                                                                                                                                                       |
+| GET    | `/admin/promotions/:promotionId/edit`                | `asyncHandler(editPromotionForm)`           | —                                                                                                                                                       |
+| GET    | `/admin/promotions/coupons`                          | `asyncHandler(listCoupons)`                 | —                                                                                                                                                       |
+| POST   | `/admin/promotions/coupons`                          | `asyncHandler(createCoupon)`                | —                                                                                                                                                       |
+| GET    | `/admin/promotions/coupons/:couponId`                | `asyncHandler(viewCoupon)`                  | —                                                                                                                                                       |
+| POST   | `/admin/promotions/coupons/:couponId`                | `asyncHandler(updateCoupon)`                | —                                                                                                                                                       |
+| DELETE | `/admin/promotions/coupons/:couponId`                | `asyncHandler(deleteCoupon)`                | —                                                                                                                                                       |
+| GET    | `/admin/promotions/coupons/:couponId/edit`           | `asyncHandler(editCouponForm)`              | —                                                                                                                                                       |
+| GET    | `/admin/promotions/coupons/create`                   | `asyncHandler(createCouponForm)`            | —                                                                                                                                                       |
+| POST   | `/admin/promotions/coupons/validate`                 | `asyncHandler(validateCoupon)`              | —                                                                                                                                                       |
+| GET    | `/admin/promotions/create`                           | `asyncHandler(createPromotionForm)`         | —                                                                                                                                                       |
+| GET    | `/admin/promotions/gift-cards`                       | `asyncHandler(listGiftCards)`               | —                                                                                                                                                       |
+| POST   | `/admin/promotions/gift-cards`                       | `asyncHandler(createGiftCard)`              | —                                                                                                                                                       |
+| GET    | `/admin/promotions/gift-cards/:giftCardId`           | `asyncHandler(viewGiftCard)`                | —                                                                                                                                                       |
+| POST   | `/admin/promotions/gift-cards/:giftCardId/activate`  | `asyncHandler(activateGiftCardAction)`      | —                                                                                                                                                       |
+| POST   | `/admin/promotions/gift-cards/:giftCardId/assign`    | `asyncHandler(assignGiftCardAction)`        | —                                                                                                                                                       |
+| POST   | `/admin/promotions/gift-cards/:giftCardId/cancel`    | `asyncHandler(cancelGiftCardAction)`        | —                                                                                                                                                       |
+| GET    | `/admin/promotions/gift-cards/:giftCardId/edit`      | `asyncHandler(editGiftCardForm)`            | —                                                                                                                                                       |
+| POST   | `/admin/promotions/gift-cards/:giftCardId/refund`    | `asyncHandler(refundToGiftCardAction)`      | —                                                                                                                                                       |
+| POST   | `/admin/promotions/gift-cards/:giftCardId/reload`    | `asyncHandler(reloadGiftCardAction)`        | —                                                                                                                                                       |
+| GET    | `/admin/promotions/gift-cards/balance/:code`         | `asyncHandler(checkGiftCardBalance)`        | —                                                                                                                                                       |
+| GET    | `/admin/promotions/gift-cards/create`                | `asyncHandler(createGiftCardForm)`          | —                                                                                                                                                       |
+| POST   | `/admin/promotions/preview`                          | `asyncHandler(previewPromotion)`            | —                                                                                                                                                       |
+| POST   | `/business/cart-promotions`                          | `asyncHandler(applyPromotion)`              | —                                                                                                                                                       |
+| GET    | `/business/cart-promotions/:id`                      | `asyncHandler(getCartPromotionById)`        | Cart Promotion routes                                                                                                                                   |
+| PUT    | `/business/cart-promotions/:id`                      | `asyncHandler(updateCartPromotion)`         | —                                                                                                                                                       |
+| DELETE | `/business/cart-promotions/:id`                      | `asyncHandler(removePromotion)`             | —                                                                                                                                                       |
+| GET    | `/business/cart-promotions/cart/:cartId`             | `asyncHandler(getPromotionsByCartId)`       | —                                                                                                                                                       |
+| POST   | `/business/category-promotions`                      | `asyncHandler(createCategoryPromotion)`     | —                                                                                                                                                       |
+| GET    | `/business/category-promotions/:id`                  | `asyncHandler(getCategoryPromotionById)`    | —                                                                                                                                                       |
+| PUT    | `/business/category-promotions/:id`                  | `asyncHandler(updateCategoryPromotion)`     | —                                                                                                                                                       |
+| DELETE | `/business/category-promotions/:id`                  | `asyncHandler(deleteCategoryPromotion)`     | —                                                                                                                                                       |
+| GET    | `/business/category-promotions/active`               | `asyncHandler(getActiveCategoryPromotions)` | Category Promotion routes                                                                                                                               |
+| GET    | `/business/category-promotions/category/:categoryId` | `asyncHandler(getPromotionsByCategoryId)`   | —                                                                                                                                                       |
+| GET    | `/business/coupons`                                  | `asyncHandler(getActiveCoupons)`            | Coupon routes                                                                                                                                           |
+| POST   | `/business/coupons`                                  | `asyncHandler(createCoupon)`                | —                                                                                                                                                       |
+| GET    | `/business/coupons/:id`                              | `asyncHandler(getCouponById)`               | —                                                                                                                                                       |
+| PUT    | `/business/coupons/:id`                              | `asyncHandler(updateCoupon)`                | —                                                                                                                                                       |
+| DELETE | `/business/coupons/:id`                              | `asyncHandler(deleteCoupon)`                | —                                                                                                                                                       |
+| GET    | `/business/coupons/:id/usage`                        | `asyncHandler(getCouponUsage)`              | —                                                                                                                                                       |
+| POST   | `/business/coupons/calculate`                        | `asyncHandler(calculateCouponDiscount)`     | —                                                                                                                                                       |
+| GET    | `/business/coupons/code/:code`                       | `asyncHandler(getCouponByCode)`             | —                                                                                                                                                       |
+| POST   | `/business/coupons/validate`                         | `asyncHandler(validateCoupon)`              | —                                                                                                                                                       |
+| GET    | `/business/discounts`                                | `asyncHandler(getActiveDiscounts)`          | Discount routes                                                                                                                                         |
+| POST   | `/business/discounts`                                | `asyncHandler(createDiscount)`              | —                                                                                                                                                       |
+| GET    | `/business/discounts/:id`                            | `asyncHandler(getDiscountById)`             | —                                                                                                                                                       |
+| PUT    | `/business/discounts/:id`                            | `asyncHandler(updateDiscount)`              | —                                                                                                                                                       |
+| DELETE | `/business/discounts/:id`                            | `asyncHandler(deleteDiscount)`              | —                                                                                                                                                       |
+| GET    | `/business/discounts/category/:categoryId`           | `asyncHandler(getDiscountsByCategoryId)`    | —                                                                                                                                                       |
+| GET    | `/business/discounts/product/:productId`             | `asyncHandler(getDiscountsByProductId)`     | —                                                                                                                                                       |
+| GET    | `/business/gift-cards`                               | `asyncHandler(getGiftCards)`                | Gift Card routes                                                                                                                                        |
+| POST   | `/business/gift-cards`                               | `asyncHandler(createGiftCard)`              | —                                                                                                                                                       |
+| GET    | `/business/gift-cards/:id`                           | `asyncHandler(getGiftCard)`                 | —                                                                                                                                                       |
+| POST   | `/business/gift-cards/:id/activate`                  | `requirePermission('promotion', 'update')`  | —                                                                                                                                                       |
+| POST   | `/business/gift-cards/:id/assign`                    | `requirePermission('promotion', 'update')`  | —                                                                                                                                                       |
+| POST   | `/business/gift-cards/:id/cancel`                    | `requirePermission('promotion', 'update')`  | —                                                                                                                                                       |
+| POST   | `/business/gift-cards/:id/refund`                    | `requirePermission('promotion', 'refund')`  | —                                                                                                                                                       |
+| GET    | `/business/promotions`                               | `asyncHandler(getPromotions)`               | Promotion routes                                                                                                                                        |
+| POST   | `/business/promotions`                               | `asyncHandler(createPromotion)`             | —                                                                                                                                                       |
+| GET    | `/business/promotions/:id`                           | `asyncHandler(getPromotionById)`            | —                                                                                                                                                       |
+| PUT    | `/business/promotions/:id`                           | `asyncHandler(updatePromotion)`             | —                                                                                                                                                       |
+| DELETE | `/business/promotions/:id`                           | `asyncHandler(deletePromotion)`             | —                                                                                                                                                       |
+| POST   | `/business/promotions/:id/activate`                  | `requirePermission('promotion', 'update')`  | —                                                                                                                                                       |
+| POST   | `/business/promotions/:id/pause`                     | `asyncHandler(pausePromotion)`              | —                                                                                                                                                       |
+| GET    | `/business/promotions/active`                        | `asyncHandler(getActivePromotions)`         | —                                                                                                                                                       |
+| GET    | `/customer/gift-cards/balance/:code`                 | `asyncHandler(checkGiftCardBalance)`        | Gift Card routes                                                                                                                                        |
+| GET    | `/customer/gift-cards/mine`                          | `isCustomerLoggedIn`                        | —                                                                                                                                                       |
+| POST   | `/customer/gift-cards/redeem`                        | `isCustomerLoggedIn`                        | —                                                                                                                                                       |
+| POST   | `/customer/gift-cards/reload`                        | `isCustomerLoggedIn`                        | —                                                                                                                                                       |
 
 <!-- GENERATED:ENDPOINTS:END -->

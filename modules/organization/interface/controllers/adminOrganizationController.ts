@@ -40,7 +40,7 @@ export const createOrganization = async (req: HttpRequest, res: HttpResponse): P
   }
 };
 
-export const viewOrganization = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+export const viewOrganization = async (req: HttpRequest<{ organizationId: string }>, res: HttpResponse): Promise<void> => {
   const { organizationId } = req.params;
   const organization = await manageOrganizationsUseCase.findById(organizationId);
 
@@ -59,7 +59,7 @@ export const viewOrganization = async (req: HttpRequest, res: HttpResponse): Pro
   });
 };
 
-export const editOrganizationForm = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+export const editOrganizationForm = async (req: HttpRequest<{ organizationId: string }>, res: HttpResponse): Promise<void> => {
   const { organizationId } = req.params;
   const organization = await manageOrganizationsUseCase.findById(organizationId);
 
@@ -74,7 +74,7 @@ export const editOrganizationForm = async (req: HttpRequest, res: HttpResponse):
   });
 };
 
-export const updateOrganization = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+export const updateOrganization = async (req: HttpRequest<{ organizationId: string }>, res: HttpResponse): Promise<void> => {
   try {
     const { organizationId } = req.params;
     redirectResponse(res, `/admin/operations/organizations/${organizationId}?success=Organization updated successfully`);
@@ -93,7 +93,7 @@ export const deleteOrganization = async (req: HttpRequest, res: HttpResponse): P
   jsonResponse(res, 200, { success: true, message: 'Organization deleted successfully' });
 };
 
-export const approveOrganization = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+export const approveOrganization = async (req: HttpRequest<{ organizationId: string }>, res: HttpResponse): Promise<void> => {
   const { organizationId } = req.params;
   try {
     await approveOrganizationUseCase.execute(organizationId);
@@ -107,7 +107,7 @@ export const approveOrganization = async (req: HttpRequest, res: HttpResponse): 
   }
 };
 
-export const suspendOrganization = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+export const suspendOrganization = async (req: HttpRequest<{ organizationId: string }>, res: HttpResponse): Promise<void> => {
   const { organizationId } = req.params;
   try {
     await suspendOrganizationUseCase.execute(organizationId);

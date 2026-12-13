@@ -5,11 +5,9 @@ import { redirectResponse } from 'libs/apiResponse';
  */
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
+import { adminOrgId } from '../../../../libs/adminOrg';
 import { adminRespond } from '../../../../libs/adminRespond';
 import { manageBrandsUseCase } from '../../application/useCases/wired';
-
-// Default organization ID — in production this would come from the authenticated admin's session
-const DEFAULT_ORG_ID = process.env.DEFAULT_ORGANIZATION_ID || '01911000-0000-7000-8000-000000000001';
 
 // ============================================================================
 // List Brands
@@ -19,7 +17,7 @@ export const listBrands = async (req: HttpRequest, res: HttpResponse): Promise<v
   const { search, status } = req.query;
 
   const result = await manageBrandsUseCase.findAll({
-    organizationId: DEFAULT_ORG_ID,
+    organizationId: adminOrgId(req),
     search: search as string | undefined,
     status: status as 'active' | 'inactive' | 'archived' | undefined,
   });
@@ -89,7 +87,7 @@ export const createBrand = async (req: HttpRequest, res: HttpResponse): Promise<
 
   try {
     await manageBrandsUseCase.create({
-      organizationId: DEFAULT_ORG_ID,
+      organizationId: adminOrgId(req),
       name,
       slug: slug || undefined,
       description: description || undefined,

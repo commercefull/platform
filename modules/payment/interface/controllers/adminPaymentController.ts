@@ -192,17 +192,17 @@ export const listPaymentTransactions = async (req: HttpRequest, res: HttpRespons
   if (gateway) filters.gatewayId = gateway;
   const [result, gateways] = await Promise.all([
     listTransactionsUseCase.execute(
-      new ListTransactionsCommand(
-        Object.keys(filters).length ? filters : undefined,
-        { limit: 100, offset: 0, orderBy: 'createdAt', orderDirection: 'desc' },
-      ),
+      new ListTransactionsCommand(Object.keys(filters).length ? filters : undefined, {
+        limit: 100,
+        offset: 0,
+        orderBy: 'createdAt',
+        orderDirection: 'desc',
+      }),
     ),
     managePaymentGatewaysUseCase.findAll(adminOrgId(req)),
   ]);
   const transactions = search
-    ? result.transactions.filter(t =>
-        [t.transactionId, t.orderId, t.externalTransactionId].some(v => v?.includes(search)),
-      )
+    ? result.transactions.filter(t => [t.transactionId, t.orderId, t.externalTransactionId].some(v => v?.includes(search)))
     : result.transactions;
 
   const stats = {
