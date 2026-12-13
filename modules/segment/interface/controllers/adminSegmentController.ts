@@ -48,9 +48,17 @@ export const createSegmentForm = async (req: HttpRequest, res: HttpResponse): Pr
   adminRespond(req, res, 'segment/create', { pageName: 'Create Segment' });
 };
 
+const parseConditions = (body: HttpRequestBody): unknown => {
+  const raw = (body as Record<string, unknown>).conditions;
+  return typeof raw === 'string' ? JSON.parse(raw) : raw;
+};
+
 export const createSegment = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const body = req.body as HttpRequestBody;
-  const segment = await createSegmentUseCase.execute(body as Parameters<typeof createSegmentUseCase.execute>[0]);
+  const segment = await createSegmentUseCase.execute({
+    ...(body as Record<string, unknown>),
+    conditions: parseConditions(body),
+  } as Parameters<typeof createSegmentUseCase.execute>[0]);
   redirectResponse(res, `/admin/segments/${segment.segmentId}?success=Segment created successfully`);
 };
 
@@ -72,7 +80,9 @@ export const editSegmentForm = async (req: HttpRequest, res: HttpResponse): Prom
 export const updateSegment = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { segmentId } = req.params;
   const body = req.body as HttpRequestBody;
-  await updateSegmentUseCase.execute(segmentId, body as Parameters<typeof updateSegmentUseCase.execute>[1]);
+  const parsed = { ...(body as Record<string, unknown>) };
+  if (typeof parsed.conditions === 'string') parsed.conditions = JSON.parse(parsed.conditions as string);
+  await updateSegmentUseCase.execute(segmentId, parsed as Parameters<typeof updateSegmentUseCase.execute>[1]);
   redirectResponse(res, `/admin/segments/${segmentId}?success=Segment updated successfully`);
 };
 

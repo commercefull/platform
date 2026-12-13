@@ -16,15 +16,23 @@ export async function getSubscriptionPlan(subscriptionPlanId: string): Promise<S
   return row ? mapToSubscriptionPlan(row) : null;
 }
 
-export async function getSubscriptionPlans(subscriptionProductId: string, activeOnly: boolean = true): Promise<SubscriptionPlan[]> {
-  let whereClause = '"subscriptionProductId" = $1';
+export async function getSubscriptionPlans(
+  subscriptionProductId: string | undefined,
+  activeOnly: boolean = true,
+): Promise<SubscriptionPlan[]> {
+  const params: unknown[] = [];
+  let whereClause = '1 = 1';
+  if (subscriptionProductId) {
+    params.push(subscriptionProductId);
+    whereClause += ' AND "subscriptionProductId" = $1';
+  }
   if (activeOnly) {
     whereClause += ' AND "isActive" = true';
   }
 
   const rows = await query<DbSubscriptionPlan[]>(
     `SELECT ${SUBSCRIPTION_PLAN_COLUMNS} FROM "subscriptionPlan" WHERE ${whereClause} ORDER BY "sortOrder" ASC, "priceCents" ASC`,
-    [subscriptionProductId],
+    params,
   );
   return (rows || []).map(mapToSubscriptionPlan);
 }

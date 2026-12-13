@@ -48,7 +48,7 @@ export const createContentBlockForm = async (req: HttpRequest, res: HttpResponse
   const pageId = req.query.pageId as string;
 
   if (!pageId) {
-    return redirectResponse(res, '/hub/content/pages');
+    return redirectResponse(res, '/admin/content/pages');
   }
 
   // Get the page details
@@ -61,8 +61,8 @@ export const createContentBlockForm = async (req: HttpRequest, res: HttpResponse
     return;
   }
 
-  // Get content types that can be used as blocks
-  const contentTypes = await manageContentUseCase.findAllContentTypes(true);
+  // Get block types that can be added to this page
+  const blockTypes = await manageContentUseCase.findAllBlockTypes(true);
 
   // Get existing blocks for this page to determine next order
   const existingBlocks = await manageContentUseCase.findBlocksByPageId(pageId);
@@ -71,7 +71,7 @@ export const createContentBlockForm = async (req: HttpRequest, res: HttpResponse
   adminRespond(req, res, 'content/blocks/create', {
     pageName: 'Create Content Block',
     page,
-    contentTypes,
+    blockTypes,
     nextOrder,
   });
 };
@@ -95,7 +95,7 @@ export const createContentBlock = async (req: HttpRequest, res: HttpResponse): P
     isVisible: true,
   });
 
-  redirectResponse(res, `/hub/content/pages/${contentPageId}?success=Content block created successfully`);
+  redirectResponse(res, `/admin/content/pages/${contentPageId}?success=Content block created successfully`);
 };
 
 export const editContentBlockForm = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -144,7 +144,7 @@ export const updateContentBlock = async (req: HttpRequest, res: HttpResponse): P
 
   const block = await manageContentUseCase.updateBlock(blockId, updates);
 
-  redirectResponse(res, `/hub/content/pages/${block.contentPageId}?success=Content block updated successfully`);
+  redirectResponse(res, `/admin/content/pages/${block.contentPageId}?success=Content block updated successfully`);
 };
 
 export const deleteContentBlock = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

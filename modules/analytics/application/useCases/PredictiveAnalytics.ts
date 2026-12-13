@@ -124,17 +124,21 @@ export class PredictiveAnalyticsUseCase {
       }>
     >(
       `SELECT
-        p.product_id,
+        p."productId" as product_id,
         p.name,
-        p.stock_quantity,
-        p.reorder_point,
+        COALESCE(il.qty, 0) as stock_quantity,
+        COALESCE(il."minStockLevel", 10) as reorder_point,
         AVG(oi.quantity) as daily_sales_avg,
         STDDEV(oi.quantity) as sales_volatility
       FROM product p
-      LEFT JOIN order_item oi ON p.product_id = oi.product_id
-      LEFT JOIN "order" o ON oi.order_id = o.order_id AND o.created_at >= CURRENT_DATE - INTERVAL '90 days'
-      WHERE p.is_active = true
-      GROUP BY p.product_id, p.name, p.stock_quantity, p.reorder_point`,
+      LEFT JOIN "orderItem" oi ON p."productId" = oi."productId"
+      LEFT JOIN "order" o ON oi."orderId" = o."orderId" AND o."createdAt" >= CURRENT_DATE - INTERVAL '90 days'
+      LEFT JOIN (
+        SELECT "productId", SUM("availableQuantity") as qty, MAX("minStockLevel") as "minStockLevel"
+        FROM "inventoryLevel" GROUP BY "productId"
+      ) il ON il."productId" = p."productId"
+      WHERE p.status = 'active' AND p."deletedAt" IS NULL
+      GROUP BY p."productId", p.name, il.qty, il."minStockLevel"`,
     );
 
     const recommendations: InventoryOptimization['recommendations'] = [];
@@ -184,14 +188,16 @@ export class PredictiveAnalyticsUseCase {
   async generateProductRecommendations(customerId: string): Promise<ProductRecommendations> {
     const customerPurchases = await query<Array<{ product_id: string; category: string; purchased_at: string }>>(
       `SELECT DISTINCT
-        oi.product_id,
-        p.category,
-        o.created_at as purchased_at
-      FROM order_item oi
-      JOIN "order" o ON oi.order_id = o.order_id
-      JOIN product p ON oi.product_id = p.product_id
-      WHERE o.customer_id = $1 AND o.status = 'completed'
-      ORDER BY o.created_at DESC
+        oi."productId" as product_id,
+        pc.name as category,
+        o."createdAt" as purchased_at
+      FROM "orderItem" oi
+      JOIN "order" o ON oi."orderId" = o."orderId"
+      JOIN product p ON oi."productId" = p."productId"
+      LEFT JOIN "productCategoryMap" pcm ON pcm."productId" = p."productId" AND pcm."isPrimary" = true
+      LEFT JOIN "productCategory" pc ON pc."productCategoryId" = pcm."productCategoryId"
+      WHERE o."customerId" = $1 AND o.status = 'completed'
+      ORDER BY o."createdAt" DESC
       LIMIT 50`,
       [customerId],
     );
@@ -208,8 +214,10 @@ export class PredictiveAnalyticsUseCase {
 
     for (const [category, count] of categoryCounts) {
       const categoryProducts = await query<Array<{ product_id: string }>>(
-        `SELECT product_id FROM product
-         WHERE category = $1 AND is_active = true
+        `SELECT p."productId" as product_id FROM product p
+         JOIN "productCategoryMap" pcm ON pcm."productId" = p."productId"
+         JOIN "productCategory" pc ON pc."productCategoryId" = pcm."productCategoryId"
+         WHERE pc.name = $1 AND p.status = 'active' AND p."deletedAt" IS NULL
          ORDER BY RANDOM() LIMIT 5`,
         [category],
       );
@@ -227,15 +235,17 @@ export class PredictiveAnalyticsUseCase {
 
     const trending = await query<Array<{ product_id: string; sales_count: string; category: string }>>(
       `SELECT
-        oi.product_id,
+        oi."productId" as product_id,
         COUNT(*) as sales_count,
-        p.category
-      FROM order_item oi
-      JOIN "order" o ON oi.order_id = o.order_id
-      JOIN product p ON oi.product_id = p.product_id
-      WHERE o.created_at >= CURRENT_DATE - INTERVAL '30 days'
+        pc.name as category
+      FROM "orderItem" oi
+      JOIN "order" o ON oi."orderId" = o."orderId"
+      JOIN product p ON oi."productId" = p."productId"
+      LEFT JOIN "productCategoryMap" pcm ON pcm."productId" = p."productId" AND pcm."isPrimary" = true
+      LEFT JOIN "productCategory" pc ON pc."productCategoryId" = pcm."productCategoryId"
+      WHERE o."createdAt" >= CURRENT_DATE - INTERVAL '30 days'
         AND o.status = 'completed'
-      GROUP BY oi.product_id, p.category
+      GROUP BY oi."productId", pc.name
       ORDER BY sales_count DESC
       LIMIT 10`,
     ).then(rows =>
@@ -250,15 +260,15 @@ export class PredictiveAnalyticsUseCase {
 
     const complementary = await query<Array<{ product_a: string; product_b: string; frequency: string }>>(
       `SELECT
-        o1.product_id as product_a,
-        o2.product_id as product_b,
+        o1."productId" as product_a,
+        o2."productId" as product_b,
         COUNT(*) as frequency
-      FROM order_item o1
-      JOIN order_item o2 ON o1.order_id = o2.order_id AND o1.product_id != o2.product_id
-      JOIN "order" ord ON o1.order_id = ord.order_id
-      WHERE ord.created_at >= CURRENT_DATE - INTERVAL '90 days'
+      FROM "orderItem" o1
+      JOIN "orderItem" o2 ON o1."orderId" = o2."orderId" AND o1."productId" != o2."productId"
+      JOIN "order" ord ON o1."orderId" = ord."orderId"
+      WHERE ord."createdAt" >= CURRENT_DATE - INTERVAL '90 days'
         AND ord.status = 'completed'
-      GROUP BY o1.product_id, o2.product_id
+      GROUP BY o1."productId", o2."productId"
       ORDER BY frequency DESC
       LIMIT 10`,
     ).then(rows =>
@@ -282,13 +292,13 @@ export class PredictiveAnalyticsUseCase {
     const customerRFM = await query<Array<{ customer_id: string; recency: string; frequency: string; monetary: string }>>(
       `WITH customer_rfm AS (
         SELECT
-          customer_id,
-          EXTRACT(EPOCH FROM (CURRENT_DATE - MAX(created_at))) / 86400 as recency,
+          "customerId" as customer_id,
+          EXTRACT(EPOCH FROM (CURRENT_DATE - MAX("createdAt"))) / 86400 as recency,
           COUNT(*) as frequency,
-          SUM(total_amount) as monetary
+          SUM("totalAmountCents") as monetary
         FROM "order"
-        WHERE status = 'completed' AND created_at >= CURRENT_DATE - INTERVAL '1 year'
-        GROUP BY customer_id
+        WHERE status = 'completed' AND "createdAt" >= CURRENT_DATE - INTERVAL '1 year'
+        GROUP BY "customerId"
       )
       SELECT
         customer_id,

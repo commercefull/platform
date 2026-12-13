@@ -7,6 +7,7 @@ import { jsonResponse, redirectResponse } from 'libs/apiResponse';
 import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { adminOrgId } from '../../../../libs/adminOrg';
 import { toMinorUnits } from '../../../../libs/money';
 import { manageCouponsUseCase } from '../../application/wired';
 import { parsePagination } from 'libs/validation';
@@ -21,14 +22,14 @@ export const listCoupons = async (req: HttpRequest, res: HttpResponse): Promise<
   const limit = parsePagination(req.query, 50).limit;
   const offset = parsePagination(req.query, 20).offset;
 
-  const coupons = await manageCouponsUseCase.findAll('default-organization', {
+  const coupons = await manageCouponsUseCase.findAll(adminOrgId(req), {
     isActive,
     limit,
     offset,
   });
 
   // Get active coupons count for stats
-  const activeCoupons = await manageCouponsUseCase.findActiveCoupons('default-organization');
+  const activeCoupons = await manageCouponsUseCase.findActiveCoupons(adminOrgId(req));
 
   adminRespond(req, res, 'promotions/coupons/index', {
     pageName: 'Coupon Management',
@@ -102,10 +103,10 @@ export const createCoupon = async (req: HttpRequest, res: HttpResponse): Promise
       isOneTimeUse: isOneTimeUse === 'true',
       maxUsage: maxUsage ? parseInt(maxUsage) : undefined,
       maxUsagePerCustomer: maxUsagePerCustomer ? parseInt(maxUsagePerCustomer) : 1,
-      organizationId: 'default-organization',
+      organizationId: adminOrgId(req),
     });
 
-    redirectResponse(res, `/hub/promotions/coupons/${coupon.promotionCouponId}?success=Coupon created successfully`);
+    redirectResponse(res, `/admin/promotions/coupons/${coupon.promotionCouponId}?success=Coupon created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -219,7 +220,7 @@ export const updateCoupon = async (req: HttpRequest, res: HttpResponse): Promise
 
   const _coupon = await manageCouponsUseCase.update(couponId, updates);
 
-  redirectResponse(res, `/hub/promotions/coupons/${couponId}?success=Coupon updated successfully`);
+  redirectResponse(res, `/admin/promotions/coupons/${couponId}?success=Coupon updated successfully`);
 };
 
 export const deleteCoupon = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -238,7 +239,7 @@ export const validateCoupon = async (req: HttpRequest, res: HttpResponse): Promi
   const body = req.body as HttpRequestBody;
   const { code, orderTotalCents, customerId } = body as { code: string; orderTotalCents: number; customerId: string };
 
-  const result = await manageCouponsUseCase.validate(code, orderTotalCents, customerId, 'default-organization');
+  const result = await manageCouponsUseCase.validate(code, orderTotalCents, customerId, adminOrgId(req));
 
   jsonResponse(res, 200, {
     valid: result.valid,

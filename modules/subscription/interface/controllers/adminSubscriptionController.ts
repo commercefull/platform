@@ -49,7 +49,7 @@ export const listSubscriptionPlans = async (req: HttpRequest, res: HttpResponse)
   const offset = parsePagination(req.query, 20).offset;
 
   // For now, get all plans (would need to filter by product in a real implementation)
-  const plans = await manageSubscriptionsUseCase.getSubscriptionPlans(productId || 'any', activeOnly);
+  const plans = await manageSubscriptionsUseCase.getSubscriptionPlans(productId || undefined, activeOnly);
 
   adminRespond(req, res, 'programs/subscription/plans/index', {
     pageName: 'Subscription Plans',
@@ -105,7 +105,7 @@ export const createSubscriptionPlan = async (req: HttpRequest, res: HttpResponse
       >[0],
     );
 
-    redirectResponse(res, `/hub/subscription/plans/${plan.subscriptionPlanId}?success=Subscription plan created successfully`);
+    redirectResponse(res, `/admin/subscription/plans/${plan.subscriptionPlanId}?success=Subscription plan created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -193,7 +193,7 @@ export const updateSubscriptionPlan = async (req: HttpRequest, res: HttpResponse
     ...updates,
   });
 
-  redirectResponse(res, `/hub/subscription/plans/${planId}?success=Subscription plan updated successfully`);
+  redirectResponse(res, `/admin/subscription/plans/${planId}?success=Subscription plan updated successfully`);
 };
 
 export const deleteSubscriptionPlan = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

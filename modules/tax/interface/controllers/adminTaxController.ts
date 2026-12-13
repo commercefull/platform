@@ -58,11 +58,11 @@ export const createTaxRate = async (req: HttpRequest, res: HttpResponse): Promis
       isActive: isActive === 'true',
     });
 
-    redirectResponse(res, '/hub/tax?success=Tax rate created');
+    redirectResponse(res, '/admin/tax?success=Tax rate created');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
-    redirectResponse(res, '/hub/tax?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/tax?error=' + encodeURIComponent((error as Error).message));
   }
 };
 
@@ -87,7 +87,7 @@ export const updateTaxRate = async (req: HttpRequest, res: HttpResponse): Promis
     isActive: isActive === 'true',
   });
 
-  redirectResponse(res, '/hub/tax?success=Tax rate updated');
+  redirectResponse(res, '/admin/tax?success=Tax rate updated');
 };
 
 export const deleteTaxRate = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -118,11 +118,11 @@ export const createTaxZone = async (req: HttpRequest, res: HttpResponse): Promis
       isActive: isActive === 'true',
     });
 
-    redirectResponse(res, '/hub/tax?success=Tax zone created');
+    redirectResponse(res, '/admin/tax?success=Tax zone created');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
-    redirectResponse(res, '/hub/tax?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/tax?error=' + encodeURIComponent((error as Error).message));
   }
 };
 
@@ -144,7 +144,7 @@ export const updateTaxZone = async (req: HttpRequest, res: HttpResponse): Promis
     isActive: isActive === 'true',
   });
 
-  redirectResponse(res, '/hub/tax?success=Tax zone updated');
+  redirectResponse(res, '/admin/tax?success=Tax zone updated');
 };
 
 export const deleteTaxZone = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -167,11 +167,11 @@ export const createTaxClass = async (req: HttpRequest, res: HttpResponse): Promi
       description: description || undefined,
     });
 
-    redirectResponse(res, '/hub/tax?success=Tax class created');
+    redirectResponse(res, '/admin/tax?success=Tax class created');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
-    redirectResponse(res, '/hub/tax?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/tax?error=' + encodeURIComponent((error as Error).message));
   }
 };
 
@@ -185,7 +185,7 @@ export const updateTaxClass = async (req: HttpRequest, res: HttpResponse): Promi
     description: description || undefined,
   });
 
-  redirectResponse(res, '/hub/tax?success=Tax class updated');
+  redirectResponse(res, '/admin/tax?success=Tax class updated');
 };
 
 export const deleteTaxClass = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -216,10 +216,10 @@ export const approveTaxExemption = async (req: HttpRequest, res: HttpResponse): 
     const { exemptionId } = req.params;
     const verifiedBy = (req.user as { id?: string })?.id || 'admin';
     await approveTaxExemptionUseCase.execute(exemptionId, verifiedBy);
-    redirectResponse(res, '/hub/tax/exemptions?success=Exemption approved');
+    redirectResponse(res, '/admin/tax/exemptions?success=Exemption approved');
   } catch (error: unknown) {
     logger.warn('Error approving tax exemption:', error);
-    redirectResponse(res, '/hub/tax/exemptions?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/tax/exemptions?error=' + encodeURIComponent((error as Error).message));
   }
 };
 
@@ -229,9 +229,9 @@ export const rejectTaxExemption = async (req: HttpRequest, res: HttpResponse): P
     const body = req.body as HttpRequestBody;
     const reason = body.reason as string | undefined;
     await rejectTaxExemptionUseCase.execute(exemptionId, reason);
-    redirectResponse(res, '/hub/tax/exemptions?success=Exemption rejected');
+    redirectResponse(res, '/admin/tax/exemptions?success=Exemption rejected');
   } catch (error: unknown) {
     logger.warn('Error rejecting tax exemption:', error);
-    redirectResponse(res, '/hub/tax/exemptions?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/tax/exemptions?error=' + encodeURIComponent((error as Error).message));
   }
 };

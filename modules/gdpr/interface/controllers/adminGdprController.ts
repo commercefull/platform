@@ -55,11 +55,11 @@ export const createGdprRequest = async (req: HttpRequest, res: HttpResponse): Pr
       dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     });
 
-    redirectResponse(res, '/hub/gdpr?success=GDPR request created');
+    redirectResponse(res, '/admin/gdpr?success=GDPR request created');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
-    redirectResponse(res, '/hub/gdpr?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/gdpr?error=' + encodeURIComponent((error as Error).message));
   }
 };
 

@@ -43,13 +43,39 @@ export const listPromotions = async (req: HttpRequest, res: HttpResponse): Promi
 
   const result = await listPromotionsUseCase.execute(command);
 
+  // Attach display type/value derived from each promotion's primary action —
+  // the index view renders promotion.type ('percentage' | 'fixed_amount' | ...)
+  // and promotion.value (percent, or dollars for fixed amounts).
+  const ACTION_DISPLAY: Record<string, { type: string; fromCents?: boolean }> = {
+    discountByPercentage: { type: 'percentage' },
+    discountByAmount: { type: 'fixed_amount', fromCents: true },
+    discountShipping: { type: 'free_shipping' },
+    freeItem: { type: 'free_item' },
+    freeGift: { type: 'free_gift' },
+    discountByTier: { type: 'tiered_discount' },
+  };
+
+  const promotions = await Promise.all(
+    (result.data as Array<{ promotionId: string }>).map(async promotion => {
+      const actions = (await managePromotionsUseCase.getWithDetails(promotion.promotionId))?.actions ?? [];
+      const action = actions[0];
+      const display = action ? ACTION_DISPLAY[action.actionType] : undefined;
+      const rawValue = action?.value !== undefined ? Number(action.value) : undefined;
+      return {
+        ...promotion,
+        type: display?.type ?? action?.actionType,
+        value: rawValue !== undefined && display?.fromCents ? rawValue / 100 : rawValue,
+      };
+    }),
+  );
+
   // Calculate pagination info
   const page = Math.floor((result.offset || 0) / (result.limit || 50)) + 1;
   const pages = Math.ceil(result.total / (result.limit || 50));
 
   adminRespond(req, res, 'promotions/index', {
     pageName: 'Promotions',
-    promotions: result.data,
+    promotions,
     pagination: {
       total: result.total,
       limit: result.limit,
@@ -130,7 +156,7 @@ export const createPromotion = async (req: HttpRequest, res: HttpResponse): Prom
 
     const result = await createPromotionUseCase.execute(command);
 
-    redirectResponse(res, `/hub/promotions/${result.promotionId}?success=Promotion created successfully`);
+    redirectResponse(res, `/admin/promotions/${result.promotionId}?success=Promotion created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -253,7 +279,7 @@ export const updatePromotion = async (req: HttpRequest, res: HttpResponse): Prom
   const command = new UpdatePromotionCommand(promotionId, updates);
   await updatePromotionUseCase.execute(command);
 
-  redirectResponse(res, `/hub/promotions/${promotionId}?success=Promotion updated successfully`);
+  redirectResponse(res, `/admin/promotions/${promotionId}?success=Promotion updated successfully`);
 };
 
 // ============================================================================

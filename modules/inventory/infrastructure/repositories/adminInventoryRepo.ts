@@ -202,7 +202,7 @@ async function findInventoryLevelById(inventoryLevelId: string): Promise<Record<
 
 async function findLevelContext(inventoryLevelId: string): Promise<Record<string, string> | null> {
   return queryOne<Record<string, string>>(
-    `SELECT "productId", "productVariantId", "distributionWarehouseId", "sku", "onHandQuantity"
+    `SELECT "productId", "productVariantId", "distributionWarehouseId", "onHandQuantity"
      FROM "inventoryLevel" WHERE "inventoryLevelId" = $1`,
     [inventoryLevelId],
   );

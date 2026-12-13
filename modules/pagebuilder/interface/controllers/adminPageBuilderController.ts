@@ -103,7 +103,7 @@ export const createDraft = async (req: HttpRequest, res: HttpResponse): Promise<
       slug,
       pageType: pageType || 'page',
     });
-    redirectResponse(res, `/hub/page-builder/${draft.draftId}`);
+    redirectResponse(res, `/admin/page-builder/${draft.draftId}`);
   } catch (err) {
     adminRespond(req, res, 'pagebuilder/drafts/create', {
       pageName: 'Create Page',

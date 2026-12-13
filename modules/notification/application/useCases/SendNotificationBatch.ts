@@ -124,6 +124,7 @@ export class SendNotificationBatchUseCase {
         title: command.title,
         content: command.content,
         channel: command.channel,
+        data: { notificationBatchId: batch.notificationBatchId },
       });
 
       enqueuedCount++;

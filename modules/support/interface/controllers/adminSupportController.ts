@@ -122,11 +122,11 @@ export const createFaq = async (req: HttpRequest, res: HttpResponse): Promise<vo
       sortOrder: parseInt(sortOrder) || 0,
     });
 
-    redirectResponse(res, '/hub/support?success=FAQ created');
+    redirectResponse(res, '/admin/support?success=FAQ created');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
-    redirectResponse(res, '/hub/support?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/support?error=' + encodeURIComponent((error as Error).message));
   }
 };
 
@@ -150,11 +150,11 @@ export const updateFaq = async (req: HttpRequest, res: HttpResponse): Promise<vo
       sortOrder: parseInt(sortOrder) || 0,
     });
 
-    redirectResponse(res, '/hub/support?success=FAQ updated');
+    redirectResponse(res, '/admin/support?success=FAQ updated');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
-    redirectResponse(res, '/hub/support?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/support?error=' + encodeURIComponent((error as Error).message));
   }
 };
 

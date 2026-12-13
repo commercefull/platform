@@ -95,10 +95,10 @@ export const createAllocationRule = async (req: HttpRequest, res: HttpResponse):
       isActive: isActive !== 'false',
     });
 
-    redirectResponse(res, '/hub/inventory/allocation-rules?success=Allocation rule created');
+    redirectResponse(res, '/admin/inventory/allocation-rules?success=Allocation rule created');
   } catch (error: unknown) {
     logger.warn('Error creating allocation rule:', error);
-    redirectResponse(res, '/hub/inventory/allocation-rules?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/inventory/allocation-rules?error=' + encodeURIComponent((error as Error).message));
   }
 };
 

@@ -8,13 +8,10 @@ import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { manageImportJobs, manageImportMappings, manageImportErrors } from '../../application/useCases/wired';
 import type { ImportJobType, ImportSource, ImportJobStatus } from '../../domain/entities/ImportJob';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { adminOrgId } from '../../../../libs/adminOrg';
 
 export const listImportJobs = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { organizationId } = req.user!;
-  if (!organizationId) {
-    adminRespond(req, res, 'error', { pageName: 'Error', error: 'Organization not found' });
-    return;
-  }
+  const organizationId = adminOrgId(req);
 
   const { status, jobType } = req.query;
   const jobs = await manageImportJobs.listJobs(organizationId, {
@@ -51,11 +48,7 @@ export const createImportJobForm = async (req: HttpRequest, res: HttpResponse): 
 };
 
 export const createImportJob = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const { organizationId } = req.user!;
-  if (!organizationId) {
-    adminRespond(req, res, 'error', { pageName: 'Error', error: 'Organization not found' });
-    return;
-  }
+  const organizationId = adminOrgId(req);
 
   const body = req.body as HttpRequestBody;
   const job = await manageImportJobs.createJob({

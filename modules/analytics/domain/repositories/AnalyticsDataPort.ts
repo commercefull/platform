@@ -47,6 +47,7 @@ export interface AnalyticsDataPort {
   getCustomerCohorts(startMonth?: Date, endMonth?: Date): Promise<CustomerCohort[]>;
   findRecentCustomerIds(limit: number): Promise<string[]>;
   findCustomerPurchaseHistory(customerId: string, limit: number): Promise<unknown[]>;
+  findDailySales(startDate: Date, endDate: Date): Promise<Array<{ date: Date; orders: number; revenueCents: number }>>;
   findRecentCustomerId(): Promise<string | null>;
   getRevenueData(startDate: Date, endDate: Date): Promise<RevenueData>;
   getCustomerData(startDate: Date, endDate: Date): Promise<CustomerData>;

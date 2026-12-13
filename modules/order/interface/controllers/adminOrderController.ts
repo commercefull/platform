@@ -1,4 +1,4 @@
-import { jsonResponse, redirectResponse } from 'libs/apiResponse';
+import { jsonResponse, redirectResponse, renderResponse } from 'libs/apiResponse';
 /**
  * Order Controller for Admin Hub
  * Uses order use cases directly from modules - no HTTP API calls
@@ -152,7 +152,7 @@ export const updateOrderStatus = async (req: HttpRequest, res: HttpResponse): Pr
   if (req.xhr || req.headers.accept?.includes('application/json')) {
     jsonResponse(res, 200, { success: true, message: 'Order status updated' });
   } else {
-    redirectResponse(res, `/hub/orders/${orderId}?success=Order status updated`);
+    redirectResponse(res, `/admin/orders/${orderId}?success=Order status updated`);
   }
 };
 
@@ -172,7 +172,7 @@ export const cancelOrder = async (req: HttpRequest, res: HttpResponse): Promise<
   if (req.xhr || req.headers.accept?.includes('application/json')) {
     jsonResponse(res, 200, { success: true, message: 'Order cancelled' });
   } else {
-    redirectResponse(res, `/hub/orders/${orderId}?success=Order cancelled`);
+    redirectResponse(res, `/admin/orders/${orderId}?success=Order cancelled`);
   }
 };
 
@@ -217,7 +217,7 @@ export const processRefund = async (req: HttpRequest, res: HttpResponse): Promis
   if (req.xhr || req.headers.accept?.includes('application/json')) {
     jsonResponse(res, 200, { success: true, message: 'Refund processed' });
   } else {
-    redirectResponse(res, `/hub/orders/${orderId}?success=Refund processed successfully`);
+    redirectResponse(res, `/admin/orders/${orderId}?success=Refund processed successfully`);
   }
 };
 
@@ -228,7 +228,7 @@ export const processRefund = async (req: HttpRequest, res: HttpResponse): Promis
 export const listOrderNotes = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { orderId } = req.params;
   const notes = await manageOrderNotesUseCase.findByOrder(orderId);
-  adminRespond(req, res, 'orders/partials/notes', { orderId, notes });
+  renderResponse(res, 'admin/views/orders/partials/notes', { orderId, notes });
 };
 
 export const addOrderNote = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -270,7 +270,7 @@ export const deleteOrderNote = async (req: HttpRequest, res: HttpResponse): Prom
 export const listOrderRefunds = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { orderId } = req.params;
   const refunds = await getOrderRefundsUseCase.findByOrder(orderId);
-  adminRespond(req, res, 'orders/partials/refunds', { orderId, refunds });
+  renderResponse(res, 'admin/views/orders/partials/refunds', { orderId, refunds });
 };
 
 // ============================================================================
@@ -280,7 +280,7 @@ export const listOrderRefunds = async (req: HttpRequest, res: HttpResponse): Pro
 export const listFulfillmentPackages = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const { orderId } = req.params;
   const packages = await getFulfillmentPackagesUseCase.findByOrder(orderId);
-  adminRespond(req, res, 'orders/partials/packages', { orderId, packages });
+  renderResponse(res, 'admin/views/orders/partials/packages', { orderId, packages });
 };
 
 export const updatePackageTracking = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

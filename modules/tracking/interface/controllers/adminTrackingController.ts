@@ -7,6 +7,7 @@ import { redirectResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { manageTrackingConfigUseCase as manageConfigUseCase, getTrackingStatusUseCase as getStatusUseCase } from '../../application/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { adminOrgId } from '../../../../libs/adminOrg';
 
 export const listTrackingConfigs = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   const storeId = req.query.storeId as string;
@@ -58,7 +59,7 @@ export const createTrackingConfig = async (req: HttpRequest, res: HttpResponse):
   const body = req.body as HttpRequestBody;
   const config = await manageConfigUseCase.create({
     storeId: body.storeId as string,
-    organizationId: body.organizationId as string,
+    organizationId: (body.organizationId as string) || adminOrgId(req),
     useDefaultMappings: body.useDefaultMappings !== false,
     hashPii: body.hashPii as boolean | undefined,
     serverSideEnabled: body.serverSideEnabled as boolean | undefined,

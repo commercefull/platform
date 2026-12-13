@@ -78,7 +78,7 @@
             <label class="form-label">Stores</label>
             <select class="form-select" name="storeIds" multiple size="4">
               <% (stores || []).forEach(function(store) { %>
-                <option value="<%= store.storeId %>" <%= (formData?.storeIds || []).includes && formData.storeIds.includes(store.storeId) ? 'selected' : '' %>><%= store.name %></option>
+                <option value="<%= store.storeId %>" <%= (formData?.storeIds || []).includes(store.storeId) ? 'selected' : '' %>><%= store.name %></option>
               <% }); %>
             </select>
           </div>
@@ -86,7 +86,7 @@
             <label class="form-label">Sales Channels</label>
             <select class="form-select" name="channelIds" multiple size="4">
               <% (salesChannels || []).forEach(function(channel) { %>
-                <option value="<%= channel.salesChannelId %>" <%= (formData?.channelIds || []).includes && formData.channelIds.includes(channel.salesChannelId) ? 'selected' : '' %>><%= channel.name %> (<%= channel.code %>)</option>
+                <option value="<%= channel.salesChannelId %>" <%= (formData?.channelIds || []).includes(channel.salesChannelId) ? 'selected' : '' %>><%= channel.name %> (<%= channel.code %>)</option>
               <% }); %>
             </select>
           </div>

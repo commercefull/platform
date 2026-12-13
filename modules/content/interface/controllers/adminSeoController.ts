@@ -74,7 +74,7 @@ export const updateSEOSettings = async (req: HttpRequest, res: HttpResponse): Pr
       canonicalUrls: canonicalUrls === 'true',
     });
 
-    redirectResponse(res, '/hub/marketing/seo?success=SEO settings updated successfully');
+    redirectResponse(res, '/admin/marketing/seo?success=SEO settings updated successfully');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -92,7 +92,7 @@ export const generateRobotsTxt = async (req: HttpRequest, res: HttpResponse): Pr
 Allow: /
 
 # Block admin areas
-Disallow: /hub/
+Disallow: /admin/
 Disallow: /admin/
 Disallow: /api/
 

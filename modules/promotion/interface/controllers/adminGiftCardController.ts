@@ -90,7 +90,7 @@ export const createGiftCard = async (req: HttpRequest, res: HttpResponse): Promi
       restrictions: buildGiftCardRestrictions(body),
     });
 
-    redirectResponse(res, `/hub/promotions/gift-cards/${giftCard.promotionGiftCardId}?success=Gift card created successfully`);
+    redirectResponse(res, `/admin/promotions/gift-cards/${giftCard.promotionGiftCardId}?success=Gift card created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 

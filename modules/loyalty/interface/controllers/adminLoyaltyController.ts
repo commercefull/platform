@@ -79,7 +79,7 @@ export const createLoyaltyReward = async (req: HttpRequest, res: HttpResponse): 
       expiresAt: expiresAt ? new Date(expiresAt) : undefined,
     });
 
-    redirectResponse(res, `/hub/loyalty/rewards/${reward.rewardId}?success=Loyalty reward created successfully`);
+    redirectResponse(res, `/admin/loyalty/rewards/${reward.rewardId}?success=Loyalty reward created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -190,7 +190,7 @@ export const updateLoyaltyReward = async (req: HttpRequest, res: HttpResponse): 
 
   const _reward = await manageLoyaltyAdminUseCase.updateReward(rewardId, updates);
 
-  redirectResponse(res, `/hub/loyalty/rewards/${rewardId}?success=Loyalty reward updated successfully`);
+  redirectResponse(res, `/admin/loyalty/rewards/${rewardId}?success=Loyalty reward updated successfully`);
 };
 
 export const deleteLoyaltyReward = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

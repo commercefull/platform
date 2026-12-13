@@ -85,7 +85,7 @@
             <tbody>
               <% (requests || []).forEach(function(request) { %>
               <tr>
-                <td><code><%= request.requestId.substring(0, 8) %>...</code></td>
+                <td><code><%= request.gdprDataRequestId.substring(0, 8) %>...</code></td>
                 <td>
                   <span class="badge bg-<%= request.requestType === 'access' ? 'info' : request.requestType === 'delete' ? 'danger' : 'warning' %>">
                     <%= request.requestType === 'access' ? t('gdpr:dataAccess') : request.requestType === 'delete' ? t('gdpr:dataDeletion') : t('shared:common.rectification') %>
@@ -99,13 +99,13 @@
                   </span>
                 </td>
                 <td><%= new Date(request.createdAt).toLocaleDateString() %></td>
-                <td><%= request.dueDate ? new Date(request.dueDate).toLocaleDateString() : '-' %></td>
+                <td><%= request.deadlineAt ? new Date(request.deadlineAt).toLocaleDateString() : '-' %></td>
                 <td>
-                  <a href="/admin/gdpr/requests/<%= request.requestId %>" class="btn btn-sm btn-outline-info">
+                  <a href="/admin/gdpr/requests/<%= request.gdprDataRequestId %>" class="btn btn-sm btn-outline-info">
                     <i class="fas fa-eye"></i>
                   </a>
                   <% if (request.status === 'pending') { %>
-                  <button class="btn btn-sm btn-outline-success" onclick="processRequest('<%= request.requestId %>')">
+                  <button class="btn btn-sm btn-outline-success" onclick="processRequest('<%= request.gdprDataRequestId %>')">
                     <i class="fas fa-play"></i>
                   </button>
                   <% } %>

@@ -60,8 +60,8 @@ async function getConsentStats(): Promise<ConsentStats> {
     `SELECT
       COUNT(CASE WHEN "acceptsMarketing" = true THEN 1 END) as "marketingConsent",
       ROUND(100.0 * COUNT(CASE WHEN "acceptsMarketing" = true THEN 1 END) / COUNT(*), 1) as "marketingConsentRate",
-      COUNT(CASE WHEN "acceptsAnalytics" = true THEN 1 END) as "analyticsConsent",
-      ROUND(100.0 * COUNT(CASE WHEN "acceptsAnalytics" = true THEN 1 END) / COUNT(*), 1) as "analyticsConsentRate"
+      (SELECT COUNT(DISTINCT "customerId") FROM "gdprCookieConsent" WHERE analytics = true) as "analyticsConsent",
+      ROUND(100.0 * (SELECT COUNT(DISTINCT "customerId") FROM "gdprCookieConsent" WHERE analytics = true) / COUNT(*), 1) as "analyticsConsentRate"
      FROM "customer"`,
   );
 

@@ -60,10 +60,10 @@ export const createFraudRule = async (req: HttpRequest, res: HttpResponse): Prom
       isActive: isActive === 'true' || isActive === true,
     });
 
-    redirectResponse(res, '/hub/payment/fraud/rules?success=Fraud rule created');
+    redirectResponse(res, '/admin/payment/fraud/rules?success=Fraud rule created');
   } catch (error: unknown) {
     logger.warn('Error creating fraud rule:', error);
-    redirectResponse(res, '/hub/payment/fraud/rules?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/payment/fraud/rules?error=' + encodeURIComponent((error as Error).message));
   }
 };
 
@@ -87,7 +87,7 @@ export const updateFraudRule = async (req: HttpRequest, res: HttpResponse): Prom
 
     const existing = await manageFraudRecordsUseCase.getRule(fraudRuleId);
     if (!existing) {
-      redirectResponse(res, '/hub/payment/fraud/rules?error=Fraud rule not found');
+      redirectResponse(res, '/admin/payment/fraud/rules?error=Fraud rule not found');
       return;
     }
 
@@ -104,10 +104,10 @@ export const updateFraudRule = async (req: HttpRequest, res: HttpResponse): Prom
       isActive: isActive === 'true' || isActive === true,
     });
 
-    redirectResponse(res, '/hub/payment/fraud/rules?success=Fraud rule updated');
+    redirectResponse(res, '/admin/payment/fraud/rules?success=Fraud rule updated');
   } catch (error: unknown) {
     logger.warn('Error updating fraud rule:', error);
-    redirectResponse(res, '/hub/payment/fraud/rules?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/payment/fraud/rules?error=' + encodeURIComponent((error as Error).message));
   }
 };
 

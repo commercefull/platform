@@ -53,10 +53,10 @@ export const createShippingZone = async (req: HttpRequest, res: HttpResponse): P
       excludedLocations: excludedLocations ? JSON.parse(excludedLocations) : undefined,
       priority: priority ? parseInt(priority) : 0,
       isActive: isActive === 'true',
-      createdBy: 'admin', // Add required createdBy field
+      createdBy: req.user?.id ?? null,
     });
 
-    redirectResponse(res, `/hub/shipping/zones/${zone.shippingZoneId}?success=Shipping zone created successfully`);
+    redirectResponse(res, `/admin/shipping/zones/${zone.shippingZoneId}?success=Shipping zone created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -141,7 +141,7 @@ export const updateShippingZone = async (req: HttpRequest, res: HttpResponse): P
     throw new Error('Shipping zone not found after update');
   }
 
-  redirectResponse(res, `/hub/shipping/zones/${zoneId}?success=Shipping zone updated successfully`);
+  redirectResponse(res, `/admin/shipping/zones/${zoneId}?success=Shipping zone updated successfully`);
 };
 
 export const activateShippingZone = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

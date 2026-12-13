@@ -192,11 +192,6 @@ function registerPromotionAndShippingRoutes(router: HttpRouter): void {
   router.get('/promotions', asyncHandler(listPromotions));
   router.get('/promotions/create', asyncHandler(createPromotionForm));
   router.post('/promotions', asyncHandler(createPromotion));
-  router.get('/promotions/:promotionId', asyncHandler(viewPromotion));
-  router.get('/promotions/:promotionId/edit', asyncHandler(editPromotionForm));
-  router.post('/promotions/:promotionId', asyncHandler(updatePromotion)); // Form POST
-  router.put('/promotions/:promotionId', asyncHandler(updatePromotion)); // API PUT
-  router.delete('/promotions/:promotionId', asyncHandler(deletePromotion));
   router.post('/promotions/preview', asyncHandler(previewPromotion));
 
   // ==========================================================================
@@ -206,11 +201,11 @@ function registerPromotionAndShippingRoutes(router: HttpRouter): void {
   router.get('/promotions/coupons', asyncHandler(listCoupons));
   router.get('/promotions/coupons/create', asyncHandler(createCouponForm));
   router.post('/promotions/coupons', asyncHandler(createCoupon));
+  router.post('/promotions/coupons/validate', asyncHandler(validateCoupon));
   router.get('/promotions/coupons/:couponId', asyncHandler(viewCoupon));
   router.get('/promotions/coupons/:couponId/edit', asyncHandler(editCouponForm));
   router.post('/promotions/coupons/:couponId', asyncHandler(updateCoupon));
   router.delete('/promotions/coupons/:couponId', asyncHandler(deleteCoupon));
-  router.post('/promotions/coupons/validate', asyncHandler(validateCoupon));
 
   // ==========================================================================
   // Gift Card Routes
@@ -227,6 +222,14 @@ function registerPromotionAndShippingRoutes(router: HttpRouter): void {
   router.post('/promotions/gift-cards/:giftCardId/refund', asyncHandler(refundToGiftCardAction));
   router.post('/promotions/gift-cards/:giftCardId/cancel', asyncHandler(cancelGiftCardAction));
   router.get('/promotions/gift-cards/balance/:code', asyncHandler(checkGiftCardBalance));
+
+  // :promotionId catch-alls must come last — they would otherwise shadow the
+  // literal /promotions/coupons, /promotions/gift-cards, /promotions/preview paths
+  router.get('/promotions/:promotionId', asyncHandler(viewPromotion));
+  router.get('/promotions/:promotionId/edit', asyncHandler(editPromotionForm));
+  router.post('/promotions/:promotionId', asyncHandler(updatePromotion)); // Form POST
+  router.put('/promotions/:promotionId', asyncHandler(updatePromotion)); // API PUT
+  router.delete('/promotions/:promotionId', asyncHandler(deletePromotion));
 
   // ==========================================================================
   // Payment Routes

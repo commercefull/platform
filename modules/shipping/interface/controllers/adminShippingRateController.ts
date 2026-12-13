@@ -110,10 +110,10 @@ export const createShippingRate = async (req: HttpRequest, res: HttpResponse): P
     isActive: true, // Default to active
     rateMatrix: undefined, // Not implemented in UI yet
     conditions: undefined, // Not implemented in UI yet
-    createdBy: 'admin', // Required field
+    createdBy: req.user?.id ?? null,
   });
 
-  redirectResponse(res, `/hub/shipping/rates/${rate.shippingRateId}?success=Shipping rate created successfully`);
+  redirectResponse(res, `/admin/shipping/rates/${rate.shippingRateId}?success=Shipping rate created successfully`);
 };
 
 export const viewShippingRate = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -198,7 +198,7 @@ export const updateShippingRate = async (req: HttpRequest, res: HttpResponse): P
     throw new Error('Shipping rate not found after update');
   }
 
-  redirectResponse(res, `/hub/shipping/rates/${rateId}?success=Shipping rate updated successfully`);
+  redirectResponse(res, `/admin/shipping/rates/${rateId}?success=Shipping rate updated successfully`);
 };
 
 export const activateShippingRate = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

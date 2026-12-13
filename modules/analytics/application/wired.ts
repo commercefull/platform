@@ -8,6 +8,7 @@
 import { getCustomerCohorts, getSalesSummary, getTopProducts } from '../infrastructure/repositories/analyticsRepo';
 import {
   findCustomerPurchaseHistory,
+  findDailySales,
   findRecentCustomerId,
   findRecentCustomerIds,
   getCustomerData,
@@ -27,6 +28,7 @@ const analyticsDataPort = {
   getCustomerCohorts: getCustomerCohorts,
   findRecentCustomerIds: findRecentCustomerIds,
   findCustomerPurchaseHistory: findCustomerPurchaseHistory,
+  findDailySales: findDailySales,
   findRecentCustomerId: findRecentCustomerId,
   getRevenueData: getRevenueData,
   getCustomerData: getCustomerData,

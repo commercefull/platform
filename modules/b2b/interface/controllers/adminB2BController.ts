@@ -7,9 +7,10 @@ import { redirectResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { manageCompanyUseCase, manageQuoteUseCase } from '../../application/useCases/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { adminOrgId } from '../../../../libs/adminOrg';
 
 export const listB2BCompanies = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const organizationId = (req as unknown as { user?: { organizationId?: string } }).user?.organizationId ?? '';
+  const organizationId = adminOrgId(req);
   const companies = await manageCompanyUseCase.listByOrganization(organizationId);
 
   adminRespond(req, res, 'b2b/companies/index', {
@@ -43,7 +44,7 @@ export const createB2BCompanyForm = async (req: HttpRequest, res: HttpResponse):
 };
 
 export const createB2BCompany = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const organizationId = (req as unknown as { user?: { organizationId?: string } }).user?.organizationId ?? '';
+  const organizationId = adminOrgId(req);
   const body = req.body as HttpRequestBody;
   const { creditLimit, ...rest } = body as Record<string, unknown>;
   const company = await manageCompanyUseCase.create({
@@ -96,7 +97,7 @@ export const reactivateB2BCompany = async (req: HttpRequest, res: HttpResponse):
 };
 
 export const listB2BQuotes = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const organizationId = (req as unknown as { user?: { organizationId?: string } }).user?.organizationId ?? '';
+  const organizationId = adminOrgId(req);
   const { companyId, status } = req.query as { companyId?: string; status?: string };
 
   let quotes;

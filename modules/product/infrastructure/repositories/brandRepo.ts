@@ -15,13 +15,13 @@ const BRAND_SORTABLE_COLUMNS = ['name', 'slug', 'status', 'countryOfOrigin', 'cr
 
 class BrandRepo implements IBrandRepository {
   async findById(brandId: string): Promise<Brand | null> {
-    const row = await queryOne<DbBrand>('SELECT * FROM brand WHERE "brandId" = $1 AND "deletedAt" IS NULL', [brandId]);
+    const row = await queryOne<DbBrand>('SELECT * FROM "productBrand" WHERE "brandId" = $1 AND "deletedAt" IS NULL', [brandId]);
     if (!row) return null;
     return this.mapToBrand(row);
   }
 
   async findBySlug(slug: string): Promise<Brand | null> {
-    const row = await queryOne<DbBrand>('SELECT * FROM brand WHERE slug = $1 AND "deletedAt" IS NULL', [slug]);
+    const row = await queryOne<DbBrand>('SELECT * FROM "productBrand" WHERE slug = $1 AND "deletedAt" IS NULL', [slug]);
     if (!row) return null;
     return this.mapToBrand(row);
   }
@@ -32,13 +32,13 @@ class BrandRepo implements IBrandRepository {
     const orderClause = buildOrderClause(pagination?.orderBy, pagination?.orderDirection, BRAND_SORTABLE_COLUMNS, 'createdAt');
 
     const countResult = await queryOne<{ count: string }>(
-      'SELECT COUNT(*) as count FROM brand WHERE "organizationId" = $1 AND "deletedAt" IS NULL',
+      'SELECT COUNT(*) as count FROM "productBrand" WHERE "organizationId" = $1 AND "deletedAt" IS NULL',
       [organizationId],
     );
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbBrand[]>(
-      `SELECT * FROM brand WHERE "organizationId" = $1 AND "deletedAt" IS NULL
+      `SELECT * FROM "productBrand" WHERE "organizationId" = $1 AND "deletedAt" IS NULL
        ORDER BY ${orderClause}
        LIMIT $2 OFFSET $3`,
       [organizationId, limit, offset],
@@ -55,11 +55,11 @@ class BrandRepo implements IBrandRepository {
 
     const { whereClause, params } = this.buildWhereClause(filters);
 
-    const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM brand ${whereClause}`, params);
+    const countResult = await queryOne<{ count: string }>(`SELECT COUNT(*) as count FROM "productBrand" ${whereClause}`, params);
     const total = parseInt(countResult?.count || '0');
 
     const rows = await query<DbBrand[]>(
-      `SELECT * FROM brand ${whereClause}
+      `SELECT * FROM "productBrand" ${whereClause}
        ORDER BY ${orderClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset],
@@ -73,11 +73,11 @@ class BrandRepo implements IBrandRepository {
     let rows: DbBrand[] | null;
     if (organizationId) {
       rows = await query<DbBrand[]>(
-        'SELECT * FROM brand WHERE "organizationId" = $1 AND status = $2 AND "deletedAt" IS NULL ORDER BY name ASC',
+        'SELECT * FROM "productBrand" WHERE "organizationId" = $1 AND status = $2 AND "deletedAt" IS NULL ORDER BY name ASC',
         [organizationId, 'active'],
       );
     } else {
-      rows = await query<DbBrand[]>('SELECT * FROM brand WHERE status = $1 AND "deletedAt" IS NULL ORDER BY name ASC', ['active']);
+      rows = await query<DbBrand[]>('SELECT * FROM "productBrand" WHERE status = $1 AND "deletedAt" IS NULL ORDER BY name ASC', ['active']);
     }
     return (rows || []).map(r => this.mapToBrand(r));
   }
@@ -85,7 +85,7 @@ class BrandRepo implements IBrandRepository {
   async create(brand: Brand): Promise<Brand> {
     const json = brand.toJSON();
     await queryOne<DbBrand>(
-      `INSERT INTO brand ("brandId", "organizationId", name, slug, description, "logoUrl", website, "countryOfOrigin", status, metadata, "externalId", "createdAt", "updatedAt")
+      `INSERT INTO "productBrand" ("brandId", "organizationId", name, slug, description, "logoUrl", website, "countryOfOrigin", status, metadata, "externalId", "createdAt", "updatedAt")
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [
         json.brandId,
@@ -109,7 +109,7 @@ class BrandRepo implements IBrandRepository {
   async update(brand: Brand): Promise<Brand> {
     const json = brand.toJSON();
     await queryOne<DbBrand>(
-      `UPDATE brand SET name = $1, slug = $2, description = $3, "logoUrl" = $4, website = $5, "countryOfOrigin" = $6, status = $7, metadata = $8, "externalId" = $9, "updatedAt" = $10
+      `UPDATE "productBrand" SET name = $1, slug = $2, description = $3, "logoUrl" = $4, website = $5, "countryOfOrigin" = $6, status = $7, metadata = $8, "externalId" = $9, "updatedAt" = $10
        WHERE "brandId" = $11 AND "deletedAt" IS NULL`,
       [
         json.name,
@@ -129,12 +129,12 @@ class BrandRepo implements IBrandRepository {
   }
 
   async delete(brandId: string): Promise<void> {
-    await queryOne<DbBrand>('UPDATE brand SET "deletedAt" = $1, status = $2 WHERE "brandId" = $3', [new Date(), 'archived', brandId]);
+    await queryOne<DbBrand>('UPDATE "productBrand" SET "deletedAt" = $1, status = $2 WHERE "brandId" = $3', [new Date(), 'archived', brandId]);
   }
 
   async countByOrganization(organizationId: string): Promise<number> {
     const result = await queryOne<{ count: string }>(
-      'SELECT COUNT(*) as count FROM brand WHERE "organizationId" = $1 AND "deletedAt" IS NULL',
+      'SELECT COUNT(*) as count FROM "productBrand" WHERE "organizationId" = $1 AND "deletedAt" IS NULL',
       [organizationId],
     );
     return parseInt(result?.count || '0');

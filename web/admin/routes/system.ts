@@ -291,6 +291,12 @@ function registerWorkflowRoutes(router: HttpRouter): void {
   router.get('/returns/create', asyncHandler(createReturnForm));
   router.post('/returns', asyncHandler(createReturn));
   router.get('/returns/store-credit', asyncHandler(viewStoreCredit));
+
+  // Return Rules (Epic F + Epic I) — must precede /returns/:returnId
+  router.get('/returns/rules', asyncHandler(listReturnRules));
+  router.post('/returns/rules', asyncHandler(createReturnRule));
+  router.delete('/returns/rules/:returnRuleId', asyncHandler(deleteReturnRule));
+
   router.get('/returns/:returnId', asyncHandler(viewReturn));
   router.post('/returns/:returnId/approve', asyncHandler(approveReturn));
   router.post('/returns/:returnId/deny', asyncHandler(denyReturn));
@@ -299,11 +305,6 @@ function registerWorkflowRoutes(router: HttpRouter): void {
   router.post('/returns/:returnId/inspect', asyncHandler(completeInspection));
   router.post('/returns/:returnId/complete', asyncHandler(completeReturn));
   router.post('/returns/:returnId/cancel', asyncHandler(cancelReturn));
-
-  // Return Rules (Epic F + Epic I)
-  router.get('/returns/rules', asyncHandler(listReturnRules));
-  router.post('/returns/rules', asyncHandler(createReturnRule));
-  router.delete('/returns/rules/:returnRuleId', asyncHandler(deleteReturnRule));
 
   // ==========================================================================
   // Integrations Routes

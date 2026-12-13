@@ -65,7 +65,7 @@ export const createShippingMethod = async (req: HttpRequest, res: HttpResponse):
       parseShippingMethodCreateInput(req.body as HttpRequestBody) as Parameters<typeof manageShippingMethodsUseCase.create>[0],
     );
 
-    redirectResponse(res, `/hub/shipping/methods/${method.shippingMethodId}?success=Shipping method created successfully`);
+    redirectResponse(res, `/admin/shipping/methods/${method.shippingMethodId}?success=Shipping method created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -151,7 +151,7 @@ export const updateShippingMethod = async (req: HttpRequest, res: HttpResponse):
     throw new Error('Shipping method not found after update');
   }
 
-  redirectResponse(res, `/hub/shipping/methods/${methodId}?success=Shipping method updated successfully`);
+  redirectResponse(res, `/admin/shipping/methods/${methodId}?success=Shipping method updated successfully`);
 };
 
 export const deleteShippingMethod = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

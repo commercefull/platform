@@ -93,7 +93,7 @@ export const createSupplier = async (req: HttpRequest, res: HttpResponse): Promi
       parseSupplierCreateInput(req.body as HttpRequestBody) as Parameters<typeof manageSuppliersUseCase.create>[0],
     );
 
-    redirectResponse(res, `/hub/suppliers/${supplier.supplierId}?success=Supplier created successfully`);
+    redirectResponse(res, `/admin/suppliers/${supplier.supplierId}?success=Supplier created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -189,7 +189,7 @@ export const updateSupplier = async (req: HttpRequest, res: HttpResponse): Promi
     throw new Error('Supplier not found after update');
   }
 
-  redirectResponse(res, `/hub/suppliers/${supplierId}?success=Supplier updated successfully`);
+  redirectResponse(res, `/admin/suppliers/${supplierId}?success=Supplier updated successfully`);
 };
 
 export const approveSupplier = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

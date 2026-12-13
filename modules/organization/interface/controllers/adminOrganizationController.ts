@@ -7,13 +7,16 @@ import { jsonResponse, redirectResponse } from 'libs/apiResponse';
 import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
-import { approveOrganizationUseCase, suspendOrganizationUseCase } from '../../application/wired';
+import { approveOrganizationUseCase, manageOrganizationsUseCase, suspendOrganizationUseCase } from '../../application/wired';
 
 export const listOrganizations = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = 50;
+  const organizations = await manageOrganizationsUseCase.findAll(limit, (page - 1) * limit);
   adminRespond(req, res, 'operations/organizations/index', {
     pageName: 'Organizations',
-    organizations: [],
-    pagination: { total: 0, page: 1, pages: 1 },
+    organizations,
+    pagination: { total: organizations.length, page, pages: Math.max(1, Math.ceil(organizations.length / limit)) },
     success: req.query.success || null,
   });
 };
@@ -38,17 +41,36 @@ export const createOrganization = async (req: HttpRequest, res: HttpResponse): P
 };
 
 export const viewOrganization = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const { organizationId } = req.params;
+  const organization = await manageOrganizationsUseCase.findById(organizationId);
+
+  if (!organization) {
+    adminRespond(req, res, 'error', { pageName: 'Not Found', error: 'Organization not found' });
+    return;
+  }
+
+  const stores = await manageOrganizationsUseCase.getStoresByOrganization(organizationId);
+
   adminRespond(req, res, 'operations/organizations/view', {
-    pageName: 'Organization Details',
-    organization: null,
+    pageName: `Organization: ${organization.name}`,
+    organization,
+    stores,
     success: req.query.success || null,
   });
 };
 
 export const editOrganizationForm = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
+  const { organizationId } = req.params;
+  const organization = await manageOrganizationsUseCase.findById(organizationId);
+
+  if (!organization) {
+    adminRespond(req, res, 'error', { pageName: 'Not Found', error: 'Organization not found' });
+    return;
+  }
+
   adminRespond(req, res, 'operations/organizations/edit', {
-    pageName: 'Edit Organization',
-    organization: null,
+    pageName: `Edit ${organization.name}`,
+    organization,
   });
 };
 

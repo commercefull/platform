@@ -21,7 +21,7 @@ export const listShippingSurcharges = async (req: HttpRequest, res: HttpResponse
   if (rateId) {
     surcharges = await manageShippingConfigurationUseCase.listSurchargesByRate(rateId, activeOnly);
   } else {
-    surcharges = await manageShippingConfigurationUseCase.listSurchargesByRate('', false);
+    surcharges = await manageShippingConfigurationUseCase.listSurcharges(activeOnly);
   }
 
   adminRespond(req, res, 'shipping/surcharges/index', {
@@ -64,6 +64,7 @@ export const createShippingSurcharge = async (req: HttpRequest, res: HttpRespons
     if (!shippingRateId || !type || !calculationType || value === undefined) {
       adminRespond(req, res, 'shipping/surcharges/create', {
         pageName: 'Create Shipping Surcharge',
+        rateId: shippingRateId || '',
         error: 'Missing required fields: shippingRateId, type, calculationType, value',
         formData: body,
       });
@@ -84,6 +85,7 @@ export const createShippingSurcharge = async (req: HttpRequest, res: HttpRespons
     logger.warn('Error creating shipping surcharge:', error);
     adminRespond(req, res, 'shipping/surcharges/create', {
       pageName: 'Create Shipping Surcharge',
+      rateId: (req.body as HttpRequestBody)?.shippingRateId || '',
       error: (error as Error).message || 'Failed to create surcharge',
       formData: req.body as HttpRequestBody,
     });

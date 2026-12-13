@@ -1,6 +1,3 @@
-<%- include('../../layout') %>
-
-<% content %>
 <div class="content-wrapper">
   <!-- Content Header (Page header) -->
   <div class="content-header">
@@ -56,7 +53,7 @@
         <div class="col-lg-3 col-6">
           <div class="small-box bg-success">
             <div class="inner">
-              <h3><%= stats.totalValue.toFixed(0) %></h3>
+              <h3><%= (stats.totalValueCents / 100).toFixed(0) %></h3>
               <p><%= t('operations:recoveryValue') %> ($)</p>
             </div>
             <div class="icon">
@@ -70,7 +67,7 @@
         <div class="col-lg-3 col-6">
           <div class="small-box bg-info">
             <div class="inner">
-              <h3><%= stats.avgCartValue.toFixed(0) %></h3>
+              <h3><%= (stats.avgCartValueCents / 100).toFixed(0) %></h3>
               <p><%= t('operations:avgCartValue') %> ($)</p>
             </div>
             <div class="icon">
@@ -102,7 +99,7 @@
                         <div class="progress-bar bg-success" style="width: <%= Math.round((stats.recentAbandoned / Math.max(stats.recentAbandoned + stats.olderAbandoned, 1)) * 100) %>%"></div>
                       </div>
                       <span class="progress-description">
-                        $<%= stats.recentValue.toFixed(0) %> <%= t('operations:potentialRecovery') %>
+                        $<%= (stats.recentValueCents / 100).toFixed(0) %> <%= t('operations:potentialRecovery') %>
                       </span>
                     </div>
                   </div>
@@ -117,7 +114,7 @@
                         <div class="progress-bar bg-warning" style="width: <%= Math.round((stats.olderAbandoned / Math.max(stats.recentAbandoned + stats.olderAbandoned, 1)) * 100) %>%"></div>
                       </div>
                       <span class="progress-description">
-                        $<%= stats.olderValue.toFixed(0) %> <%= t('operations:potentialRecovery') %>
+                        $<%= (stats.olderValueCents / 100).toFixed(0) %> <%= t('operations:potentialRecovery') %>
                       </span>
                     </div>
                   </div>
@@ -199,7 +196,7 @@
                 </div>
                 <div class="col-md-3">
                   <div class="text-center">
-                    <div class="h4 text-success">$<%= (stats.totalValue * stats.recoveryRate / 100).toFixed(0) %></div>
+                    <div class="h4 text-success">$<%= (stats.totalValueCents / 100 * stats.recoveryRate / 100).toFixed(0) %></div>
                     <div class="text-muted"><%= t('operations:recoveredRevenue') %></div>
                   </div>
                 </div>
@@ -277,4 +274,3 @@ function viewDetailedAnalytics() {
   // TODO: Implement detailed analytics functionality
 }
 </script>
-<% endcontent %>

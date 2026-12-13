@@ -188,12 +188,12 @@ export function registerOperationsRoutes(router: HttpRouter): void {
 
   // Order Fulfillments
   router.get('/fulfillments', asyncHandler(listFulfillments));
+  router.get('/fulfillments/stats', asyncHandler(getFulfillmentStats));
   router.get('/fulfillments/:fulfillmentId', asyncHandler(viewFulfillment));
   router.post('/fulfillments/:fulfillmentId/status', asyncHandler(updateFulfillmentStatus));
   router.post('/fulfillments/:fulfillmentId/shipped', asyncHandler(markAsShipped));
   router.post('/fulfillments/:fulfillmentId/delivered', asyncHandler(markAsDelivered));
   router.post('/fulfillments/:fulfillmentId/cancel', asyncHandler(cancelFulfillment));
-  router.get('/fulfillments/stats', asyncHandler(getFulfillmentStats));
 
   // Supplier Management
   router.get('/suppliers', asyncHandler(listSuppliers));

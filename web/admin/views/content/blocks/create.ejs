@@ -2,32 +2,40 @@
 <div class="page-header d-print-none">
   <div class="row g-2 align-items-center">
     <div class="col"><h2 class="page-title"><%= pageName %></h2></div>
-    <div class="col-auto ms-auto"><a href="/admin/content/blocks" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('common.back') %></a></div>
+    <div class="col-auto ms-auto"><a href="/admin/content/pages/<%= page.contentPageId %>" class="btn btn-secondary"><i class="ti ti-arrow-left"></i> <%= t('common.back') %></a></div>
   </div>
 </div>
 <section class="content">
   <div class="container-fluid">
     <%- include("../../partials/alerts") %>
     <div class="card">
-      <div class="card-header"><h3 class="card-title"><%= pageName %></h3></div>
+      <div class="card-header"><h3 class="card-title"><%= pageName %> — <%= page.title %></h3></div>
       <div class="card-body">
         <form method="POST" action="/admin/content/blocks">
+          <input type="hidden" name="contentPageId" value="<%= page.contentPageId %>">
           <div class="row">
             <div class="col-md-6 mb-3">
-              <label class="form-label"><%= t('common.name') %></label>
-              <input type="text" name="name" class="form-control" value="<%= item?.name || '' %>" required>
+              <label class="form-label"><%= t('common.type') %></label>
+              <select name="blockTypeId" class="form-select" required>
+                <% (blockTypes || []).forEach(bt => { %>
+                <option value="<%= bt.contentBlockTypeId %>"><%= bt.name %></option>
+                <% }) %>
+              </select>
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label"><%= t('common.status') %></label>
-              <select name="status" class="form-select">
-                <option value="active" <%= item?.status === 'active' ? 'selected' : '' %>><%= t('common.active') %></option>
-                <option value="inactive" <%= item?.status === 'inactive' ? 'selected' : '' %>><%= t('common.inactive') %></option>
-              </select>
+              <label class="form-label"><%= t('common.name') %></label>
+              <input type="text" name="title" class="form-control" value="<%= item?.title || '' %>">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label"><%= t('common.sortOrder') %></label>
+              <input type="number" name="sortOrder" class="form-control" value="<%= nextOrder || 1 %>">
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label"><%= t('shared:common.description') %></label>
-            <textarea name="description" class="form-control" rows="3"><%= item?.description || '' %></textarea>
+            <label class="form-label"><%= t('common.content') %> (JSON)</label>
+            <textarea name="content" class="form-control" rows="6" placeholder='{"text":"..."}'><%= item?.content ? JSON.stringify(item.content) : '' %></textarea>
           </div>
           <button type="submit" class="btn btn-primary"><%= t('common.save') %></button>
         </form>

@@ -52,6 +52,9 @@ export class ManageShippingConfigurationUseCase {
     return this.packagingRepo.delete(id);
   }
 
+  async listSurcharges(activeOnly?: boolean) {
+    return this.surchargeRepo.findAll(activeOnly);
+  }
   async listSurchargesByRate(shippingRateId: string, activeOnly?: boolean) {
     return this.surchargeRepo.findByRateId(shippingRateId, activeOnly);
   }

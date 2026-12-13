@@ -14,10 +14,10 @@
         <table class="table table-sm table-striped">
           <thead><tr><th>Action</th><th>Count</th></tr></thead>
           <tbody>
-            <% byAction.forEach(function(item) { %>
-            <tr><td><span class="badge bg-primary"><%= item.action %></span></td><td><%= item.count %></td></tr>
+            <% Object.entries(byAction || {}).forEach(function([action, count]) { %>
+            <tr><td><span class="badge bg-primary"><%= action %></span></td><td><%= count %></td></tr>
             <% }); %>
-            <% if (!byAction || byAction.length === 0) { %>
+            <% if (!byAction || Object.keys(byAction).length === 0) { %>
             <tr><td colspan="2" class="text-muted text-center">No data</td></tr>
             <% } %>
           </tbody>
@@ -32,10 +32,10 @@
         <table class="table table-sm table-striped">
           <thead><tr><th>Actor Type</th><th>Count</th></tr></thead>
           <tbody>
-            <% byActor.forEach(function(item) { %>
-            <tr><td><%= item.actorType %></td><td><%= item.count %></td></tr>
+            <% Object.entries(byActor || {}).forEach(function([actorType, count]) { %>
+            <tr><td><%= actorType %></td><td><%= count %></td></tr>
             <% }); %>
-            <% if (!byActor || byActor.length === 0) { %>
+            <% if (!byActor || Object.keys(byActor).length === 0) { %>
             <tr><td colspan="2" class="text-muted text-center">No data</td></tr>
             <% } %>
           </tbody>

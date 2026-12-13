@@ -29,7 +29,7 @@ export interface SubscriptionRepository {
 
   // Subscription Plans
   getSubscriptionPlan(subscriptionPlanId: string): Promise<SubscriptionPlan | null>;
-  getSubscriptionPlans(subscriptionProductId: string, activeOnly?: boolean): Promise<SubscriptionPlan[]>;
+  getSubscriptionPlans(subscriptionProductId: string | undefined, activeOnly?: boolean): Promise<SubscriptionPlan[]>;
   saveSubscriptionPlan(
     plan:
       | (Partial<SubscriptionPlan> & { subscriptionPlanId: string })

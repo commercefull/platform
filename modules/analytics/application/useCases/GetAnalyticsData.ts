@@ -48,6 +48,9 @@ export class GetAnalyticsDataUseCase {
   async findCustomerPurchaseHistory(customerId: string, days: number) {
     return this.port.findCustomerPurchaseHistory(customerId, days);
   }
+  async findDailySales(startDate: Date, endDate: Date) {
+    return this.port.findDailySales(startDate, endDate);
+  }
   async findRecentCustomerId() {
     return this.port.findRecentCustomerId();
   }

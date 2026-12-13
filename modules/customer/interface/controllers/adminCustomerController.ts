@@ -128,7 +128,7 @@ export const updateCustomer = async (req: HttpRequest, res: HttpResponse): Promi
 
   await updateCustomerUseCase.execute({ customerId, updates });
 
-  redirectResponse(res, `/hub/customers/${customerId}?success=Customer updated successfully`);
+  redirectResponse(res, `/admin/customers/${customerId}?success=Customer updated successfully`);
 };
 
 // ============================================================================
@@ -242,6 +242,6 @@ export const addCustomerAddress = async (req: HttpRequest, res: HttpResponse): P
   if (req.xhr || req.headers.accept?.includes('application/json')) {
     jsonResponse(res, 200, { success: true, message: 'Address added' });
   } else {
-    redirectResponse(res, `/hub/customers/${customerId}/addresses?success=Address added`);
+    redirectResponse(res, `/admin/customers/${customerId}/addresses?success=Address added`);
   }
 };

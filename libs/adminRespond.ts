@@ -18,12 +18,18 @@ export async function adminRespond(req: HttpRequest, res: HttpResponse, view: st
     session: req.session,
     successMsg,
     errorMsg,
+    // Safe defaults — create-form views share templates with edit mode and
+    // reference these vars unconditionally; controllers override via `data`.
+    item: null,
+    formData: {},
+    success: null,
+    error: null,
     ...data,
   };
 
   res.render(`admin/views/${view}`, viewData, (err, bodyContent) => {
     if (err) {
-      logger.error('Error rendering view', { error: err });
+      logger.error('Error rendering view', { error: err, message: err?.message });
       return res.status(500).send('Internal Server Error');
     }
 

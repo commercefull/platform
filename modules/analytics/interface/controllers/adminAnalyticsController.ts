@@ -9,6 +9,7 @@ import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { getAnalyticsDataUseCase } from '../../application/wired';
 import { generateReportUseCase, manageReportSchedulesUseCase } from '../../application/useCases';
 import { predictiveAnalyticsUseCase } from '../../application/useCases/PredictiveAnalytics';
+import type { SalesForecast } from '../../domain/entities/AnalyticsReport';
 import { getStoreSalesSummaryUseCase } from '../../../order/application/useCases/wired';
 import { findActiveStoresUseCase } from '../../../store/application/useCases/wired';
 import { adminRespond } from '../../../../libs/adminRespond';
@@ -118,20 +119,16 @@ export const storeSalesDashboard = async (req: HttpRequest, res: HttpResponse): 
 // ============================================================================
 
 export const predictiveAnalytics = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  // Get historical sales data for forecasting
-  const [startDate] = parsePeriod('90d'); // Last 90 days for forecasting
-  const salesData = await getAnalyticsDataUseCase.getSalesSummary(startDate, new Date());
+  // Get historical daily sales for forecasting (last 90 days)
+  const [startDate] = parsePeriod('90d');
+  const historicalData = await getAnalyticsDataUseCase.findDailySales(startDate, new Date());
 
-  // Create historical data for forecasting
-  const historicalData = [
-    {
-      date: new Date(),
-      revenueCents: salesData.totalRevenueCents,
-      orders: salesData.totalOrders,
-    },
-  ]; // Simplified - would get daily data
+  // Forecasting needs >= 7 days of history — render empty state when the store is too new
+  const forecasts: SalesForecast =
+    historicalData.length >= 7
+      ? await predictiveAnalyticsUseCase.forecastSalesRevenue(historicalData, 30)
+      : { predictions: [], trends: { slope: 0, seasonality: 1, accuracy: 0 } };
 
-  const forecasts = await predictiveAnalyticsUseCase.forecastSalesRevenue(historicalData, 30);
   const inventoryPredictions = await predictiveAnalyticsUseCase.optimizeInventoryLevels();
 
   // Get customer churn analysis for top customers

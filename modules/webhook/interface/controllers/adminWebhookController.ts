@@ -9,6 +9,7 @@ import { listWebhooksUseCase, registerWebhookUseCase, unregisterWebhookUseCase, 
 import { SYNC_RELEVANT_EVENTS } from '../../domain/valueObjects/WebhookEventType';
 import { DeliveryStatus } from '../../domain/entities/WebhookDelivery';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { adminOrgId } from '../../../../libs/adminOrg';
 import { parsePagination } from 'libs/validation';
 
 export const listWebhookEndpoints = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -64,7 +65,7 @@ export const createWebhook = async (req: HttpRequest, res: HttpResponse): Promis
     name: body.name as string,
     url: body.url as string,
     events: (body.events as string[] | undefined) ?? [],
-    organizationId: (body.organizationId as string | undefined) || req.user?.organizationId,
+    organizationId: (body.organizationId as string | undefined) || adminOrgId(req),
     headers: body.headers as Record<string, string> | undefined,
     retryPolicy: body.retryPolicy as Record<string, unknown> | undefined,
   });

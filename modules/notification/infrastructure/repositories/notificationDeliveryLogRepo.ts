@@ -84,7 +84,7 @@ class NotificationDeliveryLogRepo {
   async findByBatchId(batchId: string, limit: number = 100): Promise<NotificationDeliveryLog[]> {
     const results = await query<DbNotificationDeliveryLog[]>(
       `SELECT ${NOTIFICATION_DELIVERY_LOG_COLUMNS} FROM "notificationDeliveryLog" WHERE "notificationId" IN (
-        SELECT "notificationId" FROM "notification" WHERE "notificationBatchId" = $1
+        SELECT "notificationId" FROM "notification" WHERE "data"->>'notificationBatchId' = $1
       ) ORDER BY "createdAt" DESC LIMIT $2`,
       [batchId, limit],
     );

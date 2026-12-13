@@ -107,12 +107,12 @@ export const createNotificationTemplate = async (req: HttpRequest, res: HttpResp
       isActive: true,
       categoryCode: categoryCode ?? undefined,
       previewData: undefined,
-      createdBy: 'admin',
+      createdBy: req.user?.id ?? null,
     });
 
     redirectResponse(
       res,
-      `/hub/notifications/templates/${template.notificationTemplateId}?success=Notification template created successfully`,
+      `/admin/notifications/templates/${template.notificationTemplateId}?success=Notification template created successfully`,
     );
   } catch (error: unknown) {
     logger.warn('Error:', error);
@@ -240,7 +240,7 @@ export const updateNotificationTemplate = async (req: HttpRequest, res: HttpResp
     throw new Error('Notification template not found after update');
   }
 
-  redirectResponse(res, `/hub/notifications/templates/${templateId}?success=Notification template updated successfully`);
+  redirectResponse(res, `/admin/notifications/templates/${templateId}?success=Notification template updated successfully`);
 };
 
 export const activateNotificationTemplate = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

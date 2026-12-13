@@ -103,7 +103,7 @@ export const createContentPage = async (req: HttpRequest, res: HttpResponse): Pr
 
   const result = await createPageUseCase.execute(command);
 
-  redirectResponse(res, `/hub/content/pages/${result.contentPageId}?success=Content page created successfully`);
+  redirectResponse(res, `/admin/content/pages/${result.contentPageId}?success=Content page created successfully`);
 };
 
 export const viewContentPage = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -200,7 +200,7 @@ export const updateContentPage = async (req: HttpRequest, res: HttpResponse): Pr
   });
   await updatePageUseCase.execute(command);
 
-  redirectResponse(res, `/hub/content/pages/${pageId}?success=Content page updated successfully`);
+  redirectResponse(res, `/admin/content/pages/${pageId}?success=Content page updated successfully`);
 };
 
 export const publishContentPage = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

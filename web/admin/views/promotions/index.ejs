@@ -171,13 +171,13 @@
               <% } %>
             </td>
             <td>
-              <span class="badge badge-secondary"><%= promotion.type.replace('_', ' ') %></span>
+              <span class="badge badge-secondary"><%= promotion.type ? promotion.type.replace(/_/g, ' ') : '—' %></span>
             </td>
             <td>
               <% if (promotion.type === 'percentage') { %>
               <%= promotion.value %>% <%= t('promotion:promotions.off') %>
               <% } else if (promotion.type === 'fixed_amount') { %>
-              $<%= promotion.value.toFixed(2) %>
+              $<%= (promotion.value || 0).toFixed(2) %>
               <% } else { %>
               <%= t('shared:common.freeShipping') %>
               <% } %>

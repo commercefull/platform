@@ -75,7 +75,7 @@ export const createWarehouse = async (req: HttpRequest, res: HttpResponse): Prom
       parseWarehouseCreateInput(req.body as HttpRequestBody) as Parameters<typeof manageWarehouseUseCase.create>[0],
     );
 
-    redirectResponse(res, `/hub/warehouses/${warehouse.distributionWarehouseId}?success=Warehouse created successfully`);
+    redirectResponse(res, `/admin/warehouses/${warehouse.distributionWarehouseId}?success=Warehouse created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -165,7 +165,7 @@ export const updateWarehouse = async (req: HttpRequest, res: HttpResponse): Prom
     throw new Error('Warehouse not found after update');
   }
 
-  redirectResponse(res, `/hub/warehouses/${warehouseId}?success=Warehouse updated successfully`);
+  redirectResponse(res, `/admin/warehouses/${warehouseId}?success=Warehouse updated successfully`);
 };
 
 export const activateWarehouse = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

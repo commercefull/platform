@@ -85,7 +85,7 @@ export const createMembershipPlan = async (req: HttpRequest, res: HttpResponse):
       parsePlanCreateInput(req.body as HttpRequestBody) as Parameters<typeof managePlansUseCase.create>[0],
     );
 
-    redirectResponse(res, `/hub/membership/plans/${plan.membershipPlanId}?success=Membership plan created successfully`);
+    redirectResponse(res, `/admin/membership/plans/${plan.membershipPlanId}?success=Membership plan created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -178,7 +178,7 @@ export const updateMembershipPlan = async (req: HttpRequest, res: HttpResponse):
     throw new Error('Membership plan not found after update');
   }
 
-  redirectResponse(res, `/hub/membership/plans/${planId}?success=Membership plan updated successfully`);
+  redirectResponse(res, `/admin/membership/plans/${planId}?success=Membership plan updated successfully`);
 };
 
 export const activateMembershipPlan = async (req: HttpRequest, res: HttpResponse): Promise<void> => {

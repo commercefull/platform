@@ -6,6 +6,7 @@ import { redirectResponse } from 'libs/apiResponse';
 
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { adminOrgId } from '../../../../libs/adminOrg';
 import { manageIntegrations, manageSubscriptions, getIntegrationDetail } from '../../application/useCases/wired';
 import type { CredentialType } from '../../domain/entities/IntegrationCredential';
 import { getErrorStatusCode, getErrorMessage } from '../../../../libs/errors';
@@ -50,11 +51,7 @@ const PLATFORM_EVENTS = [
 
 export const listIntegrations = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   try {
-    const organizationId = req.user?.organizationId;
-    if (!organizationId) {
-      adminRespond(req, res, 'error', { pageName: 'Error', error: 'Organization not found' });
-      return;
-    }
+    const organizationId = adminOrgId(req);
     const integrations = await manageIntegrations.listIntegrations(organizationId);
     adminRespond(req, res, 'settings/integrations/index', {
       pageName: 'Integrations',
@@ -98,11 +95,7 @@ export const createIntegrationForm = async (req: HttpRequest, res: HttpResponse)
 
 export const createIntegration = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   try {
-    const organizationId = req.user?.organizationId;
-    if (!organizationId) {
-      adminRespond(req, res, 'error', { pageName: 'Error', error: 'Organization not found' });
-      return;
-    }
+    const organizationId = adminOrgId(req);
     const body = req.body as HttpRequestBody;
     const integration = await manageIntegrations.createIntegration({
       organizationId,

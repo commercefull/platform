@@ -98,10 +98,10 @@ export const createReturnRule = async (req: HttpRequest, res: HttpResponse): Pro
       isActive: isActive !== 'false',
     });
 
-    redirectResponse(res, '/hub/returns/rules?success=Return rule created');
+    redirectResponse(res, '/admin/returns/rules?success=Return rule created');
   } catch (error: unknown) {
     logger.warn('Error creating return rule:', error);
-    redirectResponse(res, '/hub/returns/rules?error=' + encodeURIComponent((error as Error).message));
+    redirectResponse(res, '/admin/returns/rules?error=' + encodeURIComponent((error as Error).message));
   }
 };
 

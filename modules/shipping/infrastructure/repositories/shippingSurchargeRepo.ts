@@ -12,6 +12,18 @@ export { ShippingSurcharge };
 const TABLE = Table.ShippingSurcharge;
 
 /**
+ * Find all surcharges across rates.
+ */
+async function findAll(activeOnly = false): Promise<ShippingSurcharge[]> {
+  let sql = `SELECT * FROM "${TABLE}"`;
+  if (activeOnly) {
+    sql += ` WHERE "isActive" = true`;
+  }
+  sql += ` ORDER BY "type" ASC`;
+  return (await query<DbShippingSurcharge[]>(sql)) || [];
+}
+
+/**
  * Find all active surcharges for a given shipping rate.
  */
 async function findByRateId(shippingRateId: string, activeOnly = true): Promise<ShippingSurcharge[]> {
@@ -119,6 +131,7 @@ async function remove(shippingSurchargeId: string): Promise<boolean> {
 }
 
 export default {
+  findAll,
   findByRateId,
   findByRateIdAndType,
   findById,

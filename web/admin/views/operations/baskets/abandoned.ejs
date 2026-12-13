@@ -1,6 +1,3 @@
-<%- include('../../layout') %>
-
-<% content %>
 <div class="content-wrapper">
   <!-- Content Header (Page header) -->
   <div class="content-header">
@@ -58,7 +55,7 @@
         <div class="col-lg-3 col-6">
           <div class="small-box bg-success">
             <div class="inner">
-              <h3><%= stats.recoveryPotential.toFixed(2) %></h3>
+              <h3><%= (stats.recoveryPotentialCents / 100).toFixed(2) %></h3>
               <p><%= t('operations:recoveryValue') %></p>
             </div>
             <div class="icon">
@@ -69,7 +66,7 @@
         <div class="col-lg-3 col-6">
           <div class="small-box bg-info">
             <div class="inner">
-              <h3><%= stats.avgCartValue.toFixed(2) %></h3>
+              <h3><%= (stats.avgCartValueCents / 100).toFixed(2) %></h3>
               <p><%= t('operations:avgCartValue') %></p>
             </div>
             <div class="icon">
@@ -134,7 +131,7 @@
                 </tr>
               <% } else { %>
                 <% abandonedBaskets.forEach(basket => { %>
-                  <% const cartValue = basket.items.reduce((total, item) => total + (item.unitPrice.amount * item.quantity), 0); %>
+                  <% const cartValue = basket.items.reduce((total, item) => total + (item.unitPrice.cents * item.quantity), 0); %>
                   <% const daysAbandoned = Math.floor((Date.now() - basket.lastActivityAt.getTime()) / (1000 * 60 * 60 * 24)); %>
                   <tr>
                     <td>
@@ -147,7 +144,7 @@
                       <% } %>
                     </td>
                     <td>
-                      <strong><%= basket.currency %> <%= cartValue.toFixed(2) %></strong>
+                      <strong><%= basket.currency %> <%= (cartValue / 100).toFixed(2) %></strong>
                     </td>
                     <td>
                       <%= basket.lastActivityAt.toLocaleDateString() %>
@@ -323,4 +320,3 @@ function cleanupExpired() {
   }
 }
 </script>
-<% endcontent %>

@@ -9,7 +9,11 @@ import {
   managePaymentReportsUseCase,
 } from '../../application/useCases/wired';
 import { logger } from '../../../../libs/logger';
+import { listTransactionsUseCase } from '../../application/useCases/wired';
+import { ListTransactionsCommand } from '../../application/useCases/ListTransactions';
+import type { TransactionStatus } from '../../domain/valueObjects/PaymentStatus';
 import { adminRespond } from '../../../../libs/adminRespond';
+import { adminOrgId } from '../../../../libs/adminOrg';
 
 // ============================================================================
 // Payment Gateways
@@ -17,7 +21,7 @@ import { adminRespond } from '../../../../libs/adminRespond';
 
 export const listPaymentGateways = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   // For now, we'll use a default organization ID. In a real app, this would come from the authenticated user
-  const organizationId = 'default-organization';
+  const organizationId = adminOrgId(req);
 
   const gateways = await managePaymentGatewaysUseCase.findAll(organizationId);
 
@@ -37,7 +41,7 @@ export const createPaymentGatewayForm = async (req: HttpRequest, res: HttpRespon
 
 export const createPaymentGateway = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
   try {
-    const organizationId = 'default-organization';
+    const organizationId = adminOrgId(req);
     const body = req.body as HttpRequestBody;
     const { name, provider, isActive, isDefault, isTestMode, apiKey, apiSecret, publicKey, webhookSecret, apiEndpoint } = body as {
       name: string;
@@ -71,7 +75,7 @@ export const createPaymentGateway = async (req: HttpRequest, res: HttpResponse):
       checkoutSettings: {},
     } as Parameters<typeof managePaymentGatewaysUseCase.create>[0]);
 
-    redirectResponse(res, `/hub/payments/gateways/${gateway.paymentGatewayId}?success=Payment gateway created successfully`);
+    redirectResponse(res, `/admin/payments/gateways/${gateway.paymentGatewayId}?success=Payment gateway created successfully`);
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
@@ -145,7 +149,7 @@ export const updatePaymentGateway = async (req: HttpRequest, res: HttpResponse):
   const { gatewayId } = req.params;
   const _gateway = await managePaymentGatewaysUseCase.update(gatewayId, buildGatewayUpdates(req.body as HttpRequestBody));
 
-  redirectResponse(res, `/hub/payments/gateways/${gatewayId}?success=Payment gateway updated successfully`);
+  redirectResponse(res, `/admin/payments/gateways/${gatewayId}?success=Payment gateway updated successfully`);
 };
 
 export const deletePaymentGateway = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
@@ -165,7 +169,7 @@ export const deletePaymentGateway = async (req: HttpRequest, res: HttpResponse):
 // ============================================================================
 
 export const listPaymentMethods = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const organizationId = 'default-organization';
+  const organizationId = adminOrgId(req);
 
   const methods = await managePaymentGatewaysUseCase.findAllMethodConfigs(organizationId);
 
@@ -182,13 +186,39 @@ export const listPaymentMethods = async (req: HttpRequest, res: HttpResponse): P
 // ============================================================================
 
 export const listPaymentTransactions = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  // For demonstration, we'll get recent transactions
-  // In a real app, you'd implement pagination and filtering
-  const transactions: unknown[] = []; // Would fetch from repository
+  const { status, search, gateway } = req.query as { status?: string; search?: string; gateway?: string };
+  const filters: { status?: TransactionStatus; gatewayId?: string } = {};
+  if (status) filters.status = status as TransactionStatus;
+  if (gateway) filters.gatewayId = gateway;
+  const [result, gateways] = await Promise.all([
+    listTransactionsUseCase.execute(
+      new ListTransactionsCommand(
+        Object.keys(filters).length ? filters : undefined,
+        { limit: 100, offset: 0, orderBy: 'createdAt', orderDirection: 'desc' },
+      ),
+    ),
+    managePaymentGatewaysUseCase.findAll(adminOrgId(req)),
+  ]);
+  const transactions = search
+    ? result.transactions.filter(t =>
+        [t.transactionId, t.orderId, t.externalTransactionId].some(v => v?.includes(search)),
+      )
+    : result.transactions;
+
+  const stats = {
+    totalSuccessful: transactions.filter(t => t.status === 'completed' || t.isPaid).reduce((s, t) => s + t.amountCents, 0),
+    pendingCount: transactions.filter(t => t.status === 'pending').length,
+    failedCount: transactions.filter(t => t.status === 'failed').length,
+    totalRefunded: transactions.reduce((s, t) => s + (t.refundedAmountCents || 0), 0),
+  };
 
   adminRespond(req, res, 'payments/transactions/index', {
     pageName: 'Payment Transactions',
     transactions,
+    stats,
+    gateways,
+    filters: { search: search || '', status: status || '', gateway: gateway || '', startDate: '', endDate: '' },
+    pagination: { total: result.total, page: 1, pages: Math.ceil(result.total / 100) || 1 },
 
     success: req.query.success || null,
   });

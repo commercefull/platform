@@ -8,6 +8,7 @@ export interface ShippingSurchargePort {
 }
 
 export interface ShippingSurchargeAdminPort extends ShippingSurchargePort {
+  findAll(activeOnly?: boolean): Promise<ShippingSurcharge[]>;
   findByRateId(shippingRateId: string, activeOnly?: boolean): Promise<ShippingSurcharge[]>;
   findById(shippingSurchargeId: string): Promise<ShippingSurcharge | null>;
   create(input: CreateShippingSurchargeInput): Promise<ShippingSurcharge>;

@@ -38,6 +38,24 @@ export async function findCustomerPurchaseHistory(customerId: string, limit: num
   );
 }
 
+export async function findDailySales(
+  startDate: Date,
+  endDate: Date,
+): Promise<Array<{ date: Date; orders: number; revenueCents: number }>> {
+  const rows = await query<Array<{ date: Date; orders: string; revenue: string }>>(
+    `SELECT
+      DATE("createdAt") as date,
+      COUNT(*) as orders,
+      SUM("totalAmountCents") as revenue
+     FROM "order"
+     WHERE "createdAt" >= $1 AND "createdAt" <= $2 AND status = 'completed'
+     GROUP BY DATE("createdAt")
+     ORDER BY date ASC`,
+    [startDate, endDate],
+  );
+  return (rows || []).map(r => ({ date: r.date, orders: parseInt(r.orders || '0'), revenueCents: parseFloat(r.revenue || '0') }));
+}
+
 // ============================================================================
 // AI Recommendations
 // ============================================================================
@@ -113,7 +131,7 @@ export async function getCustomerData(
     )
     SELECT
       COUNT(*) as total,
-      COUNT(CASE WHEN last_order >= $3 - INTERVAL '30 days' THEN 1 END) as active,
+      COUNT(CASE WHEN last_order >= $3::timestamptz - INTERVAL '30 days' THEN 1 END) as active,
       COALESCE(AVG(total_spent), 0) as ltv
     FROM customer_stats`,
     [startDate, endDate, endDate],
@@ -230,6 +248,7 @@ export async function getRealTimeMetrics(): Promise<{
 export default {
   findRecentCustomerIds,
   findCustomerPurchaseHistory,
+  findDailySales,
   findRecentCustomerId,
   getRevenueData,
   getCustomerData,
