@@ -23,18 +23,20 @@ import { closeAllTestPools, closeDatabasePool } from '../../libs/db/pool';
 import { runWithTestDb } from '../../libs/db/testDbContext';
 import { flushAnalyticsWrites } from '../../modules/analytics/infrastructure';
 
-type App = ReturnType<typeof createApp>['app'];
+type App = Awaited<ReturnType<typeof createApp>>['app'];
 
 let cachedApp: App | undefined;
 
 /** Lazily build the app once per jest worker. */
-const getTestApp = (): App => {
+const getTestApp = async (): Promise<App> => {
   if (!cachedApp) {
-    cachedApp = createApp({
-      enableCron: false,
-      enableEventConsumer: false,
-      enablePolicyRefresher: false,
-    }).app;
+    cachedApp = (
+      await createApp({
+        enableCron: false,
+        enableEventConsumer: false,
+        enablePolicyRefresher: false,
+      })
+    ).app;
   }
   return cachedApp;
 };
@@ -49,7 +51,7 @@ let server: import('node:http').Server | undefined;
 export const getTestServerUrl = async (): Promise<string> => {
   if (!serverUrl) {
     const { createServer } = await import('node:http');
-    server = createServer(getTestApp());
+    server = createServer(await getTestApp());
     await new Promise<void>(resolve => server!.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     serverUrl = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 3000}`;
@@ -199,7 +201,7 @@ class InProcessClient {
       const parsed = new URL(requestUrl);
       requestUrl = parsed.pathname + parsed.search;
     }
-    const req = supertest(getTestApp())[method](requestUrl);
+    const req = supertest(await getTestApp())[method](requestUrl);
     req.set('X-Test-Database', testDb);
     // Align Host with the conventional `Origin: http://localhost` test header —
     // the CSRF origin check requires origin === request host. The ephemeral

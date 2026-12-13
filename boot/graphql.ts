@@ -1,9 +1,8 @@
 import type { RequestHandler } from 'express';
 import type { HttpApplication } from 'libs/http';
-import { ApolloServer } from '@apollo/server';
+import type { ApolloServer } from '@apollo/server';
 import { expressMiddleware, ExpressContextFunctionArgument } from '@as-integrations/express5';
 import { mergeTypeDefs, mergeResolvers } from '@graphql-tools/merge';
-import { makeExecutableSchema } from '@graphql-tools/schema';
 import type { GraphQLFormattedError } from 'graphql';
 import { SessionService } from '../libs/session';
 import { isAccessTokenBlacklisted, verifyAccessJwt } from '../libs/auth';
@@ -280,26 +279,6 @@ export async function stopGraphQLServer(): Promise<void> {
 export function configureGraphQL(app: HttpApplication): void {
   const enabledModules = GRAPHQL_MODULES.filter(m => moduleRegistry.shouldIncludeGraphQL(m.module));
 
-  const schema = makeExecutableSchema({
-    typeDefs: mergeTypeDefs(enabledModules.map(m => m.defs)),
-    resolvers: mergeResolvers(enabledModules.map(m => m.res) as unknown as NonNullable<Parameters<typeof mergeResolvers>[0]>),
-  });
-
-  apolloServer = new ApolloServer<GraphQLContext>({
-    schema,
-    introspection: process.env.NODE_ENV !== 'production',
-    // Lifecycle is managed explicitly (app.ts shutdown / test teardown) —
-    // Apollo's own SIGINT/SIGTERM handlers would leak one pair of process
-    // listeners per createApp() call and retain each jest sandbox context.
-    stopOnTerminationSignals: false,
-    validationRules: getGraphQLValidationRules(
-      parseInt(process.env.GRAPHQL_MAX_DEPTH ?? '10', 10),
-      parseInt(process.env.GRAPHQL_MAX_COMPLEXITY ?? '1000', 10),
-    ),
-    formatError: formatGraphQLError,
-  });
-  const server = apolloServer;
-
   // Initialize persisted queries (if enabled via env)
   initPersistedQueries();
 
@@ -318,17 +297,44 @@ export function configureGraphQL(app: HttpApplication): void {
     }
   });
 
-  server
-    .start()
-    .then(() => {
+  // graphql@17 ships dual CJS/ESM builds whose type-class identities differ
+  // (__kind uses a per-module Symbol). Apollo Server is ESM-only and resolves
+  // graphql's index.mjs, so the schema must be built with that same graphql
+  // instance — dynamic imports resolve both packages' `import` conditions to
+  // their ESM builds, whose internal `import 'graphql'` picks up index.mjs.
+  void (async () => {
+    try {
+      const [{ ApolloServer }, { makeExecutableSchema }] = await Promise.all([
+        import('@apollo/server'),
+        import('@graphql-tools/schema'),
+      ]);
+      const schema = makeExecutableSchema({
+        typeDefs: mergeTypeDefs(enabledModules.map(m => m.defs)),
+        resolvers: mergeResolvers(enabledModules.map(m => m.res) as unknown as NonNullable<Parameters<typeof mergeResolvers>[0]>),
+      });
+      const server = new ApolloServer<GraphQLContext>({
+        schema,
+        introspection: process.env.NODE_ENV !== 'production',
+        // Lifecycle is managed explicitly (app.ts shutdown / test teardown) —
+        // Apollo's own SIGINT/SIGTERM handlers would leak one pair of process
+        // listeners per createApp() call and retain each jest sandbox context.
+        stopOnTerminationSignals: false,
+        validationRules: getGraphQLValidationRules(
+          parseInt(process.env.GRAPHQL_MAX_DEPTH ?? '10', 10),
+          parseInt(process.env.GRAPHQL_MAX_COMPLEXITY ?? '1000', 10),
+        ),
+        formatError: formatGraphQLError,
+      });
+      apolloServer = server;
+      await server.start();
       graphqlHandler = expressMiddleware<GraphQLContext>(server, {
         context: async args => buildContext(args),
       });
       logger.info('GraphQL endpoint mounted at /graphql');
-    })
-    .catch(error => {
+    } catch (error) {
       logger.error('Failed to start Apollo Server:', error);
-    });
+    }
+  })();
 }
 
 const GRAPHIQL_HTML = `<!DOCTYPE html>

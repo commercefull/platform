@@ -73,7 +73,7 @@ const resolveAppFlags = (options: CreateAppOptions) => ({
   redisRequired: process.env.CACHE_BACKEND === 'redis' || process.env.SESSION_BACKEND === 'redis',
 });
 
-const resolveSessionStore = (options: CreateAppOptions): session.Store => {
+const resolveSessionStore = async (options: CreateAppOptions): Promise<session.Store> => {
   if (options.sessionStore) return options.sessionStore;
   // In Jest in-process tests `pool` is intentionally null (requests route to per-file test DBs),
   // so fall back to an in-memory store unless Redis sessions are explicitly enabled.
@@ -87,7 +87,7 @@ const resolveSessionStore = (options: CreateAppOptions): session.Store => {
     redis: {
       keyPrefix: 'sess:',
     },
-  }).store;
+  }).then(result => result.store);
 };
 
 /**
@@ -97,7 +97,7 @@ const resolveSessionStore = (options: CreateAppOptions): session.Store => {
  * a port (TEST-02: no --forceExit needed when handles are never opened).
  */
 // eslint-disable-next-line max-lines-per-function -- sequential boot wiring; splitting is cosmetic churn
-export const createApp = (options: CreateAppOptions = {}) => {
+export const createApp = async (options: CreateAppOptions = {}) => {
   const { enableCron, enableEventConsumer, enablePolicyRefresher, redisRequired } = resolveAppFlags(options);
   const PRODUCTION_CDN_SCRIPTS = [
     'https://cdn.jsdelivr.net/npm/chart.js',
@@ -474,7 +474,7 @@ export const createApp = (options: CreateAppOptions = {}) => {
   const sessionSecret = getSecret('SESSION_SECRET');
 
   // Create session store - uses Redis if REDIS_URL/REDIS_HOST is set, otherwise PostgreSQL
-  const sessionStore = resolveSessionStore(options);
+  const sessionStore = await resolveSessionStore(options);
 
   app.use(
     session({

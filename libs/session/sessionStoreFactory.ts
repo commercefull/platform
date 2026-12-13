@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import session from 'express-session';
 import { Pool } from 'pg';
-import { RedisStore } from 'connect-redis';
 import connectPgSimple from 'connect-pg-simple';
 import { createRedisClient, getSessionRedisClient } from '../redisClient';
 import type { Redis } from '../redisClient';
@@ -43,7 +42,7 @@ export interface SessionStoreResult {
  * @param config - Session store configuration
  * @returns Session store instance and metadata
  */
-export function createSessionStore(config: SessionStoreConfig): SessionStoreResult {
+export async function createSessionStore(config: SessionStoreConfig): Promise<SessionStoreResult> {
   const { postgres, redis } = config;
   const type = config.type ?? resolveSessionBackendType();
 
@@ -85,9 +84,13 @@ function resolveRedisClient(config: SessionStoreConfig['redis']): { client: Redi
   return { client, ownsClient: true };
 }
 
-function createRedisStore(config?: SessionStoreConfig['redis']): SessionStoreResult {
+async function createRedisStore(config?: SessionStoreConfig['redis']): Promise<SessionStoreResult> {
   const { client, ownsClient } = resolveRedisClient(config);
 
+  // connect-redis 11 is ESM-only — a static import fails under the CJS dev
+  // runtime (tsx) before the app can boot. Lazy-load it so the ESM package is
+  // only resolved when redis sessions are actually selected.
+  const { RedisStore } = await import('connect-redis');
   const store = new RedisStore({
     client,
     prefix: config?.keyPrefix || process.env.REDIS_SESSION_PREFIX || 'sess:',
