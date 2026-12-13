@@ -25,4 +25,3 @@ router.put('/dispatches/:dispatchId/receive', requirePermission('dispatch', 'upd
 router.put('/dispatches/:dispatchId/cancel', requirePermission('dispatch', 'update'), asyncHandler(cancelStoreDispatch));
 
 export const storeDispatchRouter = router;
-export default router;

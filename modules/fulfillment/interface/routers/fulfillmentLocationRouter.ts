@@ -60,4 +60,3 @@ router.put('/fulfillment/partners/:partnerId', isOrganizationLoggedIn, asyncHand
 router.delete('/fulfillment/partners/:partnerId', isOrganizationLoggedIn, asyncHandler(deletePartner));
 
 export const fulfillmentLocationRouter = router;
-export default router;

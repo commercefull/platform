@@ -63,4 +63,3 @@ router.post('/fulfillments/:fulfillmentId/return', asyncHandler(initiateReturn))
 router.post('/fulfillments/:fulfillmentId/assign', requirePermission('fulfillment', 'update'), asyncHandler(assignFulfillment));
 
 export const fulfillmentBusinessRouter = router;
-export default router;

@@ -15,4 +15,3 @@ router.get('/coupons/validate/:code', asyncHandler(validateCoupon));
 router.post('/coupons/apply', asyncHandler(applyCoupon));
 
 export const couponCustomerRouter = router;
-export default router;
