@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.1](https://github.com/commercefull/platform/compare/v1.9.0...v1.9.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* align admin create forms and create-path bugs with controller contracts ([5484a86](https://github.com/commercefull/platform/commit/5484a86875931a9b27abedcb6aa08313efb74b3b))
+* resolve admin portal crashes and data bugs found by e2e sweep ([07d6869](https://github.com/commercefull/platform/commit/07d6869c4672eb6cc637525e9271065172c67111))
+* resolve CI check failures from admin portal work ([1bca74f](https://github.com/commercefull/platform/commit/1bca74f98ec37fc1137cdc7e873d6079f40b463d))
+* restore dev server boot after dependency upgrades ([b551181](https://github.com/commercefull/platform/commit/b55118144f888c5af4785bd323cc26f4955aae20))
+
 ## [1.9.0](https://github.com/commercefull/platform/compare/v1.8.1...v1.9.0) (2026-12-12)
 
 
