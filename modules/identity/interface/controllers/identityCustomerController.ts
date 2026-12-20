@@ -3,7 +3,7 @@ import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { generateAccessToken, verifyAccessToken } from '../../utils/jwtHelpers';
 import { emitCustomerLogin } from '../../domain/events/emitIdentityEvent';
-import { JobScheduler } from '../../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../../libs/jobs/jobQueue';
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
 import {
   customerCredentialPort,
@@ -282,7 +282,7 @@ export const requestEmailVerification = async (
   let token: string | undefined;
   if (subject && !subject.isVerified && credentialPort.createEmailVerificationToken) {
     token = await credentialPort.createEmailVerificationToken(subject.id);
-    await JobScheduler.scheduleEmail({
+    await enqueueJob('email', {
       to: email,
       subject: 'Verify Your Email',
       template: 'email-verification',
@@ -346,7 +346,7 @@ export const requestPasswordReset = async (
   const resetToken = await credentialPort.createPasswordResetToken(subject.id);
 
   // Send password reset email
-  await JobScheduler.scheduleEmail({
+  await enqueueJob('email', {
     to: email,
     subject: 'Password Reset Request',
     template: 'password-reset',

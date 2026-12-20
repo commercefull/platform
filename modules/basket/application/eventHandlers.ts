@@ -8,7 +8,7 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 
 export function registerBasketEventHandlers(): void {
   // Basket abandoned -> send cart recovery notification
@@ -21,7 +21,7 @@ export function registerBasketEventHandlers(): void {
     if (!basketId || !customerId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'cart_abandoned',
         title: 'You left items in your cart',

@@ -7,16 +7,16 @@
  */
 
 import { eventBus } from '../../../libs/events/eventBus';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 import { registerOrganizationEventHandlers, type OrganizationEventHandlerDeps } from './eventHandlers';
 import { Vendor, type VendorProps } from '../../marketplace/domain/entities/Vendor';
 
-jest.mock('../../../libs/jobs/cronScheduler', () => ({
+jest.mock('../../../libs/jobs/jobQueue', () => ({
   __esModule: true,
-  JobScheduler: { scheduleNotification: jest.fn() },
+  enqueueJob: jest.fn(),
 }));
 
-const scheduleNotification = jest.mocked(JobScheduler.scheduleNotification);
+const scheduleNotification = jest.mocked(enqueueJob);
 
 function makeVendor(organizationId: string): Vendor {
   return Vendor.reconstitute({
@@ -58,6 +58,7 @@ describe('Organization event handlers', () => {
     await eventBus.emit('organization.approved', { organizationId: 'org-1', businessName: 'Acme' });
 
     expect(scheduleNotification).toHaveBeenCalledWith(
+      'notification',
       expect.objectContaining({
         userId: 'org-1',
         type: 'merchant_approved',
@@ -75,6 +76,7 @@ describe('Organization event handlers', () => {
 
     expect(vendors.findById).toHaveBeenCalledWith('vend-1');
     expect(scheduleNotification).toHaveBeenCalledWith(
+      'notification',
       expect.objectContaining({
         userId: 'org-1',
         type: 'settlement_created',
@@ -91,6 +93,7 @@ describe('Organization event handlers', () => {
     });
 
     expect(scheduleNotification).toHaveBeenCalledWith(
+      'notification',
       expect.objectContaining({
         userId: 'org-1',
         type: 'payout_processed',

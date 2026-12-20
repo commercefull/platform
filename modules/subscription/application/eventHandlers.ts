@@ -8,7 +8,7 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 
 export function registerSubscriptionEventHandlers(): void {
   // Subscription renewed -> notify customer
@@ -20,7 +20,7 @@ export function registerSubscriptionEventHandlers(): void {
     if (!subscriptionId || !customerId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'subscription_renewed',
         title: 'Subscription Renewed',
@@ -43,7 +43,7 @@ export function registerSubscriptionEventHandlers(): void {
     if (!customerSubscriptionId || !customerId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'subscription_cancelled',
         title: 'Subscription Cancelled',

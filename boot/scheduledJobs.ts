@@ -7,7 +7,8 @@
  * modules so libs/jobs stays free of module imports.
  */
 
-import { cronScheduler, recoverDurableJobs } from '../libs/jobs/cronScheduler';
+import { cronScheduler } from '../libs/jobs/cronScheduler';
+import { recoverDurableJobs } from '../libs/jobs/jobQueue';
 import type { ScheduledJobDefinition } from '../libs/jobs/cronScheduler';
 import { moduleRegistry } from './moduleManifests';
 import { logger } from '../libs/logger';
@@ -35,7 +36,7 @@ const jobModules: { module: string; jobs: ScheduledJobDefinition[] }[] = [
  * Call this from app.ts or main entry point.
  */
 export const initializeScheduledJobs = (): void => {
-  // Wire job creators first so JobScheduler can delegate to module infrastructure
+  // Register job-kind handlers first so enqueueJob can delegate to module infrastructure
   wireNotificationJobCreators();
   wireReportJobCreator();
 

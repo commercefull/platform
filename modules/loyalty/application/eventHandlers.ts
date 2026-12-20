@@ -9,7 +9,7 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 import type { LoyaltyPointsRepository } from '../domain/repositories/LoyaltyPointsRepository';
 import type { LoyaltyTransactionRepository } from '../domain/repositories/LoyaltyTransactionRepository';
 
@@ -113,7 +113,7 @@ export function registerLoyaltyEventHandlers(deps: LoyaltyEventHandlerDeps): voi
     if (!customerId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'loyalty_points_earned',
         title: 'Points Earned!',
@@ -134,7 +134,7 @@ export function registerLoyaltyEventHandlers(deps: LoyaltyEventHandlerDeps): voi
     if (!customerId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'loyalty_points_redeemed',
         title: 'Points Redeemed',
@@ -155,7 +155,7 @@ export function registerLoyaltyEventHandlers(deps: LoyaltyEventHandlerDeps): voi
     if (!customerId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'loyalty_tier_upgraded',
         title: 'Tier Upgraded!',

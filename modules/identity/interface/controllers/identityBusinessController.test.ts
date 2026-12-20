@@ -4,8 +4,8 @@ jest.mock('../../../../libs/secrets', () => ({
   getSecret: jest.fn(() => 'test-secret-key-at-least-32-characters-long'),
 }));
 
-jest.mock('../../../../libs/jobs/cronScheduler', () => ({
-  JobScheduler: { scheduleEmail: jest.fn().mockResolvedValue(undefined) },
+jest.mock('../../../../libs/jobs/jobQueue', () => ({
+  enqueueJob: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('../../domain/events/emitIdentityEvent', () => ({

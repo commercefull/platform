@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 /**
  * Cron Job Scheduler
  * A lightweight background job scheduler that runs directly on the EC2 instance.
@@ -7,69 +6,36 @@
  * For production, these jobs can also be triggered via system crontab on EC2.
  */
 
-import { isDatabaseConfigured } from '../db/poolConfig';
-import { query, queryOne } from '../db';
-import { AsyncJobQueue } from './asyncJobQueue';
-import type { DurableJobRef } from './asyncJobQueue';
-import { getActivePool } from '../db/pool';
-import type { PoolClient } from 'pg';
+import { PgJobLockProvider } from './pgJobLock';
+import { shutdownJobQueue } from './jobQueue';
 import { logger } from '../logger';
 import { observeScheduledJob } from '../runtimeMetrics';
+import type {
+  JobLockHandle,
+  JobLockProvider,
+  JobResult,
+  JobSchedulerPort,
+  ScheduledJobStatus,
+  SchedulerStats,
+} from './types';
+
+export type { ScheduledJobDefinition } from './types';
 
 /** Spread lock acquisitions so replicas waking on the same tick don't collide (INT-04). */
 const LOCK_JITTER_MS = 3_000;
 const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
-/**
- * Try to take a distributed lock for a scheduled job. Returns:
- * - `'unlocked'` — no database configured; run without coordination (single-replica dev/test)
- * - `'blocked'` — another replica holds the job; skip this run
- * - a `PoolClient` — this replica holds the session-level advisory lock; caller must release
- */
-const tryAcquireJobLock = async (jobId: string): Promise<PoolClient | 'unlocked' | 'blocked'> => {
-  if (!isDatabaseConfigured()) return 'unlocked';
-  const client = await getActivePool().connect();
-  try {
-    const res = await client.query<{ locked: boolean }>(`SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS locked`, [
-      `cron:${jobId}`,
-    ]);
-    if (res.rows?.[0]?.locked) return client;
-    client.release();
-    return 'blocked';
-  } catch (e) {
-    client.release();
-    throw e;
-  }
-};
-
-interface ScheduledJob {
-  id: string;
-  name: string;
+interface ScheduledJob extends ScheduledJobStatus {
   handler: () => Promise<void>;
-  intervalMs: number;
-  lastRun?: Date;
-  nextRun?: Date;
-  isRunning: boolean;
-  runCount: number;
-  errorCount: number;
-  enabled: boolean;
 }
 
-interface JobResult {
-  jobId: string;
-  success: boolean;
-  duration: number;
-  error?: string;
-  timestamp: Date;
-}
-
-class CronScheduler {
+export class CronScheduler implements JobSchedulerPort {
   private jobs: Map<string, ScheduledJob> = new Map();
   private intervals: Map<string, NodeJS.Timeout> = new Map();
   private jobHistory: JobResult[] = [];
   private maxHistorySize: number = 100;
 
-  constructor() {}
+  constructor(private readonly lockProvider: JobLockProvider = new PgJobLockProvider()) {}
 
   /**
    * Register a new scheduled job
@@ -120,15 +86,15 @@ class CronScheduler {
 
     job.isRunning = true;
     const startTime = Date.now();
-    let lockClient: PoolClient | null = null;
+    let lockHandle: JobLockHandle | null = null;
 
     try {
-      const lock = await tryAcquireJobLock(id);
+      const lock = await this.lockProvider.tryAcquire(id);
       if (lock === 'blocked') {
         logger.debug('Job skipped — held by another replica', { id });
         return;
       }
-      if (lock !== 'unlocked') lockClient = lock;
+      if (lock !== 'unlocked') lockHandle = lock;
 
       await job.handler();
 
@@ -161,13 +127,7 @@ class CronScheduler {
       logger.error('Scheduled job failed', { id, name: job.name, error: result.error });
     } finally {
       job.isRunning = false;
-      if (lockClient) {
-        try {
-          await lockClient.query(`SELECT pg_advisory_unlock(hashtextextended($1, 0))`, [`cron:${id}`]);
-        } finally {
-          lockClient.release();
-        }
-      }
+      if (lockHandle) await lockHandle.release();
     }
   }
 
@@ -214,14 +174,14 @@ class CronScheduler {
   /**
    * Get all registered jobs
    */
-  getJobs(): ScheduledJob[] {
+  getJobs(): ScheduledJobStatus[] {
     return Array.from(this.jobs.values());
   }
 
   /**
    * Get job by ID
    */
-  getJob(id: string): ScheduledJob | undefined {
+  getJob(id: string): ScheduledJobStatus | undefined {
     return this.jobs.get(id);
   }
 
@@ -239,13 +199,7 @@ class CronScheduler {
   /**
    * Get scheduler statistics
    */
-  getStats(): {
-    totalJobs: number;
-    activeJobs: number;
-    runningJobs: number;
-    totalRuns: number;
-    totalErrors: number;
-  } {
+  getStats(): SchedulerStats {
     const jobs = Array.from(this.jobs.values());
     return {
       totalJobs: jobs.length,
@@ -260,13 +214,13 @@ class CronScheduler {
    * Stop all jobs and shutdown scheduler
    */
   shutdown(): void {
-    Array.from(this.intervals.entries()).forEach(([_id, interval]) => {
+    for (const interval of this.intervals.values()) {
       clearInterval(interval);
-    });
+    }
     this.intervals.clear();
     this.jobs.clear();
     // Best-effort drain of in-flight async jobs before process exit (INT-04).
-    void asyncJobQueue.shutdown();
+    void shutdownJobQueue();
   }
 
   private addToHistory(result: JobResult): void {
@@ -279,167 +233,8 @@ class CronScheduler {
 }
 
 // Export singleton instance
-export const cronScheduler = new CronScheduler();
+export const cronScheduler: JobSchedulerPort = new CronScheduler();
 
 /** Time intervals in milliseconds — for scheduled job definitions. */
 export const MINUTES = 60 * 1000;
 export const HOURS = 60 * MINUTES;
-
-/**
- * Module-owned scheduled job definition.
- * Each module declares its recurring jobs in `scheduledJobs.ts`;
- * boot registers them via `cronScheduler.registerJob`.
- */
-export interface ScheduledJobDefinition {
-  id: string;
-  name: string;
-  handler: () => Promise<void>;
-  intervalMs: number;
-  startImmediately?: boolean;
-}
-
-/**
- * Job data interfaces (for compatibility with existing code)
- */
-export interface EmailJobData {
-  to: string;
-  subject: string;
-  template: string;
-  data: Record<string, unknown>;
-  priority?: 'low' | 'normal' | 'high';
-}
-
-export interface ReportJobData {
-  reportType: 'sales' | 'inventory' | 'orders' | 'customers';
-  dateRange: {
-    start: string;
-    end: string;
-  };
-  format: 'pdf' | 'csv' | 'xlsx';
-  filters?: Record<string, unknown>;
-  recipientEmail: string;
-}
-
-export interface NotificationJobData {
-  userId?: string;
-  userType?: 'customer' | 'organization' | 'admin';
-  type: string;
-  title: string;
-  message: string;
-  data?: Record<string, unknown>;
-  channels?: ('email' | 'sms' | 'push' | 'in_app')[];
-  /** Resolve the recipient user by email when userId is not known (e.g. report delivery). */
-  recipientEmail?: string;
-}
-
-/**
- * Simple in-memory job queue for one-off async tasks
- * Use this for tasks that need to run asynchronously but not on a schedule
- */
-const asyncJobQueue = new AsyncJobQueue();
-
-/** INT-04: re-enqueue durable jobs left pending/running by a restart. Call after all creators are registered. */
-export function recoverDurableJobs(): Promise<number> {
-  const handlers: Record<string, (data: never) => Promise<void>> = {
-    email: async d => {
-      if (emailCreator) await emailCreator(d as unknown as EmailJobData);
-    },
-    report: async d => {
-      if (reportCreator) await reportCreator(d as unknown as ReportJobData);
-    },
-    notification: async d => {
-      if (notificationCreator) await notificationCreator(d as unknown as NotificationJobData);
-    },
-  };
-  return asyncJobQueue.recover(handlers);
-}
-
-// ── Job handler registration (dependency injection) ──────────────
-// Modules are wired at boot via setNotificationCreator / setEmailCreator / setReportCreator.
-// This keeps libs/ free of module imports.
-
-type NotificationCreator = (data: NotificationJobData) => Promise<void>;
-type EmailCreator = (data: EmailJobData) => Promise<void>;
-type ReportCreator = (data: ReportJobData) => Promise<void>;
-
-let notificationCreator: NotificationCreator | null = null;
-let emailCreator: EmailCreator | null = null;
-let reportCreator: ReportCreator | null = null;
-
-export function setNotificationCreator(fn: NotificationCreator): void {
-  notificationCreator = fn;
-}
-
-export function setEmailCreator(fn: EmailCreator): void {
-  emailCreator = fn;
-}
-
-export function setReportCreator(fn: ReportCreator): void {
-  reportCreator = fn;
-}
-
-/**
- * Job scheduler utilities (compatible API with previous Bull-based implementation)
- */
-export class JobScheduler {
-  static async scheduleEmail(data: EmailJobData, _delay?: number): Promise<void> {
-    await asyncJobQueue.add(
-      async () => {
-        if (emailCreator) {
-          await emailCreator(data);
-        } else {
-          logger.warn('[JobScheduler.scheduleEmail] no email creator registered');
-        }
-      },
-      5,
-      _delay ?? 0,
-      { kind: 'email', data },
-    );
-  }
-
-  static async scheduleReport(data: ReportJobData): Promise<void> {
-    await asyncJobQueue.add(
-      async () => {
-        if (reportCreator) {
-          await reportCreator(data);
-        } else {
-          logger.warn('[JobScheduler.scheduleReport] no report creator registered');
-        }
-      },
-      5,
-      0,
-      { kind: 'report', data },
-    );
-  }
-
-  static async scheduleNotification(data: NotificationJobData): Promise<void> {
-    await asyncJobQueue.add(
-      async () => {
-        if (notificationCreator) {
-          await notificationCreator(data);
-        } else {
-          logger.warn('[JobScheduler.scheduleNotification] no notification creator registered');
-        }
-      },
-      5,
-      0,
-      { kind: 'notification', data },
-    );
-  }
-}
-
-/**
- * Get queue stats (compatible API)
- */
-const getQueueStats = async (): Promise<{
-  scheduled: ReturnType<typeof cronScheduler.getStats>;
-  async: { queueSize: number; activeJobs: number };
-}> => {
-  return {
-    scheduled: cronScheduler.getStats(),
-    async: {
-      queueSize: asyncJobQueue.getQueueSize(),
-      activeJobs: asyncJobQueue.getActiveJobs(),
-    },
-  };
-};

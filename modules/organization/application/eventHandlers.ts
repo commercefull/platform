@@ -8,7 +8,7 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 import type { VendorRepository } from '../../marketplace/domain/repositories/MarketplaceRepository';
 
 export interface OrganizationEventHandlerDeps {
@@ -25,7 +25,7 @@ export function registerOrganizationEventHandlers(deps: OrganizationEventHandler
     if (!organizationId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: organizationId,
         userType: 'organization',
         type: 'merchant_approved',
@@ -53,7 +53,7 @@ export function registerOrganizationEventHandlers(deps: OrganizationEventHandler
       if (!vendor?.organizationId) return;
       const amount = (netAmountCents ?? 0) / 100;
 
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: vendor.organizationId,
         userType: 'organization',
         type: 'settlement_created',
@@ -80,7 +80,7 @@ export function registerOrganizationEventHandlers(deps: OrganizationEventHandler
       if (!vendor?.organizationId) return;
       const amount = (netAmountCents ?? 0) / 100;
 
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: vendor.organizationId,
         userType: 'organization',
         type: 'payout_processed',

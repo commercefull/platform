@@ -2,7 +2,7 @@
  * Notification Scheduled Jobs
  *
  * Delivery-log cleanup, queued notification sending, and email digests.
- * Also wires the notification/email job creators so libs/jobs can
+ * Also registers the notification/email job-kind handlers so libs/jobs can
  * delegate to this module's infrastructure without importing it.
  * Collected by boot/scheduledJobs.ts at app boot.
  */
@@ -10,13 +10,14 @@
 import { query } from '../../libs/db';
 import { eventBus } from '../../libs/events/eventBus';
 import { logger } from '../../libs/logger';
-import { HOURS, MINUTES, ScheduledJobDefinition, setNotificationCreator, setEmailCreator } from '../../libs/jobs/cronScheduler';
-import type { EmailJobData, NotificationJobData } from '../../libs/jobs/cronScheduler';
+import { HOURS, MINUTES, ScheduledJobDefinition } from '../../libs/jobs/cronScheduler';
+import { registerJobHandler } from '../../libs/jobs/jobQueue';
+import type { EmailJobData, NotificationJobData } from '../../libs/jobs/types';
 import { NotificationRepo } from './infrastructure/repositories/notificationRepo';
 
 /**
- * Wire notification/email creators so JobScheduler can delegate to
- * module infrastructure without libs/ importing from modules/.
+ * Wire notification/email job-kind handlers so the job queue can delegate
+ * to module infrastructure without libs/ importing from modules/.
  */
 type ResolvedRecipient = { userId: string; userType: 'customer' | 'organization' };
 
@@ -31,7 +32,7 @@ async function resolveRecipientByEmail(email: string): Promise<ResolvedRecipient
 }
 
 export function wireNotificationJobCreators(): void {
-  setNotificationCreator(async (data: NotificationJobData) => {
+  registerJobHandler('notification', async (data: NotificationJobData) => {
     let userId = data.userId;
     let userType: 'customer' | 'organization' | 'admin' = data.userType || 'customer';
     if (!userId && data.recipientEmail) {
@@ -59,7 +60,7 @@ export function wireNotificationJobCreators(): void {
     }
   });
 
-  setEmailCreator(async (data: EmailJobData) => {
+  registerJobHandler('email', async (data: EmailJobData) => {
     const resolved = await resolveRecipientByEmail(data.to);
     if (!resolved) {
       logger.warn('[email] skipped: recipient is not a registered user', { to: data.to });

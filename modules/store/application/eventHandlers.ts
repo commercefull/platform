@@ -9,7 +9,7 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 
 export function registerStoreEventHandlers(): void {
   // Store created -> notify merchant
@@ -22,7 +22,7 @@ export function registerStoreEventHandlers(): void {
 
     try {
       if (organizationId) {
-        await JobScheduler.scheduleNotification({
+        await enqueueJob('notification', {
           userId: organizationId,
           userType: 'organization',
           type: 'store_created',

@@ -19,9 +19,9 @@ jest.mock('../../../libs/db', () => ({
   withTransaction: jest.fn((cb: () => Promise<unknown>) => cb()),
 }));
 
-jest.mock('../../../libs/jobs/cronScheduler', () => ({
+jest.mock('../../../libs/jobs/jobQueue', () => ({
   __esModule: true,
-  JobScheduler: { scheduleNotification: jest.fn() },
+  enqueueJob: jest.fn(),
 }));
 
 jest.mock('./wired', () => ({

@@ -21,7 +21,7 @@ import { UpdateTicketUseCase } from './useCases/UpdateTicket';
 import { GetCustomerTicketsUseCase } from './useCases/GetCustomerTickets';
 import { AddTicketCommentUseCase } from './useCases/AddTicketComment';
 import { SearchFAQUseCase } from './useCases/SearchFAQ';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 
 export const manageSupportTicketsUseCase = new ManageSupportTicketsUseCase(supportDataRepository.admin);
 export const manageFaqUseCase = new ManageFaqUseCase(supportInfoRepository.faq);
@@ -97,7 +97,7 @@ const notificationSchedulerAdapter = {
     message: string;
     data?: Record<string, unknown>;
     channels?: string[];
-  }) => JobScheduler.scheduleNotification({ ...data, channels: data.channels as ('email' | 'sms' | 'push' | 'in_app')[] }),
+  }) => enqueueJob('notification', { ...data, channels: data.channels as ('email' | 'sms' | 'push' | 'in_app')[] }),
 };
 
 export const manageStockAlertsUseCase = new ManageStockAlertsUseCase(stockAlertAdapter, notificationSchedulerAdapter);
