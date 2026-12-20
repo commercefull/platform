@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.10.0](https://github.com/commercefull/platform/compare/v1.9.1...v1.10.0) (2026-12-20)
+
+
+### Features
+
+* **notification,shipping:** add delivery provider and carrier adapter ports ([b09221f](https://github.com/commercefull/platform/commit/b09221f115fa9de4bf3d1b53b8a2c176b47059c9))
+
+
+### Bug Fixes
+
+* close seam-enforcement gaps found in abstraction review verification ([72fd7cb](https://github.com/commercefull/platform/commit/72fd7cbfba49b4a7de846ed080b6edda1267df56))
+* **deps:** bump transitive semver ^6.3.1 bucket to 6.3.2 ([22f7f15](https://github.com/commercefull/platform/commit/22f7f1586ac0de3f01a1c876f297a9ca1c6431d4))
+* **deps:** bump transitive semver to 7.8.6 for GHSA-rfgr-cjwv-66j6 ([ae35dab](https://github.com/commercefull/platform/commit/ae35dabed70051df1c5fe40f7d472ff95e51f7af))
+
 ## [1.9.1](https://github.com/commercefull/platform/compare/v1.9.0...v1.9.1) (2026-12-14)
 
 
