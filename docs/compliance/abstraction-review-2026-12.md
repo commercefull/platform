@@ -177,6 +177,8 @@ These are concrete, bounded defects where the current code falls short of the pl
 
 ## 7. Prioritized Recommendations (Staying in the Middle Ground)
 
+> **Implementation status (Dec 2026, `refactor/abstraction-seams`)**: items **1, 2, 5, 6, 7, 8 are implemented**; item **4 is partially implemented** (the six files moved to `infrastructure/services/` and `domain-no-io-libs` is enforced — `CredentialCrypto`/tracking adapters are still imported directly from `infrastructure/services` rather than behind injected ports, and `OidcStateStore` still uses `ioredis` for its atomic `getdel`). Items **3** (project-owned `Logger` type) and **9–10** (`libs/search/` relocation, PSP `fetch()` wrapper) are **deferred** — they remain open follow-ups.
+
 ### Priority 1 — High-Value, Low-Effort Seams (Plug Real Leaks)
 
 1. **Create a 1-file JWT seam (`libs/jwt.ts`)** wrapping `sign`/`verify`/`decode`, move all 7 `jsonwebtoken` importers onto it, and ban `jsonwebtoken` in ESLint `no-restricted-imports`.

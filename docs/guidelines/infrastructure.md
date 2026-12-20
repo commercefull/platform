@@ -43,8 +43,8 @@ cosign verify ghcr.io/<owner>/<repo>@sha256:<digest> \
 
 ## Background Jobs & Multi-Replica Safety
 
-- `CronScheduler` (`libs/jobs/cronScheduler.ts`) acquires a non-blocking PostgreSQL session advisory lock (`pg_try_advisory_lock(hashtextextended('cron:<jobId>', 0))`) per run with up to 3s tick jitter so scaled replicas do not double-run scheduled jobs.
-- `AsyncJobQueue` (`libs/jobs/asyncJobQueue.ts`) persists `JobScheduler.schedule*` tasks (email, report, notification) into the `backgroundJob` table before enqueueing (`pending → running → completed/failed`), drains in-flight work on `SIGTERM`/`SIGINT`, and re-enqueues pending or stale `running` (>10 min) rows at boot via `recoverDurableJobs()`.
+- `CronScheduler` (`libs/jobs/cronScheduler.ts`) acquires a non-blocking PostgreSQL session advisory lock (`pg_try_advisory_lock(hashtextextended('cron:<jobId>', 0))` via `PgJobLockProvider` in `libs/jobs/pgJobLock.ts`) per run with up to 3s tick jitter so scaled replicas do not double-run scheduled jobs.
+- `AsyncJobQueue` (`libs/jobs/asyncJobQueue.ts`) persists `enqueueJob` tasks (kinds: email, report, notification — handlers registered via `registerJobHandler` in module `scheduledJobs.ts`) into the `backgroundJob` table before enqueueing (`pending → running → completed/failed`), drains in-flight work on `SIGTERM`/`SIGINT`, and re-enqueues pending or stale `running` (>10 min) rows at boot via `recoverDurableJobs()`.
 
 ## Observability & Health Check
 
