@@ -50,9 +50,28 @@ export const upsertTemplateTranslationUseCase = new UpsertTemplateTranslationUse
 
 import { GetNotificationsUseCase } from './GetNotifications';
 import { SendNotificationUseCase } from './SendNotification';
+import { notificationDeliveryService } from '../../infrastructure/services/NotificationDeliveryService';
+
+const channelNotificationSender = {
+  async send(params: {
+    channel: 'email' | 'sms' | 'push' | 'in_app';
+    recipientId: string;
+    subject?: string;
+    content: string;
+    data?: Record<string, unknown>;
+  }): Promise<void> {
+    const result = await notificationDeliveryService.deliver({
+      notificationId: 'adhoc',
+      channel: params.channel,
+      userId: params.recipientId,
+      userType: 'customer',
+      title: params.subject ?? '',
+      content: params.content,
+      data: params.data,
+    });
+    if (!result.delivered) throw new Error(result.error ?? 'Notification delivery failed');
+  },
+};
 
 export const getNotificationsUseCase = new GetNotificationsUseCase(notificationDataRepository.notifications);
-export const sendNotificationUseCase = new SendNotificationUseCase(
-  notificationDataRepository.notifications,
-  notificationDataRepository.notifications,
-);
+export const sendNotificationUseCase = new SendNotificationUseCase(notificationDataRepository.notifications, channelNotificationSender);

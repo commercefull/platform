@@ -14,12 +14,16 @@ import { HOURS, MINUTES, ScheduledJobDefinition } from '../../libs/jobs/cronSche
 import { registerJobHandler } from '../../libs/jobs/jobQueue';
 import type { EmailJobData, NotificationJobData } from '../../libs/jobs/types';
 import { NotificationRepo } from './infrastructure/repositories/notificationRepo';
+import { notificationDeliveryService } from './infrastructure/services/NotificationDeliveryService';
 
 /**
  * Wire notification/email job-kind handlers so the job queue can delegate
  * to module infrastructure without libs/ importing from modules/.
  */
 type ResolvedRecipient = { userId: string; userType: 'customer' | 'organization' };
+
+/** Upper bound on outbound delivery retries before a notification is abandoned. */
+const MAX_DELIVERY_ATTEMPTS = 5;
 
 async function resolveRecipientByEmail(email: string): Promise<ResolvedRecipient | null> {
   const rows = await query<ResolvedRecipient[]>(
@@ -111,7 +115,7 @@ export const scheduledJobs: ScheduledJobDefinition[] = [
     intervalMs: 24 * HOURS,
   },
   {
-    // Send queued notifications every 2 minutes
+    // Deliver queued notifications every 2 minutes via the channel providers
     id: 'notification-sender',
     name: 'Notification Sender',
     handler: async () => {
@@ -124,8 +128,31 @@ export const scheduledJobs: ScheduledJobDefinition[] = [
         let sent = 0;
         for (const notification of unsent) {
           try {
-            await repo.markAsSent(notification.notificationId);
-            sent++;
+            const result = await notificationDeliveryService.deliver(notification);
+            if (result.delivered) {
+              await repo.markAsSent(notification.notificationId);
+              sent++;
+            } else {
+              // Leave unsent for the next tick; give up after MAX_DELIVERY_ATTEMPTS.
+              const metadata = (
+                notification.metadata && typeof notification.metadata === 'object' ? notification.metadata : {}
+              ) as Record<string, unknown>;
+              const attempts = (typeof metadata.deliveryAttempts === 'number' ? metadata.deliveryAttempts : 0) + 1;
+              if (attempts >= MAX_DELIVERY_ATTEMPTS) {
+                logger.warn('[cron] notification-sender: delivery attempts exhausted', {
+                  notificationId: notification.notificationId,
+                  error: result.error,
+                });
+                await repo.markAsSent(notification.notificationId);
+              } else {
+                logger.warn('[cron] notification-sender: delivery deferred', {
+                  notificationId: notification.notificationId,
+                  attempt: attempts,
+                  error: result.error,
+                });
+                await repo.update(notification.notificationId, { metadata: { ...metadata, deliveryAttempts: attempts } });
+              }
+            }
           } catch {
             // Individual notification failures don't stop the batch
           }

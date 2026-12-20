@@ -5,6 +5,7 @@
 
 export * from './application/useCases';
 export * from './domain/repositories/NotificationRepository';
+export * from './domain/services/NotificationChannelPorts';
 export * from './domain/errors/NotificationErrors';
 
 // Interface exports (routers, GraphQL)

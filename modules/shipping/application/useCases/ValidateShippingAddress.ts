@@ -8,6 +8,7 @@
  */
 
 import { getCountryAddressMetadata } from '../../../../libs/address';
+import type { CarrierAdapterRegistry } from '../../domain/services/CarrierAdapter';
 
 export interface ShippingAddressInput {
   street1: string;
@@ -27,7 +28,9 @@ export interface AddressValidationResult {
 }
 
 export class ValidateShippingAddressUseCase {
-  async execute(address: ShippingAddressInput): Promise<AddressValidationResult> {
+  constructor(private readonly carrierAdapters?: CarrierAdapterRegistry) {}
+
+  async execute(address: ShippingAddressInput, carrierCode?: string): Promise<AddressValidationResult> {
     const messages: string[] = [];
 
     if (!address.street1) messages.push('Street address is required');
@@ -47,9 +50,22 @@ export class ValidateShippingAddressUseCase {
       }
     }
 
+    // Live carrier path: merge carrier-side address validation when supported.
+    let normalizedAddress = messages.length === 0 ? address : undefined;
+    const adapter = carrierCode ? this.carrierAdapters?.get(carrierCode) : undefined;
+    if (adapter?.capabilities.addressValidation) {
+      const carrierResult = await adapter.validateAddress({ ...address });
+      messages.push(...carrierResult.messages);
+      if (carrierResult.valid && carrierResult.normalizedAddress) {
+        normalizedAddress = { ...address, ...carrierResult.normalizedAddress };
+      } else if (!carrierResult.valid) {
+        normalizedAddress = undefined;
+      }
+    }
+
     return {
       valid: messages.length === 0,
-      normalizedAddress: messages.length === 0 ? address : undefined,
+      normalizedAddress,
       messages,
     };
   }
