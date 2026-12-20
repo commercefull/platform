@@ -8,7 +8,7 @@ jest.mock('../../../../libs/jobs/jobQueue', () => ({
   enqueueJob: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock('../../domain/events/emitIdentityEvent', () => ({
+jest.mock('../../application/events/emitIdentityEvent', () => ({
   emitOrganizationLogin: jest.fn(),
   emitOrganizationRegistered: jest.fn(),
 }));
@@ -63,7 +63,7 @@ import {
   renewOrganizationAccessTokenUseCase,
 } from '../../application/wired';
 import { generateAccessToken } from '../../utils/jwtHelpers';
-import { emitOrganizationLogin, emitOrganizationRegistered } from '../../domain/events/emitIdentityEvent';
+import { emitOrganizationLogin, emitOrganizationRegistered } from '../../application/events/emitIdentityEvent';
 
 function createMockRes() {
   const res = {

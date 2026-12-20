@@ -12,7 +12,7 @@ import type {
   IntegrationRepository,
   IntegrationCredentialRepository,
 } from '../../../integration/domain/repositories/IntegrationRepository';
-import { decryptCredential } from '../../../integration/domain/services/CredentialCrypto';
+import { decryptCredential } from '../../../integration/infrastructure/services/CredentialCrypto';
 import type { ChannelResolverPort, ChannelContext } from '../../application/ports/ChannelResolverPort';
 import { logger } from '../../../../libs/logger';
 

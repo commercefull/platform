@@ -10,6 +10,8 @@ jest.mock('../../application/wired', () => ({
   linkSocialAccountUseCase: { execute: jest.fn() },
   unlinkSocialAccountUseCase: { execute: jest.fn() },
   getLinkedAccountsUseCase: { execute: jest.fn() },
+  // Real instance so jest.spyOn(SocialTokenVerifier.prototype, 'verify') controls it.
+  socialTokenVerifier: new (jest.requireActual('../../infrastructure/services/SocialTokenVerifier').SocialTokenVerifier)(),
 }));
 
 import {
@@ -28,7 +30,8 @@ import {
   unlinkSocialAccountUseCase,
   getLinkedAccountsUseCase,
 } from '../../application/wired';
-import { SocialTokenVerifier, SocialTokenVerificationError } from '../../domain/services/SocialTokenVerifier';
+import { SocialTokenVerifier } from '../../infrastructure/services/SocialTokenVerifier';
+import { SocialTokenVerificationError } from '../../domain/services/SocialTokenVerifier';
 
 function createMockRes() {
   const res = {

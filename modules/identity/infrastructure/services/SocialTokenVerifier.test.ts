@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { signToken } from '../../../../libs/jwt';
-import { SocialTokenVerifier, SocialTokenVerificationError } from './SocialTokenVerifier';
+import { SocialTokenVerifier } from './SocialTokenVerifier';
+import { SocialTokenVerificationError } from '../../domain/services/SocialTokenVerifier';
 
 describe('SocialTokenVerifier (AUTH-02)', () => {
   const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;

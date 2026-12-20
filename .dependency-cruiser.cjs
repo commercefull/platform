@@ -28,6 +28,17 @@ module.exports = {
       from: { path: 'modules/[^/]+/domain/' },
       to: { path: 'libs/db/' },
     },
+    // Domain must not import I/O infrastructure seams — adapters and
+    // transports belong in infrastructure/services, behind domain ports.
+    {
+      name: 'domain-no-io-libs',
+      severity: 'error',
+      comment: 'Domain layer must not import I/O libraries (db, events, redis, http, jobs, sessions, cache, outbound fetch) — keep domain pure',
+      from: { path: 'modules/[^/]+/domain/' },
+      to: {
+        path: 'libs/(db|events|redisClient|safeFetch|http|apiResponse|jobs|session|cache|jwt|auth|tokenBlacklist)/',
+      },
+    },
     // Infrastructure must not depend on application or interface
     // Exception: infrastructure/acl/ adapters and compositionRoots are allowed
     // to import from other modules' application layer — this is the cross-module

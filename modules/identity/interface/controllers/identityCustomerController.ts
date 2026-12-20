@@ -2,7 +2,7 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { generateAccessToken, verifyAccessToken } from '../../utils/jwtHelpers';
-import { emitCustomerLogin } from '../../domain/events/emitIdentityEvent';
+import { emitCustomerLogin } from '../../application/events/emitIdentityEvent';
 import { enqueueJob } from '../../../../libs/jobs/jobQueue';
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
 import {

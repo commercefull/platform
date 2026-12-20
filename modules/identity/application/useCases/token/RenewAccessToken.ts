@@ -8,7 +8,7 @@
 import type { CredentialSubjectPort, CredentialSubject } from '../../ports/CredentialSubjectPort';
 import type { TokenRepository } from '../../../domain/repositories/TokenRepository';
 import { RefreshTokenRequiredError, InvalidRefreshTokenError, AccountNotActiveError } from '../../../domain/errors/IdentityErrors';
-import { emitCustomerTokenRefreshed, emitOrganizationTokenRefreshed } from '../../../domain/events/emitIdentityEvent';
+import { emitCustomerTokenRefreshed, emitOrganizationTokenRefreshed } from '../../events/emitIdentityEvent';
 import type { JwtTokenPort, TokenSubjectType } from './IssueTokenPair';
 
 export interface RenewAccessTokenConfig {

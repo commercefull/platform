@@ -2,7 +2,7 @@ import type { IntegrationRepository, IntegrationCredentialRepository } from '../
 import { Integration, type IntegrationProvider } from '../../domain/entities/Integration';
 import { IntegrationCredential, type CredentialType } from '../../domain/entities/IntegrationCredential';
 import { IntegrationNotFoundError, CredentialNotFoundError, IntegrationValidationError } from '../../domain/errors/IntegrationErrors';
-import { encryptCredential, decryptCredential } from '../../domain/services/CredentialCrypto';
+import { encryptCredential, decryptCredential } from '../../infrastructure/services/CredentialCrypto';
 
 import { generateUUID } from '../../../../libs/uuid';
 export class ManageIntegrationsUseCase {

@@ -7,7 +7,7 @@
 import { Fulfillment } from '../../domain/entities/Fulfillment';
 import { IFulfillmentRepository } from '../../domain/repositories/FulfillmentRepository';
 import { FulfillmentNotFoundError } from '../../domain/errors/FulfillmentErrors';
-import { emitFulfillmentShipped } from '../../domain/events/FulfillmentEvents';
+import { emitFulfillmentShipped } from '../events/FulfillmentEvents';
 import { logger } from '../../../../libs/logger';
 
 export interface ShipOrderInput {

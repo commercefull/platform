@@ -4,7 +4,7 @@ import type { HttpRequest, HttpResponse } from 'libs/http';
 import { generateAccessToken, verifyAccessToken } from '../../utils/jwtHelpers';
 import { enqueueJob } from '../../../../libs/jobs/jobQueue';
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
-import { emitOrganizationLogin, emitOrganizationRegistered } from '../../domain/events/emitIdentityEvent';
+import { emitOrganizationLogin, emitOrganizationRegistered } from '../../application/events/emitIdentityEvent';
 import {
   orgCredentialPort,
   logoutSessionUseCase,

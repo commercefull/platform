@@ -2,8 +2,8 @@ import { generateUUID } from '../../../../libs/uuid';
 import { eventBus } from '../../../../libs/events/eventBus';
 import { SamlProviderRepository, OidcProviderRepository } from '../../domain/repositories/SsoProviderRepository';
 import { SamlAssertionParser, SamlUserInfo } from '../../domain/services/SamlAssertionParser';
-import { OidcTokenExchange, OidcUserInfo } from '../../domain/services/OidcTokenExchange';
-import { OidcStateStore } from '../../domain/services/OidcStateStore';
+import type { OidcTokenExchangePort, OidcUserInfo } from '../../domain/services/OidcTokenExchange';
+import type { OidcStateStorePort } from '../../domain/services/OidcStateStore';
 import { SsoProviderNotFoundError, SsoValidationError } from '../../domain/errors/SsoErrors';
 import { NotImplementedError } from '../../domain/errors/IdentityErrors';
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
@@ -23,13 +23,13 @@ export interface SsoLoginResult {
 
 export class SsoLoginUseCase {
   private readonly samlParser = new SamlAssertionParser();
-  private readonly oidcExchange = new OidcTokenExchange();
-  private readonly oidcStateStore = new OidcStateStore();
 
   constructor(
     private readonly samlRepo: SamlProviderRepository,
     private readonly oidcRepo: OidcProviderRepository,
     private readonly credentialPort: CredentialSubjectPort,
+    private readonly oidcExchange: OidcTokenExchangePort,
+    private readonly oidcStateStore: OidcStateStorePort,
     private readonly jwtSecret: string,
     private readonly tokenDuration: string = '7d',
   ) {}

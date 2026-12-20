@@ -7,7 +7,7 @@
 import { Fulfillment } from '../../domain/entities/Fulfillment';
 import { IFulfillmentRepository } from '../../domain/repositories/FulfillmentRepository';
 import { FulfillmentNotFoundError } from '../../domain/errors/FulfillmentErrors';
-import { emitFulfillmentDelivered } from '../../domain/events/FulfillmentEvents';
+import { emitFulfillmentDelivered } from '../events/FulfillmentEvents';
 
 export interface MarkDeliveredInput {
   fulfillmentId: string;

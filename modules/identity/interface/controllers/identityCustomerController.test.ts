@@ -8,7 +8,7 @@ jest.mock('../../../../libs/jobs/jobQueue', () => ({
   enqueueJob: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock('../../domain/events/emitIdentityEvent', () => ({
+jest.mock('../../application/events/emitIdentityEvent', () => ({
   emitCustomerLogin: jest.fn(),
 }));
 
@@ -50,7 +50,7 @@ import {
   get2FAStatus,
 } from './identityCustomerController';
 import { generateAccessToken } from '../../utils/jwtHelpers';
-import { emitCustomerLogin } from '../../domain/events/emitIdentityEvent';
+import { emitCustomerLogin } from '../../application/events/emitIdentityEvent';
 import { enqueueJob } from '../../../../libs/jobs/jobQueue';
 import {
   customerCredentialPort,

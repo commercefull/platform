@@ -5,9 +5,9 @@
  * via the GTM Server API (Measurement Protocol or GA4 MP).
  */
 
-import { TrackingEvent } from '../entities/TrackingEvent';
-import { TrackingConfig, GTMConfig } from '../entities/TrackingConfig';
-import { TrackingAdapter, TrackingSendResult } from './TrackingAdapter';
+import { TrackingEvent } from '../../domain/entities/TrackingEvent';
+import { TrackingConfig, GTMConfig } from '../../domain/entities/TrackingConfig';
+import { TrackingAdapter, TrackingSendResult } from '../../domain/services/TrackingAdapter';
 import { logger } from '../../../../libs/logger';
 
 export class GTMServerAdapter implements TrackingAdapter {

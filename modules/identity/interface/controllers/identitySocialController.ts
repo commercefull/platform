@@ -8,7 +8,8 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { SocialProvider, SocialProfileData } from '../../domain/entities/SocialAccount';
-import { SocialTokenVerifier, type VerifiedSocialProfile } from '../../domain/services/SocialTokenVerifier';
+import type { VerifiedSocialProfile } from '../../domain/services/SocialTokenVerifier';
+import { socialTokenVerifier } from '../../application/wired';
 import { generateAccessToken } from '../../utils/jwtHelpers';
 import {
   customerSocialLoginUseCase,
@@ -24,7 +25,7 @@ const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
 const ACCESS_TOKEN_DURATION = process.env.JWT_EXPIRES_IN || '7d';
 
-const socialTokenVerifier = new SocialTokenVerifier();
+// socialTokenVerifier comes from application/wired (composition root).
 
 /**
  * Test-only bypass — enabled via SOCIAL_VERIFY_STUB=1 and never honored in

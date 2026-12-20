@@ -8,7 +8,7 @@ import { Fulfillment } from '../../domain/entities/Fulfillment';
 import { FulfillmentItem } from '../../domain/entities/FulfillmentItem';
 import { IFulfillmentRepository } from '../../domain/repositories/FulfillmentRepository';
 import { FulfillmentNotFoundError, FulfillmentItemNotFoundError, FulfillmentValidationError } from '../../domain/errors/FulfillmentErrors';
-import { emitFulfillmentPickingStarted } from '../../domain/events/FulfillmentEvents';
+import { emitFulfillmentPickingStarted } from '../events/FulfillmentEvents';
 
 interface PickItemInput {
   fulfillmentItemId: string;

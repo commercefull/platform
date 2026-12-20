@@ -7,7 +7,7 @@
 import { createHmac } from 'crypto';
 import { Integration } from '../../../integration/domain/entities/Integration';
 import { IntegrationCredential } from '../../../integration/domain/entities/IntegrationCredential';
-import { encryptCredential } from '../../../integration/domain/services/CredentialCrypto';
+import { encryptCredential } from '../../../integration/infrastructure/services/CredentialCrypto';
 import type {
   IntegrationRepository,
   IntegrationCredentialRepository,
