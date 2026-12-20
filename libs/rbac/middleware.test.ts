@@ -220,7 +220,7 @@ describe('requireResourceAccess', () => {
       req.headers.accept = 'text/html';
       Object.defineProperty(req, 'xhr', { value: false, writable: true });
       requireStoreAccess('order', 'view')(req, res, next());
-      expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+      expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
     });
 
     it('returns 401 json for unauthenticated api requests', async () => {

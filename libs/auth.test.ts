@@ -269,7 +269,7 @@ describe('session middleware paths', () => {
   it('should redirect to login when no session cookie exists', async () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq(), res, next());
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 
   it('should clear the cookie and redirect when the session is gone', async () => {
@@ -277,7 +277,7 @@ describe('session middleware paths', () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq({ cf_session: 'gone' }), res, next());
     expect(res.clearCookie).toHaveBeenCalled();
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 
   it('should redirect when the session user type does not match', async () => {
@@ -285,7 +285,7 @@ describe('session middleware paths', () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq({ cf_session: 's' }), res, next());
     expect(res.clearCookie).toHaveBeenCalled();
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 
   it('should attach the session user and call next on a valid session', async () => {
@@ -326,7 +326,7 @@ describe('session middleware paths', () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq({ cf_session: 's' }), res, next());
     expect(res.clearCookie).toHaveBeenCalled();
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 });
 
@@ -354,7 +354,7 @@ describe('isCustomerLoggedIn', () => {
   it('should redirect to /signin on browser requests without a session', async () => {
     const res = createRes();
     await isCustomerLoggedIn(createReq({ headers: { accept: 'text/html' } }), res, next());
-    expect(res.redirect).toHaveBeenCalledWith('/signin');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/signin');
   });
 });
 
