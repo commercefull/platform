@@ -11,7 +11,7 @@
  */
 
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
+import { decodeTokenHeader, verifyToken, type JwtPayload } from '../../../../libs/jwt';
 import { OidcProvider, OidcClaimMapping } from '../../domain/entities/OidcProvider';
 import { OidcTokenError, OidcDiscoveryError } from '../../domain/errors/SsoErrors';
 import { safeFetch, readBodyWithLimit } from '../../../../libs/safeFetch';
@@ -265,9 +265,9 @@ export class OidcTokenExchange {
    * Returns the verified claims.
    */
   async verifyIdToken(provider: OidcProvider, idToken: string, expectedNonce?: string): Promise<Record<string, unknown>> {
-    const decoded = jwt.decode(idToken, { complete: true }) as { header?: { kid?: string; alg?: string } } | null;
-    const kid = decoded?.header?.kid;
-    const alg = decoded?.header?.alg;
+    const header = decodeTokenHeader(idToken);
+    const kid = header?.kid;
+    const alg = header?.alg;
     if (!kid || (alg !== 'RS256' && alg !== 'ES256')) {
       throw new OidcTokenError('Unsupported or missing id_token header');
     }
@@ -282,13 +282,13 @@ export class OidcTokenExchange {
       throw new OidcTokenError('id_token signing key not found in JWKS');
     }
 
-    let payload: jwt.JwtPayload;
+    let payload: JwtPayload;
     try {
       const publicKey = crypto.createPublicKey({ key: jwk as unknown as crypto.webcrypto.JsonWebKey, format: 'jwk' });
-      payload = jwt.verify(idToken, publicKey, {
+      payload = verifyToken(idToken, publicKey, {
         algorithms: [alg],
         audience: provider.clientId,
-      }) as jwt.JwtPayload;
+      });
     } catch {
       throw new OidcTokenError('id_token signature or claims invalid');
     }

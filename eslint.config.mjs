@@ -62,6 +62,10 @@ export default [
               name: 'winston',
               message: 'Import the shared logger from libs/logger instead of creating winston loggers.',
             },
+            {
+              name: 'jsonwebtoken',
+              message: 'Import JWT helpers from libs/jwt (signToken, verifyToken, decodeToken, decodeTokenHeader). Direct jsonwebtoken imports are only allowed in libs/jwt.ts.',
+            },
           ],
           patterns: [
             {
@@ -158,6 +162,7 @@ export default [
       'libs/session/sessionStoreFactory.ts',
       'libs/session/redisSessionBackend.ts',
       'libs/cache/redisCache.ts',
+      'libs/jwt.ts',
     ],
     rules: {
       'no-restricted-imports': 'off',

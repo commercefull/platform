@@ -17,7 +17,7 @@
  */
 
 import { createHash } from 'crypto';
-import jwt from 'jsonwebtoken';
+import { decodeToken } from './jwt';
 import { createCache, resolveCacheBackendType } from './cache';
 
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -28,7 +28,7 @@ const blacklist = createCache<string>({ namespace: 'tokenbl', ttlMs: DEFAULT_TTL
  * (legacy) or already-expired tokens.
  */
 export const recordRevokedAccessToken = (token: string): void => {
-  const decoded = jwt.decode(token) as { jti?: string; exp?: number } | null;
+  const decoded = decodeToken<{ jti?: string; exp?: number }>(token);
   const jti = decoded?.jti;
   if (!jti) return;
   const ttlMs = typeof decoded?.exp === 'number' ? decoded.exp * 1000 - Date.now() : undefined;

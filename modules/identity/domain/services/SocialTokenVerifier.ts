@@ -7,7 +7,7 @@
  */
 
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
+import { decodeTokenHeader, verifyToken, type JwtPayload } from '../../../../libs/jwt';
 import { AppError } from '../../../../libs/errors';
 import type { SocialProvider } from '../entities/SocialAccount';
 
@@ -265,9 +265,9 @@ export class SocialTokenVerifier {
 
   private async verifyApple(idToken?: string): Promise<VerifiedSocialProfile> {
     if (!idToken) throw new SocialTokenVerificationError('Apple sign-in requires an ID token');
-    const decoded = jwt.decode(idToken, { complete: true }) as { header?: { kid?: string; alg?: string } } | null;
-    const kid = decoded?.header?.kid;
-    const alg = decoded?.header?.alg;
+    const header = decodeTokenHeader(idToken);
+    const kid = header?.kid;
+    const alg = header?.alg;
     if (!kid || alg !== 'RS256') {
       throw new SocialTokenVerificationError('Invalid Apple ID token header');
     }
@@ -278,15 +278,15 @@ export class SocialTokenVerifier {
       throw new SocialTokenVerificationError('Apple signing key not found');
     }
 
-    let payload: jwt.JwtPayload;
+    let payload: JwtPayload;
     try {
       const publicKey = crypto.createPublicKey({ key: jwk as unknown as crypto.webcrypto.JsonWebKey, format: 'jwk' });
       const expectedAud = process.env.APPLE_CLIENT_ID;
-      payload = jwt.verify(idToken, publicKey, {
+      payload = verifyToken(idToken, publicKey, {
         algorithms: ['RS256'],
         issuer: APPLE_ISSUER,
         ...(expectedAud ? { audience: expectedAud } : {}),
-      }) as jwt.JwtPayload;
+      });
     } catch {
       throw new SocialTokenVerificationError('Apple ID token signature or claims invalid');
     }

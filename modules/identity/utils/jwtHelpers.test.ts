@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import { signToken } from '../../../libs/jwt';
 import { generateAccessToken, verifyAccessToken } from './jwtHelpers';
 
 const SECRET = 'a-test-secret-that-is-at-least-32-chars-long';
@@ -30,7 +30,7 @@ describe('jwtHelpers', () => {
   });
 
   it('should reject tokens signed with a non-HS256 algorithm', () => {
-    const token = jwt.sign({ id: 'user-1' }, SECRET, { algorithm: 'HS512' });
+    const token = signToken({ id: 'user-1' }, SECRET, { algorithm: 'HS512' });
 
     expect(verifyAccessToken(token, SECRET)).toBeNull();
   });

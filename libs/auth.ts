@@ -1,5 +1,5 @@
 import type { HttpNext, HttpRequest, HttpResponse, HttpUser } from './http';
-import jwt from 'jsonwebtoken';
+import { verifyToken, type JwtPayload } from './jwt';
 import { SessionService } from './session';
 import { query } from './db';
 import { epochSentinelToken, isBlacklistDistributed, isJtiRevoked, revokedByCachedEpoch, sha256Token } from './tokenBlacklist';
@@ -87,7 +87,7 @@ export const isAccessTokenBlacklisted = async (
  * Throws on any invalid token.
  */
 export const verifyAccessJwt = (token: string, secret: string): HttpUser => {
-  const decoded = jwt.verify(token, String(secret), { algorithms: ['HS256'] });
+  const decoded = verifyToken<JwtPayload | string>(token, String(secret), { algorithms: ['HS256'] });
   if (typeof decoded === 'string' || decoded.tokenUse === 'refresh') {
     throw new Error('Invalid token type');
   }

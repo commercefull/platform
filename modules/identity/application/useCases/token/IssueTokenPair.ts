@@ -10,7 +10,7 @@ import type { CredentialSubjectPort, CredentialSubject } from '../../ports/Crede
 import type { TokenRepository } from '../../../domain/repositories/TokenRepository';
 import { EmailAndPasswordRequiredError, InvalidCredentialsError, AccountNotActiveError } from '../../../domain/errors/IdentityErrors';
 import { parseExpirationDate } from '../../../utils/jwtHelpers';
-import type { JwtPayload } from 'jsonwebtoken';
+import type { JwtPayload } from '../../../../../libs/jwt';
 
 export type TokenSubjectType = 'customer' | 'organization';
 
