@@ -67,3 +67,61 @@ export interface PromotionAction {
   targetIds: unknown | null;
   sortOrder: number;
 }
+
+
+export type PromotionCart = {
+  cartPromotionId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  basketId: string;
+  promotionId: string;
+  promotionCouponId: string | null;
+  couponCode: string | null;
+  discountAmountCents: number;
+  currencyCode: string;
+  isAutoApplied: boolean;
+  isCustomerInitiated: boolean;
+  appliedBy: string | null;
+  appliedAt: Date;
+  status: 'active' | 'removed' | 'expired' | 'invalid';
+  validUntil: Date | null;};
+
+export type PromotionCategory = {
+  categoryPromotionId: string;
+  productCategoryId: string;
+  promotionId: string;
+  displayOrder: number;
+  bannerText: string | null;
+  bannerColor: string | null;
+  bannerBackgroundColor: string | null;
+  bannerImageUrl: string | null;
+  isDisplayedOnCategoryPage: boolean;
+  isDisplayedOnProductPage: boolean;
+  createdAt: Date;
+  updatedAt: Date;};
+
+export type PromotionProductDiscount = {
+  promotionProductDiscountId: string;
+  promotionId: string | null;
+  name: string;
+  description: string | null;
+  discountType: 'percentage' | 'fixed_amount';
+  discountValue: string;
+  currencyCode: string | null;
+  startDate: Date;
+  endDate: Date | null;
+  isActive: boolean;
+  priority: number;
+  appliesTo: 'specific_products' | 'all_products';
+  minimumQuantity: number | null;
+  maximumQuantity: number | null;
+  minimumAmountCents: number | null;
+  maximumDiscountAmountCents: number | null;
+  stackable: boolean;
+  displayOnProductPage: boolean;
+  displayInListing: boolean;
+  badgeText: string | null;
+  badgeStyle: unknown | null;
+  organizationId: string | null;
+  createdAt: Date;
+  updatedAt: Date;};

@@ -3,7 +3,7 @@
  */
 
 import { generateUUID } from '../../../../libs/uuid';
-import { Customer } from '../../../../libs/db/types';
+import { CustomerRecord as Customer } from '../../domain/entities/CustomerModel';
 import { withTransaction } from '../../../../libs/db';
 import { hashString } from '../../../../libs/hash';
 import { eventBus } from '../../../../libs/events/eventBus';

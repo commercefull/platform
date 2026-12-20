@@ -11,6 +11,7 @@
 import type { HttpNext, HttpRequest, HttpResponse } from '../http';
 import type { Resource, Action, PermissionContext } from './types';
 import { checkPermission } from './checkPermission';
+import { jsonResponse, redirectResponse, sendResponse } from '../apiResponse';
 import { refreshOrgPoliciesIfStale } from './rolePolicyRepository';
 
 const isJsonRequest = (req: HttpRequest): boolean => {
@@ -112,12 +113,12 @@ export function requirePermission(resource: Resource, action: Action) {
  */
 function denyRequest(req: HttpRequest, res: HttpResponse, status: number, message: string, reason?: string) {
   if (isJsonRequest(req)) {
-    return res.status(status).json({ success: false, message, ...(reason ? { reason } : {}) });
+    return jsonResponse(res, status, { success: false, message, ...(reason ? { reason } : {}) });
   }
   if (status === 401) {
-    return res.status(status).send('Authentication required');
+    return sendResponse(res, status, 'Authentication required');
   }
-  return res.status(status).send('Forbidden');
+  return sendResponse(res, status, 'Forbidden');
 }
 
 const METHOD_ACTIONS: Record<string, Action> = {
@@ -172,9 +173,9 @@ export function requireStoreAccess(resource?: Resource, action?: Action) {
   return (req: HttpRequest, res: HttpResponse, next: HttpNext) => {
     if (!req.user) {
       if (isJsonRequest(req)) {
-        return res.status(401).json({ success: false, message: 'Authentication required' });
+        return jsonResponse(res, 401, { success: false, message: 'Authentication required' });
       }
-      return res.redirect('/admin/login');
+      return redirectResponse(res, '/admin/login');
     }
 
     const user = req.user;

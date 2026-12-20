@@ -21,6 +21,13 @@ export interface SsoLoginResult {
   expiresIn: string;
 }
 
+export interface SsoLoginUseCaseDeps {
+  oidcExchange: OidcTokenExchangePort;
+  oidcStateStore: OidcStateStorePort;
+  jwtSecret: string;
+  tokenDuration?: string;
+}
+
 export class SsoLoginUseCase {
   private readonly samlParser = new SamlAssertionParser();
 
@@ -28,10 +35,7 @@ export class SsoLoginUseCase {
     private readonly samlRepo: SamlProviderRepository,
     private readonly oidcRepo: OidcProviderRepository,
     private readonly credentialPort: CredentialSubjectPort,
-    private readonly oidcExchange: OidcTokenExchangePort,
-    private readonly oidcStateStore: OidcStateStorePort,
-    private readonly jwtSecret: string,
-    private readonly tokenDuration: string = '7d',
+    private readonly deps: SsoLoginUseCaseDeps,
   ) {}
 
   /**
@@ -82,25 +86,25 @@ export class SsoLoginUseCase {
     if (!provider) throw new SsoProviderNotFoundError(providerId);
     if (!provider.isActive) throw new SsoValidationError('OIDC provider is not active');
 
-    const state = this.oidcExchange.generateState();
-    const nonce = this.oidcExchange.generateState();
+    const state = this.deps.oidcExchange.generateState();
+    const nonce = this.deps.oidcExchange.generateState();
     let codeVerifier: string | undefined;
     let codeChallenge: string | undefined;
 
     if (provider.usePkce) {
-      const pkce = this.oidcExchange.generatePkcePair();
+      const pkce = this.deps.oidcExchange.generatePkcePair();
       codeVerifier = pkce.verifier;
       codeChallenge = pkce.challenge;
     }
 
-    await this.oidcStateStore.save(state, {
+    await this.deps.oidcStateStore.save(state, {
       providerId,
       nonce,
       codeVerifier,
       createdAt: Date.now(),
     });
 
-    const authUrl = this.oidcExchange.buildAuthorizationUrl(provider, state, codeChallenge, nonce);
+    const authUrl = this.deps.oidcExchange.buildAuthorizationUrl(provider, state, codeChallenge, nonce);
     return { authUrl, state };
   }
 
@@ -118,7 +122,7 @@ export class SsoLoginUseCase {
     }
 
     // Single-use server-side state — binds this callback to the login we initiated
-    const entry = await this.oidcStateStore.consume(state);
+    const entry = await this.deps.oidcStateStore.consume(state);
     if (!entry || entry.providerId !== providerId) {
       throw new SsoValidationError('Invalid or expired OIDC state');
     }
@@ -127,14 +131,14 @@ export class SsoLoginUseCase {
       throw new SsoValidationError('PKCE verifier missing for OIDC login');
     }
 
-    const tokens = await this.oidcExchange.exchangeCodeForTokens(provider, code, entry.codeVerifier);
+    const tokens = await this.deps.oidcExchange.exchangeCodeForTokens(provider, code, entry.codeVerifier);
 
     // Verify id_token signature/issuer/audience/nonce via JWKS when present
     if (tokens.idToken) {
-      await this.oidcExchange.verifyIdToken(provider, tokens.idToken, entry.nonce);
+      await this.deps.oidcExchange.verifyIdToken(provider, tokens.idToken, entry.nonce);
     }
 
-    const userInfo = await this.oidcExchange.fetchUserInfo(provider, tokens.accessToken);
+    const userInfo = await this.deps.oidcExchange.fetchUserInfo(provider, tokens.accessToken);
 
     if (userInfo.emailVerified === false) {
       throw new SsoValidationError('OIDC account email is not verified');
@@ -179,8 +183,8 @@ export class SsoLoginUseCase {
       userId,
       userEmail: email,
       userRole: 'organization',
-      jwtSecret: this.jwtSecret,
-      expiresIn: this.tokenDuration,
+      jwtSecret: this.deps.jwtSecret,
+      expiresIn: this.deps.tokenDuration ?? '7d',
     });
 
     // Emit event
@@ -204,7 +208,7 @@ export class SsoLoginUseCase {
       providerId,
       accessToken,
       tokenType: 'Bearer',
-      expiresIn: this.tokenDuration,
+      expiresIn: this.deps.tokenDuration ?? '7d',
     };
   }
 }

@@ -1,4 +1,4 @@
-import type { MembershipBenefit } from '../../../../libs/db/types';
+import type { MembershipBenefitRecord as MembershipBenefit } from '../../domain/entities/MembershipModel';
 import type { MembershipPlanBenefit } from '../../domain/repositories/MembershipRepository';
 
 export interface MembershipBenefitsPort {

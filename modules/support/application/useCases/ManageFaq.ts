@@ -1,4 +1,4 @@
-import type { SupportFaqArticle } from '../../../../libs/db/types';
+import type { SupportFaqArticleRecord as SupportFaqArticle } from '../../domain/entities/SupportModel';
 export type FaqArticleRecord = SupportFaqArticle;
 
 export interface FaqArticleFilters {

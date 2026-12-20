@@ -15,7 +15,7 @@ import type { IContentCategoryRepository } from '../../domain/repositories/Conte
 import type { IContentNavigationRepository } from '../../domain/repositories/ContentNavigationRepository';
 import type { IContentMediaRepository } from '../../domain/repositories/ContentMediaRepository';
 import type { IContentRedirectRepository } from '../../domain/repositories/ContentRedirectRepository';
-import type { ContentPageVersion, ContentPageTranslation, ContentCategorization, ContentMediaUsage } from '../../../../libs/db/types';
+import type { ContentPageVersion, ContentPageTranslation, ContentCategorization, ContentMediaUsage } from '../../domain/entities/ContentModel';
 import { InternalServerError } from '../../../../libs/errors';
 
 interface ContentVersionReadPort {

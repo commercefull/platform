@@ -75,3 +75,29 @@ export type CustomerAddressRecord = {
   longitude: string | null;
   name: string | null;
 };
+
+
+export type CustomerGroupRecord = {
+  customerGroupId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  name: string;
+  description: string | null;
+  code: string;
+  isActive: boolean;
+  isSystem: boolean;
+  sortOrder: number;
+  discountPercent: string | null;
+  createdBy: string | null;
+  deletedAt: Date | null;};
+
+export type CustomerGroupMembershipRecord = {
+  customerGroupMembershipId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  customerId: string;
+  customerGroupId: string;
+  isActive: boolean;
+  expiresAt: Date | null;
+  addedBy: string | null;
+  deletedAt: Date | null;};

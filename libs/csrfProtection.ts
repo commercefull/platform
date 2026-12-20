@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { HttpNext, HttpRequest, HttpResponse } from './http';
 import { logger } from './logger';
+import { cookieResponse, jsonResponse } from './apiResponse';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Session-cookie names whose presence means the request is ambiently authenticated. */
@@ -61,7 +62,7 @@ export function createCsrfProtection() {
     }
 
     logger.warn('CSRF origin check failed', { path: req.path, method: req.method, origin, ip: req.ip });
-    res.status(403).json({ success: false, message: 'Forbidden' });
+    jsonResponse(res, 403, { success: false, message: 'Forbidden' });
   };
 }
 
@@ -163,7 +164,7 @@ export function createCsrfTokenProtection() {
       // No session yet — mint a per-client binding cookie so anonymous
       // forms (login, guest actions) still carry unforgeable tokens.
       effectiveId = randomBytes(16).toString('base64url');
-      res.cookie(CSRF_BINDING_COOKIE, effectiveId, {
+      cookieResponse(res, CSRF_BINDING_COOKIE, effectiveId, {
         httpOnly: true,
         sameSite: 'lax',
         secure: isProduction,
@@ -186,6 +187,6 @@ export function createCsrfTokenProtection() {
     }
 
     logger.warn('CSRF token validation failed', { path: req.path, method: req.method, ip: req.ip });
-    res.status(403).json({ success: false, message: 'Forbidden' });
+    jsonResponse(res, 403, { success: false, message: 'Forbidden' });
   };
 }

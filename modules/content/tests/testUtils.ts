@@ -7,9 +7,9 @@
 import { eventBus } from '../../../libs/events/eventBus';
 import type {
   ContentPage,
-  ContentBlock,
+  ContentBlockRecord as ContentBlock,
   ContentBlockType,
-  ContentType,
+  ContentTypeRecord as ContentType,
   ContentTemplate,
   ContentCategory,
   ContentMedia,
@@ -17,7 +17,7 @@ import type {
   ContentNavigation,
   ContentNavigationItem,
   ContentRedirect,
-} from '../../../libs/db/types';
+} from '../domain/entities/ContentModel';
 
 jest.mock('../../../libs/events/eventBus', () => ({
   eventBus: { emit: jest.fn() },

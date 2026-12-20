@@ -19,7 +19,11 @@ describe('SsoLoginUseCase', () => {
     samlRepo = lazyMock<SamlProviderRepository>();
     oidcRepo = lazyMock<OidcProviderRepository>();
     credentialPort = lazyMock<CredentialSubjectPort>();
-    useCase = new SsoLoginUseCase(samlRepo, oidcRepo, credentialPort, new OidcTokenExchange(), new OidcStateStore(), 'test-secret');
+    useCase = new SsoLoginUseCase(samlRepo, oidcRepo, credentialPort, {
+      oidcExchange: new OidcTokenExchange(),
+      oidcStateStore: new OidcStateStore(),
+      jwtSecret: 'test-secret',
+    });
   });
 
   it('should throw SsoProviderNotFoundError when initiating SAML for a missing provider', async () => {

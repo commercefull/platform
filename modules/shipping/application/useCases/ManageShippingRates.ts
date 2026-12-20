@@ -1,5 +1,5 @@
 import type { ShippingRatePort, CreateShippingRateInput } from '../../domain/repositories/ShippingConfigPorts';
-import type { ShippingRate } from '../../../../libs/db/types';
+import type { ShippingRateRecord as ShippingRate } from '../../domain/entities/ShippingModel';
 import { calculateRate } from '../../domain/services/calculateRate';
 
 export class ManageShippingRatesUseCase {

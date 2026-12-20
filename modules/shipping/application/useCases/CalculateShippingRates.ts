@@ -3,7 +3,7 @@
  * Calculates available shipping rates for a given destination and order
  */
 
-import type { ShippingZone, ShippingRate } from '../../../../libs/db/types';
+import type { ShippingZoneRecord as ShippingZone, ShippingRateRecord as ShippingRate } from '../../domain/entities/ShippingModel';
 import type { ShippingZonePort, ShippingMethodPort } from '../../domain/repositories/ShippingConfigPorts';
 import { calculateRate } from '../../domain/services/calculateRate';
 import { evaluateConditions, ShippingConditionContext } from '../../domain/services/ShippingConditionsEvaluator';

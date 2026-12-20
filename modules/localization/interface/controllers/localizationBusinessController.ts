@@ -1,6 +1,6 @@
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { successResponse } from '../../../../libs/apiResponse';
-import { Locale } from '../../../../libs/db/types';
+import { LocaleRecord as Locale } from '../../domain/entities/LocalizationModel';
 import { manageLocalesUseCase } from '../../application/wired';
 import type { CountryCreateParams, CountryUpdateParams } from '../../domain/repositories/LocalizationRepository';
 

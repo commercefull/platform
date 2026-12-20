@@ -4,7 +4,7 @@
  */
 
 import type { IContentRepository } from '../../domain/repositories/ContentRepository';
-import type { ContentPage } from '../../../../libs/db/types';
+import type { ContentPageRecord as ContentPage } from '../../domain/entities/ContentModel';
 import { eventBus } from '../../../../libs/events/eventBus';
 import { ContentTypeNotFoundError, ContentTemplateNotFoundError, ContentValidationError } from '../../domain/errors/ContentErrors';
 export interface CreatePageCommandProps {

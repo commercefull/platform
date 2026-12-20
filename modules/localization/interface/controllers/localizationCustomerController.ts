@@ -6,7 +6,7 @@
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { successResponse, errorResponse } from '../../../../libs/apiResponse';
-import { Locale, Country } from '../../../../libs/db/types';
+import { LocaleRecord as Locale, Country } from '../../domain/entities/LocalizationModel';
 import { manageLocalesUseCase } from '../../application/wired';
 
 /**

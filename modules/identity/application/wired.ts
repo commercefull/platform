@@ -39,15 +39,12 @@ const orgPort = orgCredentialPort;
 
 export const manageSamlUseCase = new ManageSamlProviderUseCase(samlRepo);
 export const manageOidcUseCase = new ManageOidcProviderUseCase(oidcRepo);
-export const ssoLoginUseCase = new SsoLoginUseCase(
-  samlRepo,
-  oidcRepo,
-  orgPort,
-  new OidcTokenExchange(),
-  new OidcStateStore(),
-  ORGANIZATION_JWT_SECRET,
-  ACCESS_TOKEN_DURATION,
-);
+export const ssoLoginUseCase = new SsoLoginUseCase(samlRepo, oidcRepo, orgPort, {
+  oidcExchange: new OidcTokenExchange(),
+  oidcStateStore: new OidcStateStore(),
+  jwtSecret: ORGANIZATION_JWT_SECRET,
+  tokenDuration: ACCESS_TOKEN_DURATION,
+});
 export const socialTokenVerifier = new SocialTokenVerifier();
 export const listProvidersUseCase = new ListSsoProvidersUseCase(samlRepo, oidcRepo);
 

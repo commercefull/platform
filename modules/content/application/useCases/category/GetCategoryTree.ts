@@ -4,7 +4,7 @@
  */
 
 import type { IContentCategoryRepository } from '../../../domain/repositories/ContentCategoryRepository';
-import { ContentCategory } from '../../../../../libs/db/types';
+import { ContentCategory } from '../../../domain/entities/ContentModel';
 
 export class GetCategoryTreeQuery {
   constructor(public readonly includeInactive: boolean = false) {}

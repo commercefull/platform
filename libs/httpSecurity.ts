@@ -4,6 +4,7 @@ import type { HttpNext, HttpRequest, HttpResponse } from './http';
 import { logger } from './logger';
 import { getCacheRedisClient, isRedisConfigured } from './redisClient';
 import { RedisRateLimitStore } from './redisRateLimitStore';
+import { jsonResponse } from './apiResponse';
 
 /**
  * Constant-time string comparison (avoids timing side channels on secrets).
@@ -59,7 +60,7 @@ export function createOriginVerifyMiddleware(
       return next();
     }
     logger.warn('Rejected request that bypassed the edge proxy', { path: req.path, ip: req.ip });
-    res.status(403).json({ success: false, message: 'Forbidden' });
+    jsonResponse(res, 403, { success: false, message: 'Forbidden' });
   };
 }
 
@@ -118,7 +119,7 @@ export function createRateLimiters() {
   const skip = (req: RateLimitedRequest) => !enabled || ORIGIN_VERIFY_EXEMPT_PATHS.has(req.path);
   const handler = (req: RateLimitedRequest, res: { status(code: number): { json(body: unknown): unknown } }) => {
     logger.warn('Rate limit exceeded', { path: req.path, ip: req.ip });
-    res.status(429).json({ success: false, message: 'Too many requests, please try again later.' });
+    jsonResponse(res as HttpResponse, 429, { success: false, message: 'Too many requests, please try again later.' });
   };
 
   const globalLimiter = rateLimit({

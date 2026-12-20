@@ -2,7 +2,7 @@ import { query } from '../../../../libs/db';
 import { sanitizeSortDirection } from '../../../../libs/db/searchHelpers';
 import { Table } from '../../../../libs/db/types';
 import { getCategoryFacets, getBrandFacets, getPriceRangeFacets, getAttributeFacets, type FacetTables } from './productSearchFacets';
-import type { Product as DbProduct } from '../../../../libs/db/types';
+import type { ProductRecord as DbProduct } from '../../domain/entities/ProductModel';
 import { logger } from '../../../../libs/logger';
 import { createCache } from '../../../../libs/cache';
 import {

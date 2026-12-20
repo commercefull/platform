@@ -13,7 +13,7 @@ import type { OrderRepository } from '../../order/domain/repositories/OrderRepos
 import type { Order } from '../../order/domain/entities/Order';
 import type { OrderItem } from '../../order/domain/entities/OrderItem';
 import type { ReturnRequestRepository } from '../../returns/domain/repositories/ReturnRepository';
-import type { InventoryLocation } from '../../../libs/db/types';
+import type { InventoryLocationRecord as InventoryLocation } from '../domain/entities/InventoryModel';
 
 interface CreateStockTransactionParams {
   typeId: string;

@@ -66,8 +66,29 @@ export default [
               name: 'jsonwebtoken',
               message: 'Import JWT helpers from libs/jwt (signToken, verifyToken, decodeToken, decodeTokenHeader). Direct jsonwebtoken imports are only allowed in libs/jwt.ts.',
             },
+            {
+              name: 'pg',
+              message: 'Import query/queryOne/pool helpers from libs/db. Direct pg imports are only allowed in libs/db/*, libs/session/sessionStoreFactory.ts, and libs/jobs/pgJobLock.ts.',
+            },
+            {
+              name: 'zod',
+              message: 'Import validation helpers from libs/validation (z, validateRequest, safeValidate). Direct zod imports are only allowed in libs/validation.',
+            },
+            {
+              name: 'sharp',
+              message: 'Import image processing through the media domain port. Direct sharp imports are only allowed in modules/media/infrastructure/services/SharpImageProcessingService.ts.',
+            },
+            {
+              name: 'multer',
+              message: 'Multer is the media upload surface only. Direct multer imports are only allowed in modules/media/interface controllers.',
+            },
           ],
           patterns: [
+            {
+              group: ['@aws-sdk/*'],
+              message:
+                'AWS SDK usage goes through approved adapter files only (S3StorageService, awsSqsProvider) — modules must consume domain ports instead.',
+            },
             {
               group: ['**/modules/*/infrastructure/repositories/**'],
               message:
@@ -163,6 +184,15 @@ export default [
       'libs/session/redisSessionBackend.ts',
       'libs/cache/redisCache.ts',
       'libs/jwt.ts',
+      'libs/db/**/*.ts',
+      'libs/jobs/pgJobLock.ts',
+      'scripts/docs/generate-db-docs.ts',
+      'libs/validation/**/*.ts',
+      'libs/events/providers/awsSqsProvider.ts',
+      'modules/media/infrastructure/services/S3StorageService.ts',
+      'modules/media/infrastructure/services/SharpImageProcessingService.ts',
+      'modules/media/interface/http/MediaController.ts',
+      'modules/media/interface/controllers/adminMediaController.ts',
     ],
     rules: {
       'no-restricted-imports': 'off',

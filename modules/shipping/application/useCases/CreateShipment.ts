@@ -4,7 +4,7 @@
  * Creates a shipment with carrier integration, generating tracking numbers and labels.
  */
 
-import type { ShippingMethod } from '../../../../libs/db/types';
+import type { ShippingMethodRecord as ShippingMethod } from '../../domain/entities/ShippingModel';
 import type { ShippingCarrierPort, ShippingMethodPort } from '../../domain/repositories/ShippingConfigPorts';
 import { ShippingCarrierNotFoundError, ShippingMethodNotFoundError } from '../../domain/errors/ShippingErrors';
 import { generateUUID } from '../../../../libs/uuid';

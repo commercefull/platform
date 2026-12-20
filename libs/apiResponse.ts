@@ -48,6 +48,16 @@ export function cookieResponse(res: HttpResponse, name: string, value: string, o
   return res;
 }
 
+/** Clear a cookie. Replaces `res.clearCookie(n, opts)`. */
+export function clearCookieResponse(res: HttpResponse, name: string, options?: HttpCookieOptions): HttpResponse {
+  if (options) {
+    res.clearCookie(name, options);
+  } else {
+    res.clearCookie(name);
+  }
+  return res;
+}
+
 /**
  * Standard API response format for success cases
  * @param res Express response object

@@ -7,7 +7,7 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { generateUUID } from '../../../libs/uuid';
-import type { PaymentGateway, PaymentMethodConfig } from '../../../libs/db/types';
+import type { PaymentGateway, PaymentMethodConfig } from '../domain/entities/PaymentModel';
 import type { PaymentBalance } from '../domain/repositories/PaymentBalanceRepository';
 import type { PaymentDispute } from '../domain/repositories/PaymentDisputeRepository';
 import type { PaymentFee } from '../domain/repositories/PaymentFeeRepository';

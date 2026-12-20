@@ -1,4 +1,4 @@
-import type { MembershipSubscription } from '../../../../libs/db/types';
+import type { MembershipSubscriptionRecord as MembershipSubscription } from '../../domain/entities/MembershipModel';
 import { logger } from '../../../../libs/logger';
 import { InternalServerError } from '../../../../libs/errors';
 import { MembershipNotFoundError, MembershipPlanNotFoundError, MembershipValidationError } from '../../domain/errors/MembershipErrors';
