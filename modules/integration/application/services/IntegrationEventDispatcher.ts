@@ -19,7 +19,7 @@ import type {
   IntegrationLogRepository,
 } from '../../domain/repositories/IntegrationRepository';
 import { IntegrationLog } from '../../domain/entities/IntegrationLog';
-import { decryptCredential } from '../../domain/services/CredentialCrypto';
+import { decryptCredential } from '../../infrastructure/services/CredentialCrypto';
 import { IntegrationConfigurationError } from '../../domain/errors/IntegrationErrors';
 
 import { generateUUID } from '../../../../libs/uuid';

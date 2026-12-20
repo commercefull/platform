@@ -4,11 +4,11 @@ jest.mock('../../../../libs/secrets', () => ({
   getSecret: jest.fn(() => 'test-secret-key-at-least-32-characters-long'),
 }));
 
-jest.mock('../../../../libs/jobs/cronScheduler', () => ({
-  JobScheduler: { scheduleEmail: jest.fn().mockResolvedValue(undefined) },
+jest.mock('../../../../libs/jobs/jobQueue', () => ({
+  enqueueJob: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock('../../domain/events/emitIdentityEvent', () => ({
+jest.mock('../../application/events/emitIdentityEvent', () => ({
   emitOrganizationLogin: jest.fn(),
   emitOrganizationRegistered: jest.fn(),
 }));
@@ -63,7 +63,7 @@ import {
   renewOrganizationAccessTokenUseCase,
 } from '../../application/wired';
 import { generateAccessToken } from '../../utils/jwtHelpers';
-import { emitOrganizationLogin, emitOrganizationRegistered } from '../../domain/events/emitIdentityEvent';
+import { emitOrganizationLogin, emitOrganizationRegistered } from '../../application/events/emitIdentityEvent';
 
 function createMockRes() {
   const res = {

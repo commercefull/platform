@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import jwt, { SignOptions, JwtPayload } from 'jsonwebtoken';
+import { signToken, verifyToken, type JwtPayload } from '../../../libs/jwt';
 
 import { generateUUID } from '../../../libs/uuid';
 type JwtTokenUse = 'access' | 'refresh';
@@ -67,7 +67,7 @@ export function generateAccessToken(options: AccessTokenOptions): string {
     realm: options.userRole,
   };
 
-  return jwt.sign(payload, options.jwtSecret, { expiresIn: options.expiresIn, algorithm: JWT_ALGORITHM } as SignOptions);
+  return signToken(payload, options.jwtSecret, { expiresIn: options.expiresIn, algorithm: JWT_ALGORITHM });
 }
 
 /**
@@ -78,7 +78,7 @@ export function generateAccessToken(options: AccessTokenOptions): string {
  */
 export function verifyAccessToken(token: string, jwtSecret: string): JwtPayload | null {
   try {
-    return jwt.verify(token, jwtSecret, { algorithms: [JWT_ALGORITHM] }) as JwtPayload;
+    return verifyToken(token, jwtSecret, { algorithms: [JWT_ALGORITHM] });
   } catch {
     // Token is invalid, expired, or malformed
     return null;

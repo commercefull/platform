@@ -7,7 +7,7 @@
 import { Fulfillment, SourceType, Address } from '../../domain/entities/Fulfillment';
 import { FulfillmentItem } from '../../domain/entities/FulfillmentItem';
 import { IFulfillmentRepository } from '../../domain/repositories/FulfillmentRepository';
-import { emitFulfillmentCreated } from '../../domain/events/FulfillmentEvents';
+import { emitFulfillmentCreated } from '../events/FulfillmentEvents';
 import { withTransaction } from '../../../../libs/db';
 
 interface CreateFulfillmentItemInput {

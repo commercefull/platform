@@ -1,7 +1,7 @@
 import { GTMServerAdapter } from './GTMServerAdapter';
 import { MetaCAPIAdapter } from './MetaCAPIAdapter';
-import { TrackingConfig, GTMConfig, MetaCAPIConfig } from '../entities/TrackingConfig';
-import { TrackingEvent } from '../entities/TrackingEvent';
+import { TrackingConfig, GTMConfig, MetaCAPIConfig } from '../../domain/entities/TrackingConfig';
+import { TrackingEvent } from '../../domain/entities/TrackingEvent';
 
 describe('GTMServerAdapter', () => {
   const adapter = new GTMServerAdapter();

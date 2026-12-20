@@ -10,7 +10,7 @@
 import { eventBus } from '../../../libs/events/eventBus';
 import { query } from '../../../libs/db';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 import type { OrderRepository } from '../../order/domain/repositories/OrderRepository';
 
 export interface PaymentEventHandlerDeps {
@@ -55,7 +55,7 @@ export function registerPaymentEventHandlers(deps: PaymentEventHandlerDeps): voi
       // Notify customer
       const order = await orders.findById(orderId);
       if (order?.customerId) {
-        await JobScheduler.scheduleNotification({
+        await enqueueJob('notification', {
           userId: order.customerId,
           type: 'payment_completed',
           title: 'Payment Received',
@@ -93,7 +93,7 @@ export function registerPaymentEventHandlers(deps: PaymentEventHandlerDeps): voi
 
       // Notify customer about payment failure
       if (order.customerId) {
-        await JobScheduler.scheduleNotification({
+        await enqueueJob('notification', {
           userId: order.customerId,
           type: 'payment_failed',
           title: 'Payment Failed',
@@ -129,7 +129,7 @@ export function registerPaymentEventHandlers(deps: PaymentEventHandlerDeps): voi
 
       const order = await orders.findById(orderId);
       if (order?.customerId) {
-        await JobScheduler.scheduleNotification({
+        await enqueueJob('notification', {
           userId: order.customerId,
           type: 'payment_refunded',
           title: 'Refund Processed',

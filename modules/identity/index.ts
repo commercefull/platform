@@ -15,9 +15,13 @@ export * from './domain/entities/SamlProvider';
 export * from './domain/entities/OidcProvider';
 export * from './domain/errors/SsoErrors';
 export * from './domain/events/IdentityEvents';
-export * from './domain/events/emitIdentityEvent';
+export * from './application/events/emitIdentityEvent';
 export * from './domain/errors/IdentityErrors';
-export { SocialTokenVerifier, SocialTokenVerificationError } from './domain/services/SocialTokenVerifier';
+export {
+  SocialTokenVerificationError,
+  type SocialTokenVerifierPort,
+  type VerifiedSocialProfile,
+} from './domain/services/SocialTokenVerifier';
 export * from './application/wired';
 
 // Interface exports (routers, GraphQL)

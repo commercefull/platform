@@ -5,7 +5,7 @@ import type {
   CustomerCohort,
   ProductPerformance,
 } from '../../domain/types';
-import type { AnalyticsSalesDaily, AnalyticsSearchQuery } from '../../../../libs/db/types';
+import type { AnalyticsSalesDaily, AnalyticsSearchQuery } from '../../domain/types';
 
 type AnalyticsSalesDailyRecord = AnalyticsSalesDaily;
 

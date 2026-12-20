@@ -5,7 +5,7 @@
 import { generateUUID } from '../../../../libs/uuid';
 import { CustomerRepository } from '../../domain/repositories/CustomerRepository';
 import { CustomerAddressNotFoundError, CustomerNotFoundError } from '../../domain/errors/CustomerErrors';
-import { CustomerAddress } from '../../../../libs/db/types';
+import { CustomerAddressRecord as CustomerAddress } from '../../domain/entities/CustomerModel';
 import type { AddressType } from '../../domain/entities/Customer';
 export interface AddAddressCommandProps {
   customerId: string;

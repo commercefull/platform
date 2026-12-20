@@ -8,9 +8,9 @@
  */
 
 import crypto from 'crypto';
-import { TrackingEvent } from '../entities/TrackingEvent';
-import { TrackingConfig, MetaCAPIConfig } from '../entities/TrackingConfig';
-import { TrackingAdapter, TrackingSendResult } from './TrackingAdapter';
+import { TrackingEvent } from '../../domain/entities/TrackingEvent';
+import { TrackingConfig, MetaCAPIConfig } from '../../domain/entities/TrackingConfig';
+import { TrackingAdapter, TrackingSendResult } from '../../domain/services/TrackingAdapter';
 import { logger } from '../../../../libs/logger';
 
 export class MetaCAPIAdapter implements TrackingAdapter {

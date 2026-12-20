@@ -1,4 +1,4 @@
-import type { AnalyticsSalesDaily } from '../../../../libs/db/types';
+import type { AnalyticsSalesDaily } from '../../domain/types';
 import type { ProductPerformance } from '../../domain/types';
 
 interface TrackEventInput {

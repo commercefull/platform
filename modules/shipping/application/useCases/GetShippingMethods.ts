@@ -3,8 +3,8 @@
  * Retrieves available shipping methods with optional filtering
  */
 
-import type { ShippingMethod } from '../../../../libs/db/types';
-import type { ShippingCarrier } from '../../../../libs/db/types';
+import type { ShippingMethodRecord as ShippingMethod } from '../../domain/entities/ShippingModel';
+import type { ShippingCarrier } from '../../domain/entities/ShippingModel';
 import type { ShippingCarrierPort, ShippingMethodPort } from '../../domain/repositories/ShippingConfigPorts';
 
 // ============================================================================

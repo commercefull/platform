@@ -12,7 +12,7 @@
 import { eventBus, type EventPayload } from '../../../libs/events/eventBus';
 import { query } from '../../../libs/db';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 import type { OrderRepository } from '../../order/domain/repositories/OrderRepository';
 import type { Order } from '../../order/domain/entities/Order';
 import type { OrderItem } from '../../order/domain/entities/OrderItem';
@@ -252,7 +252,7 @@ async function handleFulfillmentCreated(payload: EventPayload, orders: Fulfillme
     const order = await orders.findById(orderId);
     if (!order) return;
 
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'fulfillment_created',
       title: 'Order Being Prepared',
@@ -284,7 +284,7 @@ async function handleFulfillmentShipped(payload: EventPayload, orders: Fulfillme
 
     // Notify customer
     if (customerId) {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'order_shipped',
         title: 'Order Shipped',
@@ -316,7 +316,7 @@ async function handleFulfillmentDelivered(payload: EventPayload, orders: Fulfill
 
     // Notify customer
     if (customerId) {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'order_delivered',
         title: 'Order Delivered',

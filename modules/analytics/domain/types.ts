@@ -127,3 +127,58 @@ export interface AnalyticsReportDashboard {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type AnalyticsSalesDaily = {
+  analyticsSalesDailyId: string;
+  organizationId: string | null;
+  date: Date;
+  channel: string | null;
+  salesChannelId: string | null;
+  currencyCode: string | null;
+  orderCount: number | null;
+  itemsSold: number | null;
+  grossRevenueCents: number | null;
+  discountTotalCents: number | null;
+  refundTotalCents: number | null;
+  netRevenueCents: number | null;
+  taxTotalCents: number | null;
+  shippingRevenueCents: number | null;
+  averageOrderValueCents: number | null;
+  newCustomers: number | null;
+  returningCustomers: number | null;
+  guestOrders: number | null;
+  cartCreated: number | null;
+  cartAbandoned: number | null;
+  checkoutStarted: number | null;
+  checkoutCompleted: number | null;
+  conversionRate: string | null;
+  paymentSuccessCount: number | null;
+  paymentFailedCount: number | null;
+  paymentSuccessRate: string | null;
+  computedAt: Date | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+};
+
+export type AnalyticsSearchQuery = {
+  analyticsSearchQueryId: string;
+  organizationId: string | null;
+  query: string;
+  queryNormalized: string | null;
+  date: Date;
+  searchCount: number | null;
+  uniqueSearchers: number | null;
+  resultCount: number | null;
+  isZeroResult: boolean | null;
+  clickCount: number | null;
+  clickThroughRate: string | null;
+  averageClickPosition: number | null;
+  addToCartCount: number | null;
+  purchaseCount: number | null;
+  conversionRate: string | null;
+  revenueCents: number | null;
+  refinementCount: number | null;
+  exitCount: number | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+};

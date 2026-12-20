@@ -15,6 +15,9 @@ import { OrganizationCredentialSubjectAdapter } from '../infrastructure/acl/Orga
 import { ScimProvisioningRepositoryImpl } from '../infrastructure/repositories/ScimProvisioningRepositoryImpl';
 import identityDataRepository from '../infrastructure/repositories/IdentityDataRepository';
 import { CustomerCredentialSubjectAdapter } from '../infrastructure/acl/CustomerCredentialSubjectAdapter';
+import { OidcTokenExchange } from '../infrastructure/services/OidcTokenExchange';
+import { OidcStateStore } from '../infrastructure/services/OidcStateStore';
+import { SocialTokenVerifier } from '../infrastructure/services/SocialTokenVerifier';
 import organizationRepo from '../../organization/infrastructure/repositories/organizationRepo';
 import customerDataRepository from '../../customer/infrastructure/repositories/CustomerDataRepository';
 import { getSecret } from '../../../libs/secrets';
@@ -36,7 +39,13 @@ const orgPort = orgCredentialPort;
 
 export const manageSamlUseCase = new ManageSamlProviderUseCase(samlRepo);
 export const manageOidcUseCase = new ManageOidcProviderUseCase(oidcRepo);
-export const ssoLoginUseCase = new SsoLoginUseCase(samlRepo, oidcRepo, orgPort, ORGANIZATION_JWT_SECRET, ACCESS_TOKEN_DURATION);
+export const ssoLoginUseCase = new SsoLoginUseCase(samlRepo, oidcRepo, orgPort, {
+  oidcExchange: new OidcTokenExchange(),
+  oidcStateStore: new OidcStateStore(),
+  jwtSecret: ORGANIZATION_JWT_SECRET,
+  tokenDuration: ACCESS_TOKEN_DURATION,
+});
+export const socialTokenVerifier = new SocialTokenVerifier();
 export const listProvidersUseCase = new ListSsoProvidersUseCase(samlRepo, oidcRepo);
 
 import { ManageAdminUsersUseCase } from './useCases/ManageAdminUsers';

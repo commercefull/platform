@@ -4,11 +4,11 @@ jest.mock('../../../../libs/secrets', () => ({
   getSecret: jest.fn(() => 'test-secret-key-at-least-32-characters-long'),
 }));
 
-jest.mock('../../../../libs/jobs/cronScheduler', () => ({
-  JobScheduler: { scheduleEmail: jest.fn().mockResolvedValue(undefined) },
+jest.mock('../../../../libs/jobs/jobQueue', () => ({
+  enqueueJob: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock('../../domain/events/emitIdentityEvent', () => ({
+jest.mock('../../application/events/emitIdentityEvent', () => ({
   emitCustomerLogin: jest.fn(),
 }));
 
@@ -50,8 +50,8 @@ import {
   get2FAStatus,
 } from './identityCustomerController';
 import { generateAccessToken } from '../../utils/jwtHelpers';
-import { emitCustomerLogin } from '../../domain/events/emitIdentityEvent';
-import { JobScheduler } from '../../../../libs/jobs/cronScheduler';
+import { emitCustomerLogin } from '../../application/events/emitIdentityEvent';
+import { enqueueJob } from '../../../../libs/jobs/jobQueue';
 import {
   customerCredentialPort,
   logoutSessionUseCase,
@@ -285,7 +285,7 @@ describe('identityCustomerController remaining endpoints', () => {
       const res = createMockRes();
       await requestEmailVerification(req({ body: { email: 'a@b.com' } }), res);
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(JobScheduler.scheduleEmail).toHaveBeenCalledWith(expect.objectContaining({ template: 'email-verification' }));
+      expect(enqueueJob).toHaveBeenCalledWith('email', expect.objectContaining({ template: 'email-verification' }));
       expect(res.json.mock.calls[0][0].data.token).toBe('ev-token');
     });
 
@@ -293,7 +293,7 @@ describe('identityCustomerController remaining endpoints', () => {
       (customerCredentialPort.findByEmail as jest.Mock).mockResolvedValue({ id: 'c-1', isVerified: true });
       const res = createMockRes();
       await requestEmailVerification(req({ body: { email: 'a@b.com' } }), res);
-      expect(JobScheduler.scheduleEmail).not.toHaveBeenCalled();
+      expect(enqueueJob).not.toHaveBeenCalled();
 
       (customerCredentialPort.findByEmail as jest.Mock).mockResolvedValue(null);
       const res2 = createMockRes();
@@ -331,7 +331,7 @@ describe('identityCustomerController remaining endpoints', () => {
       await requestPasswordReset(req({ body: { email: 'ghost@x.com' } }), res);
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json.mock.calls[0][0].resetToken).toBeUndefined();
-      expect(JobScheduler.scheduleEmail).not.toHaveBeenCalled();
+      expect(enqueueJob).not.toHaveBeenCalled();
     });
 
     it('should 400 when token or password is missing, or password is short', async () => {

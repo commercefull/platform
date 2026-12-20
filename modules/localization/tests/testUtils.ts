@@ -5,7 +5,7 @@
  * return typed object literals; only the ports are mocked.
  */
 
-import type { Currency, Language, Country } from '../../../libs/db/types';
+import type { Currency, Language, Country } from '../domain/entities/LocalizationModel';
 import type { LanguageRepositoryPort, CurrencyRepositoryPort, CountryRepositoryPort } from '../domain/repositories/LocalizationRepository';
 import type { ConvertCurrencyRepository } from '../application/useCases/ConvertCurrency';
 import type { CreateCurrencyRepository, CreatedCurrency } from '../application/useCases/CreateCurrency';

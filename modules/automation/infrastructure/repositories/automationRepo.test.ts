@@ -11,8 +11,8 @@ jest.mock('../../../../libs/events/eventBus', () => ({
   eventBus: { emit: jest.fn().mockResolvedValue(undefined) },
 }));
 
-jest.mock('../../../../libs/jobs/cronScheduler', () => ({
-  JobScheduler: { scheduleNotification: jest.fn().mockResolvedValue(undefined) },
+jest.mock('../../../../libs/jobs/jobQueue', () => ({
+  enqueueJob: jest.fn().mockResolvedValue(undefined),
 }));
 
 import { query, queryOne } from '../../../../libs/db';

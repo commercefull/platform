@@ -2,7 +2,7 @@
  * Get Customer Use Case
  */
 
-import { Customer, CustomerAddress } from '../../../../libs/db/types';
+import { CustomerRecord as Customer, CustomerAddressRecord as CustomerAddress } from '../../domain/entities/CustomerModel';
 import { CustomerRepository } from '../../domain/repositories/CustomerRepository';
 import { CustomerValidationError } from '../../domain/errors/CustomerErrors';
 

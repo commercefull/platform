@@ -1,4 +1,8 @@
-import type { InventoryLocation, InventoryTransaction, InventoryTransactionType } from '../../../../libs/db/types';
+import type {
+  InventoryLocationRecord as InventoryLocation,
+  InventoryTransactionRecord as InventoryTransaction,
+  InventoryTransactionType,
+} from '../../domain/entities/InventoryModel';
 
 export interface CreateInventoryLocationInput {
   distributionWarehouseId: string;

@@ -2,8 +2,8 @@ import { generateUUID } from '../../../../libs/uuid';
 import { TrackingConfigRepository } from '../../domain/repositories/TrackingConfigRepository';
 import { TrackingEvent, TrackingUserData, TrackingEcommerceData } from '../../domain/entities/TrackingEvent';
 import { TrackingAdapter, TrackingSendResult } from '../../domain/services/TrackingAdapter';
-import { GTMServerAdapter } from '../../domain/services/GTMServerAdapter';
-import { MetaCAPIAdapter } from '../../domain/services/MetaCAPIAdapter';
+import { GTMServerAdapter } from '../../infrastructure/services/GTMServerAdapter';
+import { MetaCAPIAdapter } from '../../infrastructure/services/MetaCAPIAdapter';
 import { TrackingConfigNotFoundError, TrackingEventNotMappedError } from '../../domain/errors/TrackingErrors';
 import { logger } from '../../../../libs/logger';
 

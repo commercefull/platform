@@ -1,6 +1,7 @@
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
-import { SocialTokenVerifier, SocialTokenVerificationError } from './SocialTokenVerifier';
+import { signToken } from '../../../../libs/jwt';
+import { SocialTokenVerifier } from './SocialTokenVerifier';
+import { SocialTokenVerificationError } from '../../domain/services/SocialTokenVerifier';
 
 describe('SocialTokenVerifier (AUTH-02)', () => {
   const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -106,7 +107,7 @@ describe('SocialTokenVerifier (AUTH-02)', () => {
     const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'apple-key-1', use: 'sig', alg: 'RS256' };
 
-    const validIdToken = jwt.sign({ sub: 'apple-user-1', email: 'apple@example.com', email_verified: true }, privateKey, {
+    const validIdToken = signToken({ sub: 'apple-user-1', email: 'apple@example.com', email_verified: true }, privateKey, {
       algorithm: 'RS256',
       keyid: 'apple-key-1',
       issuer: 'https://appleid.apple.com',
@@ -134,7 +135,7 @@ describe('SocialTokenVerifier (AUTH-02)', () => {
     const attacker = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     const jwk = { ...trusted.publicKey.export({ format: 'jwk' }), kid: 'apple-key-1', use: 'sig', alg: 'RS256' };
 
-    const forgedToken = jwt.sign({ sub: 'victim', email: 'victim@example.com', email_verified: true }, attacker.privateKey, {
+    const forgedToken = signToken({ sub: 'victim', email: 'victim@example.com', email_verified: true }, attacker.privateKey, {
       algorithm: 'RS256',
       keyid: 'apple-key-1',
       issuer: 'https://appleid.apple.com',
@@ -308,16 +309,16 @@ describe('SocialTokenVerifier (AUTH-02)', () => {
     })();
     const okJson = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
     const verifier = (f: jest.Mock) => new SocialTokenVerifier(f as unknown as typeof fetch);
-    const sign = (claims: Record<string, unknown>) => jwt.sign(claims, privateKey, { algorithm: 'RS256', keyid: 'apple-key-1' });
+    const sign = (claims: Record<string, unknown>) => signToken(claims, privateKey, { algorithm: 'RS256', keyid: 'apple-key-1' });
 
     it('should require an id token', async () => {
       await expect(verifier(jest.fn()).verify('apple', { accessToken: 'x' })).rejects.toThrow('requires an ID token');
     });
 
     it('should reject tokens with missing kid or non-RS256 alg', async () => {
-      const hs = jwt.sign({ sub: 'x' }, 'hs', { algorithm: 'HS256' });
+      const hs = signToken({ sub: 'x' }, 'hs', { algorithm: 'HS256' });
       await expect(verifier(jest.fn()).verify('apple', { idToken: hs })).rejects.toThrow('Invalid Apple ID token header');
-      const noKid = jwt.sign({ sub: 'x' }, privateKey, { algorithm: 'RS256' });
+      const noKid = signToken({ sub: 'x' }, privateKey, { algorithm: 'RS256' });
       await expect(verifier(jest.fn()).verify('apple', { idToken: noKid })).rejects.toThrow('Invalid Apple ID token header');
     });
 

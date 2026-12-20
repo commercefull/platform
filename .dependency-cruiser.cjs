@@ -28,6 +28,36 @@ module.exports = {
       from: { path: 'modules/[^/]+/domain/' },
       to: { path: 'libs/db/' },
     },
+    // Domain must not import I/O infrastructure seams — adapters and
+    // transports belong in infrastructure/services, behind domain ports.
+    {
+      name: 'domain-no-io-libs',
+      severity: 'error',
+      comment:
+        'Domain layer must not import I/O libraries (db, events, redis, http, jobs, sessions, cache, outbound fetch) — keep domain pure',
+      from: { path: 'modules/[^/]+/domain/' },
+      to: {
+        path: 'libs/(db|events|redisClient|safeFetch|http|apiResponse|jobs|session|cache|jwt|auth|tokenBlacklist)(?:/|\\.ts$)',
+      },
+    },
+    // Interface must never execute raw SQL — query/queryOne belong in
+    // infrastructure/repositories. Prevents controller DB bypasses.
+    {
+      name: 'interface-no-db',
+      severity: 'error',
+      comment: 'Interface layer must not import libs/db — route data access through wired use cases / repository ports',
+      from: { path: 'modules/[^/]+/interface/' },
+      to: { path: 'libs/db/' },
+    },
+    // Generated db row types are an infrastructure detail — application and
+    // interface consume domain record types from domain/entities/*Model.
+    {
+      name: 'app-interface-no-db-types',
+      severity: 'error',
+      comment: 'Generated libs/db/types may only be imported inside infrastructure — use domain record types',
+      from: { path: 'modules/[^/]+/(application|interface)/' },
+      to: { path: 'libs/db/types' },
+    },
     // Infrastructure must not depend on application or interface
     // Exception: infrastructure/acl/ adapters and compositionRoots are allowed
     // to import from other modules' application layer — this is the cross-module

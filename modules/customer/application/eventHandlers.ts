@@ -9,7 +9,7 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { logger } from '../../../libs/logger';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 
 export function registerCustomerEventHandlers(): void {
   // Customer registered -> send welcome notification
@@ -21,7 +21,7 @@ export function registerCustomerEventHandlers(): void {
     if (!customerId) return;
 
     try {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: customerId,
         type: 'customer_welcome',
         title: 'Welcome to Commercefull!',

@@ -5,17 +5,20 @@
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
 import { storefrontRespond } from '../../../../libs/storefrontRespond';
-import { query } from '../../../../libs/db';
-
-import { PROMOTION_COLUMNS, PROMOTION_COUPON_COLUMNS } from 'libs/db/columns';
+import { manageCouponsUseCase, managePromotionsUseCase } from '../../application/wired';
 export const getPromotionsPage = async (req: HttpRequest, res: HttpResponse): Promise<void> => {
-  const promotionsResult = await query<Array<Record<string, unknown>>>(
-    `SELECT ${PROMOTION_COLUMNS} FROM "promotion" WHERE status = 'active' AND "startDate" <= now() AND "endDate" >= now() ORDER BY priority DESC, "createdAt" DESC LIMIT 20`,
-  );
+  const promotionsResult = (await managePromotionsUseCase.findActive())
+    .sort((a, b) => b.priority - a.priority || b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, 20);
 
-  const couponsResult = await query<Array<Record<string, unknown>>>(
-    `SELECT ${PROMOTION_COUPON_COLUMNS} FROM "promotionCoupon" WHERE "isActive" = true AND ("endDate" IS NULL OR "endDate" >= now()) AND ("maxUsage" IS NULL OR "maxUsage" > "usageCount") ORDER BY "createdAt" DESC LIMIT 20`,
-  );
+  const couponsResult = (await manageCouponsUseCase.findActiveCoupons(undefined, { limit: 20, orderBy: 'createdAt', direction: 'DESC' }))
+    .filter(c => c.maxUsage == null || c.maxUsage > c.usageCount)
+    .map(c => ({
+      ...c,
+      discountAmount: c.discountAmountCents,
+      maxDiscountAmount: c.maxDiscountAmountCents,
+      minOrderAmount: c.minOrderAmountCents,
+    }));
 
   storefrontRespond(req, res, 'page/promotions', {
     pageName: 'Promotions & Coupons',

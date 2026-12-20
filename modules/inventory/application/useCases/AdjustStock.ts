@@ -8,7 +8,7 @@
  */
 
 import { eventBus } from '../../../../libs/events/eventBus';
-import type { InventoryLocation } from '../../../../libs/db/types';
+import type { InventoryLocationRecord as InventoryLocation } from '../../domain/entities/InventoryModel';
 import { InventoryLocationNotFoundError, InventoryValidationError } from '../../domain/errors/InventoryErrors';
 
 type StockAdjustmentType = 'set' | 'increment' | 'decrement';

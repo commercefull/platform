@@ -1,4 +1,4 @@
-import type { SupportAttachment } from '../../../../libs/db/types';
+import type { SupportAttachmentRecord as SupportAttachment } from '../../domain/entities/SupportModel';
 import type {
   SupportTicketProps,
   TicketStatus,

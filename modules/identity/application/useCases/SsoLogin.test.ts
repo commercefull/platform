@@ -4,8 +4,8 @@ import { SsoProviderNotFoundError, SsoValidationError } from '../../domain/error
 import type { SamlProviderRepository, OidcProviderRepository } from '../../domain/repositories/SsoProviderRepository';
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
 import { SamlAssertionParser } from '../../domain/services/SamlAssertionParser';
-import { OidcTokenExchange } from '../../domain/services/OidcTokenExchange';
-import { OidcStateStore } from '../../domain/services/OidcStateStore';
+import { OidcTokenExchange } from '../../infrastructure/services/OidcTokenExchange';
+import { OidcStateStore } from '../../infrastructure/services/OidcStateStore';
 import { createSamlProvider, createOidcProvider, emitMock, lazyMock } from '../../tests/testUtils';
 
 describe('SsoLoginUseCase', () => {
@@ -19,7 +19,11 @@ describe('SsoLoginUseCase', () => {
     samlRepo = lazyMock<SamlProviderRepository>();
     oidcRepo = lazyMock<OidcProviderRepository>();
     credentialPort = lazyMock<CredentialSubjectPort>();
-    useCase = new SsoLoginUseCase(samlRepo, oidcRepo, credentialPort, 'test-secret');
+    useCase = new SsoLoginUseCase(samlRepo, oidcRepo, credentialPort, {
+      oidcExchange: new OidcTokenExchange(),
+      oidcStateStore: new OidcStateStore(),
+      jwtSecret: 'test-secret',
+    });
   });
 
   it('should throw SsoProviderNotFoundError when initiating SAML for a missing provider', async () => {

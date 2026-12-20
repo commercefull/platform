@@ -1,5 +1,5 @@
 import type { HttpNext, HttpRequest, HttpResponse, HttpUser } from './http';
-import jwt from 'jsonwebtoken';
+import { verifyToken, type JwtPayload } from './jwt';
 import { SessionService } from './session';
 import { query } from './db';
 import { epochSentinelToken, isBlacklistDistributed, isJtiRevoked, revokedByCachedEpoch, sha256Token } from './tokenBlacklist';
@@ -23,6 +23,7 @@ const isJsonRequest = (req: HttpRequest): boolean => {
 
 // JWT secrets — validated via libs/secrets (fail-fast in production)
 import { getSecret } from './secrets';
+import { clearCookieResponse, jsonResponse, redirectResponse } from './apiResponse';
 
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
 const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
@@ -87,7 +88,7 @@ export const isAccessTokenBlacklisted = async (
  * Throws on any invalid token.
  */
 export const verifyAccessJwt = (token: string, secret: string): HttpUser => {
-  const decoded = jwt.verify(token, String(secret), { algorithms: ['HS256'] });
+  const decoded = verifyToken<JwtPayload | string>(token, String(secret), { algorithms: ['HS256'] });
   if (typeof decoded === 'string' || decoded.tokenUse === 'refresh') {
     throw new Error('Invalid token type');
   }
@@ -118,7 +119,7 @@ const authenticateToken = async (req: HttpRequest, res: HttpResponse, next: Http
   const token = extractBearerToken(req);
 
   if (!token) {
-    res.status(401).json({ success: false, message: 'Access token is required' });
+    jsonResponse(res, 401, { success: false, message: 'Access token is required' });
     return;
   }
 
@@ -126,7 +127,7 @@ const authenticateToken = async (req: HttpRequest, res: HttpResponse, next: Http
     // Verify token signature/claims and ensure it has not been revoked
     const decoded = verifyAccessJwt(token, secret);
     if (await isRevokedAccessToken(token, decoded)) {
-      res.status(401).json({ success: false, message: 'Token has been revoked' });
+      jsonResponse(res, 401, { success: false, message: 'Token has been revoked' });
       return;
     }
     // Normalize org principals: org-owner JWTs carry the org id in `id` (or
@@ -148,7 +149,7 @@ const authenticateToken = async (req: HttpRequest, res: HttpResponse, next: Http
     return next();
   } catch {
     // Return 401 for invalid/expired tokens (not 403 which is for authorization failures)
-    res.status(401).json({ success: false, message: 'Invalid or expired token' });
+    jsonResponse(res, 401, { success: false, message: 'Invalid or expired token' });
   }
 };
 
@@ -166,7 +167,8 @@ const authenticateSession = async (
   const sessionId = req.cookies?.[SESSION_COOKIE_NAME];
 
   if (!sessionId) {
-    return res.redirect(loginPath);
+    redirectResponse(res, loginPath);
+    return;
   }
 
   const cookieOpts = getSessionCookieOptions();
@@ -175,14 +177,16 @@ const authenticateSession = async (
     const session = await SessionService.getSession(sessionId);
 
     if (!session) {
-      res.clearCookie(SESSION_COOKIE_NAME, cookieOpts);
-      return res.redirect(loginPath);
+      clearCookieResponse(res, SESSION_COOKIE_NAME, cookieOpts);
+      redirectResponse(res, loginPath);
+      return;
     }
 
     // Check user type matches
     if (session.userType !== userType) {
-      res.clearCookie(SESSION_COOKIE_NAME, cookieOpts);
-      return res.redirect(loginPath);
+      clearCookieResponse(res, SESSION_COOKIE_NAME, cookieOpts);
+      redirectResponse(res, loginPath);
+      return;
     }
 
     // Update session activity
@@ -208,8 +212,9 @@ const authenticateSession = async (
 
     return next();
   } catch {
-    res.clearCookie(SESSION_COOKIE_NAME, cookieOpts);
-    return res.redirect(loginPath);
+    clearCookieResponse(res, SESSION_COOKIE_NAME, cookieOpts);
+    redirectResponse(res, loginPath);
+    return;
   }
 };
 
@@ -252,7 +257,7 @@ export const isCustomerLoggedIn = async (req: HttpRequest, res: HttpResponse, ne
     return next();
   }
 
-  res.redirect('/signin');
+  redirectResponse(res, '/signin');
 };
 
 export const optionalCustomerAuth = async (req: HttpRequest, res: HttpResponse, next: HttpNext) => {

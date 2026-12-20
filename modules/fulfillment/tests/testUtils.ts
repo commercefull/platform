@@ -10,7 +10,7 @@ import {
   emitFulfillmentDelivered,
   emitFulfillmentPickingStarted,
   emitFulfillmentShipped,
-} from '../domain/events/FulfillmentEvents';
+} from '../application/events/FulfillmentEvents';
 import { Fulfillment, type FulfillmentStatus, type FulfillmentProps } from '../domain/entities/Fulfillment';
 import { FulfillmentItem, type FulfillmentItemProps } from '../domain/entities/FulfillmentItem';
 import type { IFulfillmentRepository } from '../domain/repositories/FulfillmentRepository';
@@ -26,7 +26,7 @@ jest.mock('../../../libs/db', () => ({
   withTransaction: jest.fn((cb: () => Promise<unknown>) => cb()),
 }));
 
-jest.mock('../domain/events/FulfillmentEvents', () => ({
+jest.mock('../application/events/FulfillmentEvents', () => ({
   __esModule: true,
   emitFulfillmentCreated: jest.fn(),
   emitFulfillmentAssigned: jest.fn(),

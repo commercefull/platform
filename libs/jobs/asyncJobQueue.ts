@@ -9,14 +9,16 @@
 import { query, queryOne } from '../db';
 import { isDatabaseConfigured } from '../db/poolConfig';
 import { logger } from '../logger';
+import type { DurableJobRef, JobKindHandler, JobQueue } from './types';
+
+export type { DurableJobRef } from './types';
 
 /** Pending-job cap — an unbounded queue OOMs the replica under producer bursts (INT-04). */
 const ASYNC_QUEUE_MAX_SIZE = 1_000;
 /** Upper bound on waiting for in-flight jobs during shutdown drain. */
 const ASYNC_QUEUE_DRAIN_TIMEOUT_MS = 10_000;
 
-export type DurableJobRef = { kind: string; data: unknown; rowId?: string };
-export class AsyncJobQueue {
+export class AsyncJobQueue implements JobQueue {
   private queue: Array<{ id: string; handler: () => Promise<void>; priority: number; durable?: DurableJobRef }> = [];
   private processing: boolean = false;
   private concurrency: number = 3;
@@ -119,7 +121,7 @@ export class AsyncJobQueue {
   }
 
   /** INT-04: re-enqueue durable jobs still pending or stuck 'running' after a crash. */
-  async recover(kindHandlers: Record<string, (data: never) => Promise<void>>): Promise<number> {
+  async recover(kindHandlers: Record<string, JobKindHandler<never>>): Promise<number> {
     if (!isDatabaseConfigured()) return 0;
     const rows = await query<
       Array<{

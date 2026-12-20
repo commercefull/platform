@@ -8,7 +8,7 @@ import { eventBus } from '../../../libs/events/eventBus';
 import { generateUUID } from '../../../libs/uuid';
 import { compareString, hashString } from '../../../libs/hash';
 import { withTransaction, type TxClient } from '../../../libs/db';
-import type { Customer, CustomerAddress } from '../../../libs/db/types';
+import type { CustomerRecord as Customer, CustomerAddressRecord as CustomerAddress } from '../domain/entities/CustomerModel';
 import type { CustomerRepository } from '../domain/repositories/CustomerRepository';
 import type { CustomerAddressRepository } from '../domain/repositories/CustomerAddressRepository';
 import type { StorefrontWishlistRepository, WishlistItem } from '../domain/repositories/StorefrontWishlistRepository';

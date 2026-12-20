@@ -1,5 +1,5 @@
 import { eventBus, EventPayload } from '../../../libs/events/eventBus';
-import { JobScheduler } from '../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../libs/jobs/jobQueue';
 import { query } from '../../../libs/db';
 import { logger } from '../../../libs/logger';
 
@@ -139,7 +139,7 @@ const registerOrderEventHandlers = () => {
     const { orderId, customerId, orderNumber, totalAmountCents } = payload.data as OrderCreatedPayload;
 
     // Send order confirmation notification
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'order_confirmation',
       title: 'Order Confirmed',
@@ -151,7 +151,7 @@ const registerOrderEventHandlers = () => {
     const customerRow = await query<Array<{ email: string }>>(`SELECT email FROM customer WHERE "customerId" = $1`, [customerId]);
     const customerEmail = customerRow?.[0]?.email;
     if (customerEmail) {
-      await JobScheduler.scheduleEmail({
+      await enqueueJob('email', {
         to: customerEmail,
         subject: `Order Confirmation - ${orderNumber}`,
         template: 'order-confirmation',
@@ -165,7 +165,7 @@ const registerOrderEventHandlers = () => {
     const { orderId, customerId, orderNumber, amountCents, transactionId } = payload.data as OrderPaidPayload;
 
     // Send payment confirmation notification
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'payment_confirmation',
       title: 'Payment Confirmed',
@@ -188,7 +188,7 @@ const registerOrderEventHandlers = () => {
     if (!customerId) return;
 
     // Send shipping notification
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'order_shipped',
       title: 'Order Shipped',
@@ -203,7 +203,7 @@ const registerOrderEventHandlers = () => {
     const { orderId, customerId, orderNumber } = payload.data as OrderCompletedPayload;
 
     // Send order completion notification
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'order_completed',
       title: 'Order Delivered',
@@ -217,7 +217,7 @@ const registerOrderEventHandlers = () => {
     const { orderId, customerId, orderNumber, reason } = payload.data as OrderCancelledPayload;
 
     // Send cancellation notification
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'order_cancelled',
       title: 'Order Cancelled',
@@ -231,7 +231,7 @@ const registerOrderEventHandlers = () => {
     const { orderId, customerId, orderNumber, refundAmountCents, reason } = payload.data as OrderRefundedPayload;
 
     // Send refund notification
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'refund_processed',
       title: 'Refund Processed',
@@ -245,7 +245,7 @@ const registerOrderEventHandlers = () => {
     const { orderId, orderNumber, pickupLocationId, pickupLocationName, customerId, customerEmail } =
       payload.data as OrderReadyForPickupPayload;
 
-    await JobScheduler.scheduleNotification({
+    await enqueueJob('notification', {
       userId: customerId,
       type: 'order_ready_for_pickup',
       title: 'Order Ready for Pickup',
@@ -255,7 +255,7 @@ const registerOrderEventHandlers = () => {
     });
 
     if (customerEmail) {
-      await JobScheduler.scheduleEmail({
+      await enqueueJob('email', {
         to: customerEmail,
         subject: `Order Ready for Pickup - ${orderNumber}`,
         template: 'order-ready-for-pickup',
@@ -279,7 +279,7 @@ const registerInventoryEventHandlers = () => {
     );
 
     for (const merchant of merchants || []) {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: merchant.organizationId,
         userType: 'organization',
         type: 'low_stock_alert',
@@ -300,7 +300,7 @@ const registerInventoryEventHandlers = () => {
     );
 
     for (const merchant of merchants || []) {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: merchant.organizationId,
         userType: 'organization',
         type: 'out_of_stock_alert',
@@ -334,7 +334,7 @@ const registerInventoryEventHandlers = () => {
     );
 
     for (const merchant of merchants || []) {
-      await JobScheduler.scheduleNotification({
+      await enqueueJob('notification', {
         userId: merchant.organizationId,
         userType: 'organization',
         type: 'reservation_failed_alert',
@@ -353,7 +353,7 @@ const registerCustomerEventHandlers = () => {
     if (!email) return;
 
     // Send welcome email (the in-app welcome notification is sent by the customer module)
-    await JobScheduler.scheduleEmail({
+    await enqueueJob('email', {
       to: email,
       subject: 'Welcome to Commercefull!',
       template: 'welcome-email',
@@ -375,7 +375,7 @@ const registerSupplierEventHandlers = () => {
     const { supplierId, name, email } = payload.data as SupplierCreatedPayload;
 
     // Send supplier welcome email
-    await JobScheduler.scheduleEmail({
+    await enqueueJob('email', {
       to: email,
       subject: 'Welcome to Commercefull Supplier Network',
       template: 'supplier-welcome',
@@ -387,7 +387,7 @@ const registerSupplierEventHandlers = () => {
     const { supplierId, name, email } = payload.data as SupplierApprovedPayload;
 
     // Send approval notification
-    await JobScheduler.scheduleEmail({
+    await enqueueJob('email', {
       to: email,
       subject: 'Supplier Account Approved',
       template: 'supplier-approved',
@@ -399,7 +399,7 @@ const registerSupplierEventHandlers = () => {
     const { purchaseOrderId, supplierId: _supplierId, poNumber, supplierEmail } = payload.data as PurchaseOrderCreatedPayload;
 
     // Send PO to supplier
-    await JobScheduler.scheduleEmail({
+    await enqueueJob('email', {
       to: supplierEmail,
       subject: `Purchase Order ${poNumber}`,
       template: 'purchase-order',
@@ -418,7 +418,7 @@ const registerSupplierEventHandlers = () => {
     if (!supplierEmail) return;
 
     // Notify supplier of approval
-    await JobScheduler.scheduleEmail({
+    await enqueueJob('email', {
       to: supplierEmail,
       subject: `Purchase Order ${poNumber} Approved`,
       template: 'po-approved',

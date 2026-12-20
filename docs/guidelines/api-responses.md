@@ -4,10 +4,19 @@ All API endpoints return a consistent JSON envelope. Helpers live in `libs/apiRe
 
 ## Transport Helpers (required)
 
-Controllers never call `res.status`/`res.json`/`res.redirect`/`res.render`/`res.send`/`res.cookie`/`res.setHeader` directly — every response goes through a helper. The helpers delegate to Express, so wire behavior (and test mocks of `res.*`) is unchanged; they are the only files to edit if the framework is ever swapped.
+Controllers never call `res.status`/`res.json`/`res.redirect`/`res.render`/`res.send`/`res.cookie`/`res.clearCookie`/`res.setHeader` directly — every response goes through a helper. The helpers delegate to Express, so wire behavior (and test mocks of `res.*`) is unchanged; they are the only files to edit if the framework is ever swapped.
 
 ```typescript
-import { jsonResponse, sendResponse, redirectResponse, renderResponse, setStatus, setHeader, cookieResponse } from 'libs/apiResponse';
+import {
+  jsonResponse,
+  sendResponse,
+  redirectResponse,
+  renderResponse,
+  setStatus,
+  setHeader,
+  cookieResponse,
+  clearCookieResponse,
+} from 'libs/apiResponse';
 
 jsonResponse(res, 200, { items }); // res.status(200).json(...)
 sendResponse(res, 200, '<xml/>'); // res.status(200).send(...)
@@ -17,6 +26,7 @@ renderResponse(res, 'partials/suggestions', data); // res.render — partials/pr
 setStatus(res, 204); // bare res.status (rare)
 setHeader(res, 'X-Total-Count', '42'); // res.setHeader / res.set
 cookieResponse(res, 'token', value, { httpOnly: true }); // res.cookie
+clearCookieResponse(res, 'sesId', { httpOnly: true }); // res.clearCookie — must pass the same options used at cookie set
 ```
 
 - **Partial/preview renders** use `renderResponse` — never `adminRespond`/`storefrontRespond`, which wrap the page in a layout.

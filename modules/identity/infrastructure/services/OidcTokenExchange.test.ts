@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import { signToken as jwtSignToken } from '../../../../libs/jwt';
 import crypto from 'crypto';
 import { OidcTokenExchange } from './OidcTokenExchange';
 import { OidcProvider } from '../../domain/entities/OidcProvider';
@@ -225,7 +225,7 @@ describe('OidcTokenExchange', () => {
       return { privateKey, publicKeyJwk: { ...publicKey.export({ format: 'jwk' }), kid: 'key-1' } };
     })();
     const signToken = (claims: Record<string, unknown>, kid: string | undefined = 'key-1') =>
-      jwt.sign(claims, privateKey, { algorithm: 'RS256', keyid: kid });
+      jwtSignToken(claims, privateKey, { algorithm: 'RS256', keyid: kid });
     const jwksProvider = OidcProvider.create({
       providerId: 'p-3',
       organizationId: 'o',
@@ -251,9 +251,9 @@ describe('OidcTokenExchange', () => {
     });
 
     it('should reject tokens with unsupported alg or missing kid', async () => {
-      const hsToken = jwt.sign({ sub: 'x' }, 'hsecret', { algorithm: 'HS256' });
+      const hsToken = jwtSignToken({ sub: 'x' }, 'hsecret', { algorithm: 'HS256' });
       await expect(exchange.verifyIdToken(jwksProvider, hsToken)).rejects.toThrow('Unsupported or missing id_token header');
-      const noKid = jwt.sign({ sub: 'x' }, privateKey, { algorithm: 'RS256' });
+      const noKid = jwtSignToken({ sub: 'x' }, privateKey, { algorithm: 'RS256' });
       await expect(exchange.verifyIdToken(jwksProvider, noKid)).rejects.toThrow('Unsupported or missing id_token header');
     });
 

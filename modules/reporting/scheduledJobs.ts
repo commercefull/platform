@@ -8,8 +8,9 @@
  */
 
 import { logger } from '../../libs/logger';
-import { MINUTES, ScheduledJobDefinition, setReportCreator, JobScheduler } from '../../libs/jobs/cronScheduler';
-import type { ReportJobData } from '../../libs/jobs/cronScheduler';
+import { MINUTES, ScheduledJobDefinition } from '../../libs/jobs/cronScheduler';
+import { enqueueJob, registerJobHandler } from '../../libs/jobs/jobQueue';
+import type { ReportJobData } from '../../libs/jobs/types';
 import { generateReport } from './infrastructure/repositories/reportDataProvider';
 import {
   listActiveSchedules,
@@ -20,18 +21,18 @@ import {
 } from './infrastructure/repositories/reportingRepo';
 
 /**
- * Wire the report creator so JobScheduler can delegate to module
+ * Wire the report job-kind handler so the job queue can delegate to module
  * infrastructure without libs/ importing from modules/.
  */
 export function wireReportJobCreator(): void {
-  setReportCreator(async (data: ReportJobData) => {
+  registerJobHandler('report', async (data: ReportJobData) => {
     const result = await generateReport(data.reportType as never, {
       dateFrom: data.dateRange.start,
       dateTo: data.dateRange.end,
       ...data.filters,
     });
-    logger.info(`[JobScheduler.scheduleReport] generated ${data.reportType} report for ${data.recipientEmail}`);
-    await JobScheduler.scheduleNotification({
+    logger.info(`[report job] generated ${data.reportType} report for ${data.recipientEmail}`);
+    await enqueueJob('notification', {
       recipientEmail: data.recipientEmail,
       type: 'report_ready',
       title: `Report Ready: ${data.reportType}`,

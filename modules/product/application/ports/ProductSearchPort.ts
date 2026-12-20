@@ -7,7 +7,7 @@
  * `productBasePrice` table (all amounts are integer cents).
  */
 
-import type { Product as DbProduct } from '../../../../libs/db/types';
+import type { ProductRecord as DbProduct } from '../../domain/entities/ProductModel';
 
 /**
  * Search filters for product queries

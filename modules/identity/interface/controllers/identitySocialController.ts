@@ -8,7 +8,8 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { SocialProvider, SocialProfileData } from '../../domain/entities/SocialAccount';
-import { SocialTokenVerifier, type VerifiedSocialProfile } from '../../domain/services/SocialTokenVerifier';
+import type { VerifiedSocialProfile } from '../../domain/services/SocialTokenVerifier';
+import { socialTokenVerifier } from '../../application/wired';
 import { generateAccessToken } from '../../utils/jwtHelpers';
 import {
   customerSocialLoginUseCase,
@@ -24,7 +25,7 @@ const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
 const ACCESS_TOKEN_DURATION = process.env.JWT_EXPIRES_IN || '7d';
 
-const socialTokenVerifier = new SocialTokenVerifier();
+// socialTokenVerifier comes from application/wired (composition root).
 
 /**
  * Test-only bypass — enabled via SOCIAL_VERIFY_STUB=1 and never honored in
@@ -115,7 +116,7 @@ function isValidProvider(provider: string): provider is SocialProvider {
  * Get OAuth configuration for a provider
  */
 export async function getOAuthConfig(req: HttpRequest, res: HttpResponse): Promise<void> {
-  const { provider } = req.params;
+  const provider = req.params.provider ?? '';
 
   if (!isValidProvider(provider)) {
     jsonResponse(res, 400, {
@@ -178,7 +179,7 @@ export async function customerSocialLogin(
   req: HttpRequest<Record<string, string>, unknown, SocialLoginBody>,
   res: HttpResponse,
 ): Promise<void> {
-  const { provider } = req.params;
+  const provider = req.params.provider ?? '';
   const { accessToken, idToken } = req.body;
 
   if (!isValidProvider(provider)) {
@@ -265,7 +266,7 @@ export async function merchantSocialLogin(
   req: HttpRequest<Record<string, string>, unknown, SocialLoginBody>,
   res: HttpResponse,
 ): Promise<void> {
-  const { provider } = req.params;
+  const provider = req.params.provider ?? '';
   const { accessToken, idToken } = req.body;
 
   if (!isValidProvider(provider)) {
@@ -370,7 +371,7 @@ export async function linkCustomerSocialAccount(
   req: HttpRequest<Record<string, string>, unknown, LinkAccountBody>,
   res: HttpResponse,
 ): Promise<void> {
-  const { provider } = req.params;
+  const provider = req.params.provider ?? '';
   const customerId = req.user?.id;
 
   if (!customerId) {
@@ -435,7 +436,7 @@ export async function linkCustomerSocialAccount(
  * Unlink a social account from a customer
  */
 export async function unlinkCustomerSocialAccount(req: HttpRequest, res: HttpResponse): Promise<void> {
-  const { provider } = req.params;
+  const provider = req.params.provider ?? '';
   const customerId = req.user?.id;
 
   if (!customerId) {

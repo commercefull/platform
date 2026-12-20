@@ -13,9 +13,9 @@ import { OrderItem } from '../../order/domain/entities/OrderItem';
 import { Money } from '../../order/domain/valueObjects/Money';
 import type { LoyaltyTier } from '../domain/entities/LoyaltyModel';
 
-jest.mock('../../../libs/jobs/cronScheduler', () => ({
+jest.mock('../../../libs/jobs/jobQueue', () => ({
   __esModule: true,
-  JobScheduler: { scheduleNotification: jest.fn(), schedule: jest.fn() },
+  enqueueJob: jest.fn(),
 }));
 
 const tier = (tierId: string, name: string): LoyaltyTier => ({ tierId, name }) as unknown as LoyaltyTier;

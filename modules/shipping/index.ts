@@ -5,6 +5,7 @@
 
 export * from './application/useCases';
 export * from './domain/repositories/ShippingRepository';
+export * from './domain/services/CarrierAdapter';
 export * from './domain/errors/ShippingErrors';
 export * from './domain/entities/ShippingRate';
 

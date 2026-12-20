@@ -7,6 +7,8 @@
 import { eventBus } from '../../../../libs/events/eventBus';
 import type { CreateShippingLabelInput, ShippingLabel, ShippingLabelPort } from '../../domain/repositories/ShippingLabelRepository';
 import type { ShippingCarrierPort } from '../../domain/repositories/ShippingConfigPorts';
+import type { CarrierAdapterRegistry, CarrierLabelResult, CarrierParcel } from '../../domain/services/CarrierAdapter';
+import type { ShippingCarrier } from '../../domain/entities/ShippingModel';
 import { ShippingCarrierNotFoundError, ShippingValidationError } from '../../domain/errors/ShippingErrors';
 
 export interface CreateLabelInput {
@@ -14,7 +16,8 @@ export interface CreateLabelInput {
   carrierService?: string;
   orderId?: string;
   fulfillmentId?: string;
-  trackingNumber: string;
+  /** Optional when the carrier has a live adapter — the adapter returns it. */
+  trackingNumber?: string;
   labelUrl?: string;
   labelFormat?: string;
   shipFromName?: string;
@@ -33,6 +36,7 @@ export class CreateShippingLabelUseCase {
   constructor(
     private readonly shippingLabelRepo: Pick<ShippingLabelPort, 'create'>,
     private readonly shippingCarrierRepo: Pick<ShippingCarrierPort, 'findById'>,
+    private readonly carrierAdapters?: CarrierAdapterRegistry,
   ) {}
 
   async execute(input: CreateLabelInput): Promise<ShippingLabel> {
@@ -45,12 +49,20 @@ export class CreateShippingLabelUseCase {
       throw new ShippingValidationError('Carrier is not active');
     }
 
+    // Live carrier path: purchase the label through the carrier adapter.
+    const labelResult = await this.purchaseCarrierLabel(input, carrier);
+
+    const trackingNumber = input.trackingNumber ?? labelResult?.trackingNumber;
+    if (!trackingNumber) {
+      throw new ShippingValidationError('Tracking number is required for manual labels');
+    }
+
     const labelInput: CreateShippingLabelInput = {
       shippingCarrierId: input.shippingCarrierId,
       carrierName: carrier.name,
       carrierService: input.carrierService,
-      trackingNumber: input.trackingNumber,
-      labelUrl: input.labelUrl,
+      trackingNumber,
+      labelUrl: input.labelUrl ?? labelResult?.labelUrl,
       labelFormat: input.labelFormat || 'PDF',
       orderId: input.orderId,
       fulfillmentId: input.fulfillmentId,
@@ -63,7 +75,7 @@ export class CreateShippingLabelUseCase {
       shipToCountry: input.shipToCountry,
       weight: input.weight,
       dimensions: input.dimensions,
-      shippingCost: input.shippingCost,
+      shippingCost: input.shippingCost ?? labelResult?.amountCents,
     };
 
     const label = await this.shippingLabelRepo.create(labelInput);
@@ -77,5 +89,25 @@ export class CreateShippingLabelUseCase {
     });
 
     return label;
+  }
+
+  /** Purchase the label through the registered carrier adapter when the carrier has live label support. */
+  private async purchaseCarrierLabel(input: CreateLabelInput, carrier: ShippingCarrier): Promise<CarrierLabelResult | undefined> {
+    const adapter = carrier.hasApiIntegration ? this.carrierAdapters?.get(carrier.code) : undefined;
+    if (!adapter?.capabilities.labels) return undefined;
+    return adapter.createLabel({
+      serviceCode: input.carrierService,
+      shipFrom: { name: input.shipFromName },
+      shipTo: {
+        name: input.shipToName,
+        street1: input.shipToAddressLine1,
+        city: input.shipToCity,
+        state: input.shipToState,
+        postalCode: input.shipToPostalCode,
+        country: input.shipToCountry ?? '',
+      },
+      parcel: { weight: input.weight, dimensions: input.dimensions as CarrierParcel['dimensions'] },
+      reference: input.orderId,
+    });
   }
 }

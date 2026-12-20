@@ -6,7 +6,7 @@
 import type { IContentNavigationRepository } from '../../../domain/repositories/ContentNavigationRepository';
 import type { ContentPublicationContext } from '../../../domain/repositories/ContentRepository';
 import { matchesContentScope } from '../../../domain/valueObjects/contentScope';
-import { ContentNavigationItem } from '../../../../../libs/db/types';
+import { ContentNavigationItem } from '../../../domain/entities/ContentModel';
 import { ContentValidationError } from '../../../domain/errors/ContentErrors';
 
 export class GetNavigationWithItemsQuery {

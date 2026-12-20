@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import { signToken, type JwtSignOptions } from './jwt';
 import type { HttpNext, HttpRequest, HttpResponse } from './http';
 
 jest.mock('./secrets', () => ({
@@ -41,8 +41,8 @@ const SECRET = (name: string) => `${name}-secret-key-at-least-32-characters`;
 const ORG_SECRET = SECRET('ORGANIZATION_JWT_SECRET');
 const CUSTOMER_SECRET = SECRET('CUSTOMER_JWT_SECRET');
 
-function sign(payload: Record<string, unknown>, secret = ORG_SECRET, opts: jwt.SignOptions = {}): string {
-  return jwt.sign(payload, secret, { algorithm: 'HS256', ...opts });
+function sign(payload: Record<string, unknown>, secret = ORG_SECRET, opts: JwtSignOptions = {}): string {
+  return signToken(payload, secret, { algorithm: 'HS256', ...opts });
 }
 
 function createRes() {
@@ -68,7 +68,7 @@ const next = () => jest.fn() as unknown as HttpNext;
 
 describe('libs/auth security controls (AUTH-08)', () => {
   it('should authenticate Bearer JWT on /admin even when Accept is */*', async () => {
-    const token = jwt.sign({ id: 'admin-1', role: 'ADMIN', tokenUse: 'access' }, 'ADMIN_JWT_SECRET-secret-key-at-least-32-characters', {
+    const token = signToken({ id: 'admin-1', role: 'ADMIN', tokenUse: 'access' }, 'ADMIN_JWT_SECRET-secret-key-at-least-32-characters', {
       algorithm: 'HS256',
     });
     const req = {
@@ -114,7 +114,7 @@ describe('verifyAccessJwt', () => {
   });
 
   it('should reject string payloads', () => {
-    const token = jwt.sign('plain-string-payload', ORG_SECRET, { algorithm: 'HS256' });
+    const token = signToken('plain-string-payload', ORG_SECRET, { algorithm: 'HS256' });
     expect(() => verifyAccessJwt(token, ORG_SECRET)).toThrow();
   });
 
@@ -269,7 +269,7 @@ describe('session middleware paths', () => {
   it('should redirect to login when no session cookie exists', async () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq(), res, next());
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 
   it('should clear the cookie and redirect when the session is gone', async () => {
@@ -277,7 +277,7 @@ describe('session middleware paths', () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq({ cf_session: 'gone' }), res, next());
     expect(res.clearCookie).toHaveBeenCalled();
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 
   it('should redirect when the session user type does not match', async () => {
@@ -285,7 +285,7 @@ describe('session middleware paths', () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq({ cf_session: 's' }), res, next());
     expect(res.clearCookie).toHaveBeenCalled();
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 
   it('should attach the session user and call next on a valid session', async () => {
@@ -326,7 +326,7 @@ describe('session middleware paths', () => {
     const res = createRes();
     await isAdminLoggedIn(htmlReq({ cf_session: 's' }), res, next());
     expect(res.clearCookie).toHaveBeenCalled();
-    expect(res.redirect).toHaveBeenCalledWith('/admin/login');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/admin/login');
   });
 });
 
@@ -354,7 +354,7 @@ describe('isCustomerLoggedIn', () => {
   it('should redirect to /signin on browser requests without a session', async () => {
     const res = createRes();
     await isCustomerLoggedIn(createReq({ headers: { accept: 'text/html' } }), res, next());
-    expect(res.redirect).toHaveBeenCalledWith('/signin');
+    expect(res.redirect).toHaveBeenCalledWith(302, '/signin');
   });
 });
 

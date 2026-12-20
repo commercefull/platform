@@ -7,7 +7,7 @@ import { jsonResponse } from 'libs/apiResponse';
  */
 
 import type { HttpRequest, HttpResponse } from 'libs/http';
-import { CustomerAddress } from '../../../../libs/db/types';
+import { CustomerAddressRecord as CustomerAddress } from '../../domain/entities/CustomerModel';
 import type { AddressType } from '../../domain/entities/Customer';
 
 import { RegisterCustomerCommand } from '../../application/useCases/RegisterCustomer';

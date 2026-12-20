@@ -7,7 +7,7 @@
  */
 
 import { eventBus } from '../../../../libs/events/eventBus';
-import { JobScheduler } from '../../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../../libs/jobs/jobQueue';
 import { query } from '../../../../libs/db';
 import type { AutomationActionEffects, NotificationScheduleInput } from '../../domain/services/ActionExecutor';
 
@@ -17,7 +17,7 @@ export class AutomationActionEffectsImpl implements AutomationActionEffects {
   }
 
   async scheduleNotification(input: NotificationScheduleInput): Promise<void> {
-    await JobScheduler.scheduleNotification(input);
+    await enqueueJob('notification', input);
   }
 
   async addCustomerTag(customerId: string, tag: string): Promise<void> {

@@ -4,7 +4,7 @@
  */
 
 import { eventBus } from '../../../libs/events/eventBus';
-import type { LoyaltyTier, LoyaltyPoints, LoyaltyReward, LoyaltyRedemption } from '../../../libs/db/types';
+import type { LoyaltyTier, LoyaltyPoints, LoyaltyReward, LoyaltyRedemption } from '../domain/entities/LoyaltyModel';
 import type { CheckPointsBalanceUseCase } from '../application/useCases/CheckPointsBalance';
 import type { CreateRewardUseCase } from '../application/useCases/CreateReward';
 import type { RedeemPointsUseCase } from '../application/useCases/RedeemPoints';

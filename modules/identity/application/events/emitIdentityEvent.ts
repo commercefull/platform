@@ -5,7 +5,12 @@
  */
 
 import { eventBus } from '../../../../libs/events/eventBus';
-import { CustomerLoginEvent, OrganizationLoginEvent, OrganizationRegisteredEvent, TokenRefreshedEvent } from './IdentityEvents';
+import {
+  CustomerLoginEvent,
+  OrganizationLoginEvent,
+  OrganizationRegisteredEvent,
+  TokenRefreshedEvent,
+} from '../../domain/events/IdentityEvents';
 
 // ============================================================================
 // Customer Events

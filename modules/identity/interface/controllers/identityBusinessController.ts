@@ -2,9 +2,9 @@ import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
 
 import { generateAccessToken, verifyAccessToken } from '../../utils/jwtHelpers';
-import { JobScheduler } from '../../../../libs/jobs/cronScheduler';
+import { enqueueJob } from '../../../../libs/jobs/jobQueue';
 import type { CredentialSubjectPort } from '../../application/ports/CredentialSubjectPort';
-import { emitOrganizationLogin, emitOrganizationRegistered } from '../../domain/events/emitIdentityEvent';
+import { emitOrganizationLogin, emitOrganizationRegistered } from '../../application/events/emitIdentityEvent';
 import {
   orgCredentialPort,
   logoutSessionUseCase,
@@ -349,7 +349,7 @@ export const requestPasswordReset = async (
   const resetToken = await orgPort.createPasswordResetToken(subject.id);
 
   // Send password reset email
-  await JobScheduler.scheduleEmail({
+  await enqueueJob('email', {
     to: email,
     subject: 'Password Reset Request',
     template: 'password-reset',

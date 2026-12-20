@@ -1,4 +1,4 @@
-import { cookieResponse, redirectResponse, setStatus } from 'libs/apiResponse';
+import { clearCookieResponse, cookieResponse, redirectResponse, setStatus } from 'libs/apiResponse';
 import { logger } from '../../../../libs/logger';
 import type { HttpRequest, HttpRequestBody, HttpResponse } from 'libs/http';
 import { compareString } from '../../../../libs/hash';
@@ -158,14 +158,14 @@ export const postAdminLogout = async (req: HttpRequest, res: HttpResponse) => {
     }
 
     // Clear session cookie with matching attributes
-    res.clearCookie(SESSION_COOKIE_NAME, cookieOpts);
+    clearCookieResponse(res, SESSION_COOKIE_NAME, cookieOpts);
 
     // Redirect to login page
     redirectResponse(res, '/admin/login');
   } catch (error) {
     logger.warn('Error:', error);
 
-    res.clearCookie(SESSION_COOKIE_NAME, cookieOpts);
+    clearCookieResponse(res, SESSION_COOKIE_NAME, cookieOpts);
     redirectResponse(res, '/admin/login');
   }
 };

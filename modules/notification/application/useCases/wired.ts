@@ -6,8 +6,10 @@
 
 import notificationConfigRepository from '../../infrastructure/repositories/NotificationConfigRepository';
 import notificationDataRepository from '../../infrastructure/repositories/NotificationDataRepository';
+import { notificationDeliveryService } from '../../infrastructure/services/NotificationDeliveryService';
 
 import { GetNotificationDeliveryLogsUseCase } from './GetNotificationDeliveryLogs';
+import { GetNotificationsUseCase } from './GetNotifications';
 import { GetTemplateTranslationsUseCase } from './GetTemplateTranslations';
 
 import { ManageNotificationBatchesUseCase } from './ManageNotificationBatches';
@@ -22,6 +24,7 @@ import { ManageNotificationRecordsUseCase } from './ManageNotificationRecords';
 import { ManageStorefrontNotificationsUseCase } from './ManageStorefrontNotifications';
 import { RegisterNotificationDeviceUseCase } from './RegisterNotificationDevice';
 import { SendNotificationBatchUseCase } from './SendNotificationBatch';
+import { SendNotificationUseCase } from './SendNotification';
 
 import { UpsertTemplateTranslationUseCase } from './UpsertTemplateTranslation';
 
@@ -48,11 +51,26 @@ export const sendNotificationBatchUseCase = new SendNotificationBatchUseCase(
 
 export const upsertTemplateTranslationUseCase = new UpsertTemplateTranslationUseCase(notificationConfigRepository.templateTranslations);
 
-import { GetNotificationsUseCase } from './GetNotifications';
-import { SendNotificationUseCase } from './SendNotification';
+const channelNotificationSender = {
+  async send(params: {
+    channel: 'email' | 'sms' | 'push' | 'in_app';
+    recipientId: string;
+    subject?: string;
+    content: string;
+    data?: Record<string, unknown>;
+  }): Promise<void> {
+    const result = await notificationDeliveryService.deliver({
+      notificationId: 'adhoc',
+      channel: params.channel,
+      userId: params.recipientId,
+      userType: 'customer',
+      title: params.subject ?? '',
+      content: params.content,
+      data: params.data,
+    });
+    if (!result.delivered) throw new Error(result.error ?? 'Notification delivery failed');
+  },
+};
 
 export const getNotificationsUseCase = new GetNotificationsUseCase(notificationDataRepository.notifications);
-export const sendNotificationUseCase = new SendNotificationUseCase(
-  notificationDataRepository.notifications,
-  notificationDataRepository.notifications,
-);
+export const sendNotificationUseCase = new SendNotificationUseCase(notificationDataRepository.notifications, channelNotificationSender);

@@ -3,7 +3,7 @@
  */
 
 import { eventBus } from '../../../../libs/events/eventBus';
-import type { InventoryLocation } from '../../../../libs/db/types';
+import type { InventoryLocationRecord as InventoryLocation } from '../../domain/entities/InventoryModel';
 import { AdjustStockUseCase, type AdjustStockLocationPort } from './AdjustStock';
 import { InventoryLocationNotFoundError, InventoryValidationError } from '../../domain/errors/InventoryErrors';
 

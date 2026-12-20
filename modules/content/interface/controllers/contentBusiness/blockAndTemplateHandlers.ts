@@ -1,6 +1,6 @@
 import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
-import type { ContentBlockType } from '../../../../../libs/db/types';
+import type { ContentBlockType } from '../../../domain/entities/ContentModel';
 import {
   reorderPageBlocksUseCase,
   createTemplateUseCase,

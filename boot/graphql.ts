@@ -46,7 +46,7 @@ import { getGraphQLValidationRules } from '../libs/graphqlSecurity';
 import { persistedQueryStore, initPersistedQueries } from '../libs/persistedQueries';
 
 import { getSecret } from '../libs/secrets';
-import jwt from 'jsonwebtoken';
+import { decodeToken } from '../libs/jwt';
 
 const CUSTOMER_JWT_SECRET = getSecret('CUSTOMER_JWT_SECRET');
 const ORGANIZATION_JWT_SECRET = getSecret('ORGANIZATION_JWT_SECRET');
@@ -86,7 +86,7 @@ async function buildContext({ req }: ExpressContextFunctionArgument): Promise<Gr
    * trial-verifying every realm secret. Legacy tokens fall through the loop.
    */
   const resolveJwtUser = async (token: string): Promise<GraphQLContext['user'] | undefined> => {
-    const hint = (jwt.decode(token) as { realm?: string } | null)?.realm;
+    const hint = decodeToken<{ realm?: string }>(token)?.realm;
     const realms = hint ? [...JWT_REALMS.filter(r => r.realm === hint), ...JWT_REALMS.filter(r => r.realm !== hint)] : JWT_REALMS;
     for (const { secret, realm } of realms) {
       try {

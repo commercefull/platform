@@ -1,6 +1,5 @@
 import { jsonResponse } from 'libs/apiResponse';
 import type { HttpRequest, HttpResponse } from 'libs/http';
-import { query, queryOne } from '../../../../libs/db';
 import { resolveOrganizationId } from '../../../../libs/rbac/middleware';
 import {
   createReturnRequestUseCase,
@@ -17,6 +16,7 @@ import {
   getStoreCreditLedgerUseCase,
   debitStoreCreditUseCase,
 } from '../../application/useCases/wired';
+import { orderDataRepository } from '../../../order/application/wired';
 import { parsePagination } from 'libs/validation';
 
 class ReturnController {
@@ -89,13 +89,12 @@ class ReturnController {
     const mapReason = (r: string): string =>
       reasonMap[r] || (['productNotAsDescribed', 'wrongProduct', 'damaged', 'expired', 'other'].includes(r) ? r : 'other');
     // Look up orderItem IDs for the order if needed
-    let orderItems: { orderItemId: string; productId?: string }[] = [];
+    let orderItems: { orderItemId: string; productId: string | undefined }[] = [];
     if (body.orderId) {
-      orderItems =
-        (await query<{ orderItemId: string; productId?: string }[]>(
-          'SELECT "orderItemId", "productId" FROM "orderItem" WHERE "orderId" = $1 ORDER BY "createdAt" ASC',
-          [body.orderId],
-        )) || [];
+      orderItems = (await orderDataRepository.commands.getOrderItems(body.orderId)).map(i => ({
+        orderItemId: i.orderItemId,
+        productId: i.productId,
+      }));
     }
     const items = (body.items || []).map((item, idx) => {
       let orderItemId = item.orderItemId || item.productId || '';
@@ -105,7 +104,7 @@ class ReturnController {
         if (matched) {
           orderItemId = matched.orderItemId;
         } else if (idx < orderItems.length) {
-          orderItemId = orderItems[idx].orderItemId;
+          orderItemId = orderItems[idx]?.orderItemId ?? orderItemId;
         }
       }
       return {
@@ -118,8 +117,8 @@ class ReturnController {
     // Look up customerId from the order if not provided
     let customerId = body.customerId || '';
     if (!customerId && body.orderId) {
-      const order = await queryOne<{ customerId: string }>('SELECT "customerId" FROM "order" WHERE "orderId" = $1', [body.orderId]);
-      if (order) {
+      const order = await orderDataRepository.commands.findById(body.orderId);
+      if (order?.customerId) {
         customerId = order.customerId;
       }
     }
