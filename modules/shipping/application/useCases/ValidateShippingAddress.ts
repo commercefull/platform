@@ -36,38 +36,43 @@ export class ValidateShippingAddressUseCase {
     if (!address.street1) messages.push('Street address is required');
     if (!address.city) messages.push('City is required');
     if (!address.country) messages.push('Country is required');
-
-    if (address.country) {
-      const metadata = getCountryAddressMetadata(address.country);
-      if (metadata.requiredFields.includes('administrativeArea') && !address.state) {
-        messages.push(`${this.adminAreaLabel(metadata.adminAreaLabel)} is required for this country`);
-      }
-      if (metadata.requiredFields.includes('postalCode') && !address.postalCode) {
-        messages.push('Postal code is required for this country');
-      }
-      if (metadata.postalCodePattern && address.postalCode && !metadata.postalCodePattern.test(address.postalCode)) {
-        messages.push(`Postal code format is invalid${metadata.postalCodeHint ? ` (${metadata.postalCodeHint})` : ''}`);
-      }
-    }
+    if (address.country) this.applyCountryRules(address, messages);
 
     // Live carrier path: merge carrier-side address validation when supported.
-    let normalizedAddress = messages.length === 0 ? address : undefined;
-    const adapter = carrierCode ? this.carrierAdapters?.get(carrierCode) : undefined;
-    if (adapter?.capabilities.addressValidation) {
-      const carrierResult = await adapter.validateAddress({ ...address });
+    const carrierResult = await this.applyCarrierValidation(address, carrierCode);
+    if (carrierResult) {
       messages.push(...carrierResult.messages);
-      if (carrierResult.valid && carrierResult.normalizedAddress) {
-        normalizedAddress = { ...address, ...carrierResult.normalizedAddress };
-      } else if (!carrierResult.valid) {
-        normalizedAddress = undefined;
+      if (!carrierResult.valid && carrierResult.messages.length === 0) {
+        messages.push('Address rejected by carrier validation');
       }
     }
 
-    return {
-      valid: messages.length === 0,
-      normalizedAddress,
-      messages,
-    };
+    const valid = messages.length === 0 && (carrierResult?.valid ?? true);
+    const normalizedAddress = valid ? { ...address, ...carrierResult?.normalizedAddress } : undefined;
+
+    return { valid, normalizedAddress, messages };
+  }
+
+  private applyCountryRules(address: ShippingAddressInput, messages: string[]): void {
+    const metadata = getCountryAddressMetadata(address.country);
+    if (metadata.requiredFields.includes('administrativeArea') && !address.state) {
+      messages.push(`${this.adminAreaLabel(metadata.adminAreaLabel)} is required for this country`);
+    }
+    if (metadata.requiredFields.includes('postalCode') && !address.postalCode) {
+      messages.push('Postal code is required for this country');
+    }
+    if (metadata.postalCodePattern && address.postalCode && !metadata.postalCodePattern.test(address.postalCode)) {
+      messages.push(`Postal code format is invalid${metadata.postalCodeHint ? ` (${metadata.postalCodeHint})` : ''}`);
+    }
+  }
+
+  private async applyCarrierValidation(
+    address: ShippingAddressInput,
+    carrierCode?: string,
+  ): Promise<{ valid: boolean; normalizedAddress?: Partial<ShippingAddressInput>; messages: string[] } | null> {
+    const adapter = carrierCode ? this.carrierAdapters?.get(carrierCode) : undefined;
+    if (!adapter?.capabilities.addressValidation) return null;
+    return adapter.validateAddress({ ...address });
   }
 
   private adminAreaLabel(label: string): string {
