@@ -6,7 +6,12 @@
 
 import { eventBus } from '../../../libs/events/eventBus';
 import { query } from '../../../libs/db';
-import type { ShippingCarrier, ShippingMethodRecord as ShippingMethod, ShippingZoneRecord as ShippingZone, ShippingRateRecord as ShippingRate } from '../domain/entities/ShippingModel';
+import type {
+  ShippingCarrier,
+  ShippingMethodRecord as ShippingMethod,
+  ShippingZoneRecord as ShippingZone,
+  ShippingRateRecord as ShippingRate,
+} from '../domain/entities/ShippingModel';
 import type { ShippingLabel } from '../domain/repositories/ShippingLabelRepository';
 import type {
   ShippingCarrierPort,

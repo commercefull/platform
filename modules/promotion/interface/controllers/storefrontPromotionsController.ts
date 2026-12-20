@@ -11,9 +11,7 @@ export const getPromotionsPage = async (req: HttpRequest, res: HttpResponse): Pr
     .sort((a, b) => b.priority - a.priority || b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 20);
 
-  const couponsResult = (
-    await manageCouponsUseCase.findActiveCoupons(undefined, { limit: 20, orderBy: 'createdAt', direction: 'DESC' })
-  )
+  const couponsResult = (await manageCouponsUseCase.findActiveCoupons(undefined, { limit: 20, orderBy: 'createdAt', direction: 'DESC' }))
     .filter(c => c.maxUsage == null || c.maxUsage > c.usageCount)
     .map(c => ({
       ...c,

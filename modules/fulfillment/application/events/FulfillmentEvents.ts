@@ -5,17 +5,9 @@
  */
 
 import { eventBus } from '../../../../libs/events/eventBus';
-import type {
-  FulfillmentCreatedEvent,
-  FulfillmentDeliveredEvent,
-  FulfillmentShippedEvent,
-} from '../../domain/events/FulfillmentEvents';
+import type { FulfillmentCreatedEvent, FulfillmentDeliveredEvent, FulfillmentShippedEvent } from '../../domain/events/FulfillmentEvents';
 
-export type {
-  FulfillmentCreatedEvent,
-  FulfillmentDeliveredEvent,
-  FulfillmentShippedEvent,
-} from '../../domain/events/FulfillmentEvents';
+export type { FulfillmentCreatedEvent, FulfillmentDeliveredEvent, FulfillmentShippedEvent } from '../../domain/events/FulfillmentEvents';
 
 export function emitFulfillmentCreated(payload: FulfillmentCreatedEvent): void {
   eventBus.emit('fulfillment.created', payload);

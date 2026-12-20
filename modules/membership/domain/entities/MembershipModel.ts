@@ -20,7 +20,8 @@ export type MembershipBenefitRecord = {
   rules: unknown | null;
   createdAt: Date;
   updatedAt: Date;
-  createdBy: string | null;};
+  createdBy: string | null;
+};
 
 export type MembershipSubscriptionRecord = {
   membershipSubscriptionId: string;
@@ -42,4 +43,5 @@ export type MembershipSubscriptionRecord = {
   billingCycleOverride: string | null;
   paymentMethodId: string | null;
   notes: string | null;
-  createdBy: string | null;};
+  createdBy: string | null;
+};

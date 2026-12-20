@@ -218,7 +218,6 @@ export type ContentRedirect = {
   updatedBy: string | null;
 };
 
-
 export type ContentPageVersion = {
   contentPageVersionId: string;
   contentPageId: string;
@@ -230,7 +229,8 @@ export type ContentPageVersion = {
   customFields: unknown | null;
   comment: string | null;
   createdAt: Date;
-  createdBy: string | null;};
+  createdBy: string | null;
+};
 
 export type ContentPageTranslation = {
   contentPageTranslationId: string;
@@ -252,7 +252,8 @@ export type ContentPageTranslation = {
   translationSource: string | null;
   isApproved: boolean;
   isPublished: boolean;
-  publishedAt: Date | null;};
+  publishedAt: Date | null;
+};
 
 export type ContentCategorization = {
   contentCategorizationId: string;
@@ -260,7 +261,8 @@ export type ContentCategorization = {
   updatedAt: Date;
   contentPageId: string;
   categoryId: string;
-  isPrimary: boolean;};
+  isPrimary: boolean;
+};
 
 export type ContentMediaUsage = {
   contentMediaUsageId: string;
@@ -269,7 +271,8 @@ export type ContentMediaUsage = {
   entityId: string;
   field: string | null;
   sortOrder: number | null;
-  createdAt: Date;};
+  createdAt: Date;
+};
 
 export type ContentPage = {
   contentPageId: string;
@@ -301,4 +304,5 @@ export type ContentPage = {
   updatedAt: Date;
   createdBy: string | null;
   updatedBy: string | null;
-  publishedBy: string | null;};
+  publishedBy: string | null;
+};

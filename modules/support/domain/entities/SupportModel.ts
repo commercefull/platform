@@ -21,7 +21,8 @@ export type SupportAttachmentRecord = {
   isScanned: boolean | null;
   isSafe: boolean | null;
   metadata: unknown | null;
-  createdAt: Date | null;};
+  createdAt: Date | null;
+};
 
 export type SupportFaqArticleRecord = {
   faqArticleId: string;
@@ -48,4 +49,5 @@ export type SupportFaqArticleRecord = {
   lastEditedBy: string | null;
   metadata: unknown | null;
   createdAt: Date | null;
-  updatedAt: Date | null;};
+  updatedAt: Date | null;
+};

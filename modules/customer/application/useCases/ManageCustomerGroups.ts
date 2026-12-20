@@ -1,4 +1,7 @@
-import type { CustomerGroupRecord as CustomerGroup, CustomerGroupMembershipRecord as CustomerGroupMembership } from '../../domain/entities/CustomerModel';
+import type {
+  CustomerGroupRecord as CustomerGroup,
+  CustomerGroupMembershipRecord as CustomerGroupMembership,
+} from '../../domain/entities/CustomerModel';
 import type { CustomerRepository } from '../../domain/repositories/CustomerRepository';
 
 export type CustomerGroupCreateParams = Omit<CustomerGroup, 'customerGroupId' | 'createdAt' | 'updatedAt' | 'deletedAt'>;

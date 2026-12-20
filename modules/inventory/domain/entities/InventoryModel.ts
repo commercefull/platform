@@ -25,7 +25,8 @@ export type InventoryLocationRecord = {
   expiryDate: Date | null;
   receivedDate: Date | null;
   status: 'available' | 'reserved' | 'damaged' | 'quarantine' | 'expired' | 'pending';
-  lastCountDate: Date | null;};
+  lastCountDate: Date | null;
+};
 
 export type InventoryTransactionRecord = {
   inventoryTransactionId: string;
@@ -47,7 +48,8 @@ export type InventoryTransactionRecord = {
   expiryDate: Date | null;
   notes: string | null;
   status: 'pending' | 'completed' | 'cancelled' | 'rejected';
-  reason: string | null;};
+  reason: string | null;
+};
 
 export type InventoryTransactionType = {
   inventoryTransactionTypeId: string;
@@ -59,4 +61,5 @@ export type InventoryTransactionType = {
   affectsAvailable: boolean;
   direction: 'in' | 'out' | 'transfer' | 'adjust';
   requiresApproval: boolean;
-  requiresDocumentation: boolean;};
+  requiresDocumentation: boolean;
+};

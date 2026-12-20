@@ -76,7 +76,6 @@ export type CustomerAddressRecord = {
   name: string | null;
 };
 
-
 export type CustomerGroupRecord = {
   customerGroupId: string;
   createdAt: Date;
@@ -89,7 +88,8 @@ export type CustomerGroupRecord = {
   sortOrder: number;
   discountPercent: string | null;
   createdBy: string | null;
-  deletedAt: Date | null;};
+  deletedAt: Date | null;
+};
 
 export type CustomerGroupMembershipRecord = {
   customerGroupMembershipId: string;
@@ -100,4 +100,5 @@ export type CustomerGroupMembershipRecord = {
   isActive: boolean;
   expiresAt: Date | null;
   addedBy: string | null;
-  deletedAt: Date | null;};
+  deletedAt: Date | null;
+};

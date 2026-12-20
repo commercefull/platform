@@ -102,7 +102,10 @@ export function createUpgradeMembershipRepository(): jest.Mocked<ConstructorPara
 // Domain row factories
 // ---------------------------------------------------------------------------
 
-import type { MembershipBenefitRecord as MembershipBenefit, MembershipSubscriptionRecord as MembershipSubscription } from '../domain/entities/MembershipModel';
+import type {
+  MembershipBenefitRecord as MembershipBenefit,
+  MembershipSubscriptionRecord as MembershipSubscription,
+} from '../domain/entities/MembershipModel';
 import type { MembershipPlan, MembershipPlanBenefit } from '../domain/repositories/MembershipRepository';
 
 export function createMembershipPlan(overrides: Partial<MembershipPlan> = {}): MembershipPlan {

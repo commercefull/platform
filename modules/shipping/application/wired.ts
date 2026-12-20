@@ -63,11 +63,7 @@ export const manageShippingMethodsUseCase = new ManageShippingMethodsUseCase(shi
 export const manageShippingRatesUseCase = new ManageShippingRatesUseCase(shippingConfigRepository.rates);
 export const manageShippingZonesLookupUseCase = new ManageShippingZonesLookupUseCase(shippingConfigRepository.zones);
 export const manageShippingMethodsAdminUseCase = new ManageShippingMethodsAdminUseCase(shippingConfigRepository.methods);
-export const trackShipmentUseCase = new TrackShipmentUseCase(
-  shippingLabelRepo,
-  shippingConfigRepository.carriers,
-  carrierAdapterRegistry,
-);
+export const trackShipmentUseCase = new TrackShipmentUseCase(shippingLabelRepo, shippingConfigRepository.carriers, carrierAdapterRegistry);
 export const voidShippingLabelUseCase = new VoidShippingLabelUseCase(
   shippingLabelRepo,
   shippingConfigRepository.carriers,

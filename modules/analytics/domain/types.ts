@@ -128,7 +128,6 @@ export interface AnalyticsReportDashboard {
   updatedAt: Date;
 }
 
-
 export type AnalyticsSalesDaily = {
   analyticsSalesDailyId: string;
   organizationId: string | null;
@@ -158,7 +157,8 @@ export type AnalyticsSalesDaily = {
   paymentSuccessRate: string | null;
   computedAt: Date | null;
   createdAt: Date | null;
-  updatedAt: Date | null;};
+  updatedAt: Date | null;
+};
 
 export type AnalyticsSearchQuery = {
   analyticsSearchQueryId: string;
@@ -180,4 +180,5 @@ export type AnalyticsSearchQuery = {
   refinementCount: number | null;
   exitCount: number | null;
   createdAt: Date | null;
-  updatedAt: Date | null;};
+  updatedAt: Date | null;
+};

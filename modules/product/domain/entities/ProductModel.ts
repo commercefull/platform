@@ -67,7 +67,8 @@ export type ProductRecord = {
   platformVisible: boolean | null;
   createdBy: string | null;
   updatedBy: string | null;
-  brandId: string | null;};
+  brandId: string | null;
+};
 
 export type ProductAttributeOptionRecord = {
   productAttributeOptionId: string;
@@ -77,4 +78,5 @@ export type ProductAttributeOptionRecord = {
   position: number;
   isDefault: boolean;
   createdAt: Date;
-  updatedAt: Date;};
+  updatedAt: Date;
+};

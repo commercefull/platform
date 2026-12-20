@@ -13,12 +13,7 @@
 import crypto from 'crypto';
 import { decodeTokenHeader, verifyToken, type JwtPayload } from '../../../../libs/jwt';
 import { OidcProvider, OidcClaimMapping } from '../../domain/entities/OidcProvider';
-import type {
-  OidcDiscoveryDocument,
-  OidcTokenExchangePort,
-  OidcTokens,
-  OidcUserInfo,
-} from '../../domain/services/OidcTokenExchange';
+import type { OidcDiscoveryDocument, OidcTokenExchangePort, OidcTokens, OidcUserInfo } from '../../domain/services/OidcTokenExchange';
 import { OidcTokenError, OidcDiscoveryError } from '../../domain/errors/SsoErrors';
 import { safeFetch, readBodyWithLimit } from '../../../../libs/safeFetch';
 
@@ -36,9 +31,6 @@ interface OidcJwk {
   y?: string;
   crv?: string;
 }
-
-
-
 
 export class OidcTokenExchange implements OidcTokenExchangePort {
   private discoveryCache: Map<string, { doc: OidcDiscoveryDocument; fetchedAt: Date }> = new Map();

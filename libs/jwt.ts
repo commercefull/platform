@@ -35,7 +35,11 @@ export interface JwtVerifyOptions {
   ignoreNotBefore?: boolean;
 }
 
-export function signToken(payload: JwtPayload | Record<string, unknown> | string | Buffer, secret: JwtSecret, options: JwtSignOptions = {}): string {
+export function signToken(
+  payload: JwtPayload | Record<string, unknown> | string | Buffer,
+  secret: JwtSecret,
+  options: JwtSignOptions = {},
+): string {
   return jwt.sign(payload as JwtPayload, secret as jwt.Secret, options as jwt.SignOptions);
 }
 

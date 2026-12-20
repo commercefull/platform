@@ -68,7 +68,6 @@ export interface PromotionAction {
   sortOrder: number;
 }
 
-
 export type PromotionCart = {
   cartPromotionId: string;
   createdAt: Date;
@@ -84,7 +83,8 @@ export type PromotionCart = {
   appliedBy: string | null;
   appliedAt: Date;
   status: 'active' | 'removed' | 'expired' | 'invalid';
-  validUntil: Date | null;};
+  validUntil: Date | null;
+};
 
 export type PromotionCategory = {
   categoryPromotionId: string;
@@ -98,7 +98,8 @@ export type PromotionCategory = {
   isDisplayedOnCategoryPage: boolean;
   isDisplayedOnProductPage: boolean;
   createdAt: Date;
-  updatedAt: Date;};
+  updatedAt: Date;
+};
 
 export type PromotionProductDiscount = {
   promotionProductDiscountId: string;
@@ -124,4 +125,5 @@ export type PromotionProductDiscount = {
   badgeStyle: unknown | null;
   organizationId: string | null;
   createdAt: Date;
-  updatedAt: Date;};
+  updatedAt: Date;
+};
