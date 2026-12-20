@@ -104,7 +104,7 @@ class ReturnController {
         if (matched) {
           orderItemId = matched.orderItemId;
         } else if (idx < orderItems.length) {
-          orderItemId = orderItems[idx].orderItemId;
+          orderItemId = orderItems[idx]?.orderItemId ?? orderItemId;
         }
       }
       return {

@@ -51,10 +51,6 @@ export function recoverDurableJobs(): Promise<number> {
   return queue.recover(handlers);
 }
 
-export function getJobQueueStats(): { queueSize: number; activeJobs: number } {
-  return { queueSize: queue.getQueueSize(), activeJobs: queue.getActiveJobs() };
-}
-
 /** Best-effort drain of in-flight async jobs before process exit. */
 export function shutdownJobQueue(): Promise<void> {
   return queue.shutdown();

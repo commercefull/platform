@@ -6,8 +6,10 @@
 
 import notificationConfigRepository from '../../infrastructure/repositories/NotificationConfigRepository';
 import notificationDataRepository from '../../infrastructure/repositories/NotificationDataRepository';
+import { notificationDeliveryService } from '../../infrastructure/services/NotificationDeliveryService';
 
 import { GetNotificationDeliveryLogsUseCase } from './GetNotificationDeliveryLogs';
+import { GetNotificationsUseCase } from './GetNotifications';
 import { GetTemplateTranslationsUseCase } from './GetTemplateTranslations';
 
 import { ManageNotificationBatchesUseCase } from './ManageNotificationBatches';
@@ -22,6 +24,7 @@ import { ManageNotificationRecordsUseCase } from './ManageNotificationRecords';
 import { ManageStorefrontNotificationsUseCase } from './ManageStorefrontNotifications';
 import { RegisterNotificationDeviceUseCase } from './RegisterNotificationDevice';
 import { SendNotificationBatchUseCase } from './SendNotificationBatch';
+import { SendNotificationUseCase } from './SendNotification';
 
 import { UpsertTemplateTranslationUseCase } from './UpsertTemplateTranslation';
 
@@ -47,10 +50,6 @@ export const sendNotificationBatchUseCase = new SendNotificationBatchUseCase(
 );
 
 export const upsertTemplateTranslationUseCase = new UpsertTemplateTranslationUseCase(notificationConfigRepository.templateTranslations);
-
-import { GetNotificationsUseCase } from './GetNotifications';
-import { SendNotificationUseCase } from './SendNotification';
-import { notificationDeliveryService } from '../../infrastructure/services/NotificationDeliveryService';
 
 const channelNotificationSender = {
   async send(params: {

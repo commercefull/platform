@@ -134,16 +134,20 @@ export const scheduledJobs: ScheduledJobDefinition[] = [
               sent++;
             } else {
               // Leave unsent for the next tick; give up after MAX_DELIVERY_ATTEMPTS.
-              const metadata = (
-                notification.metadata && typeof notification.metadata === 'object' ? notification.metadata : {}
-              ) as Record<string, unknown>;
+              const metadata = (notification.metadata && typeof notification.metadata === 'object' ? notification.metadata : {}) as Record<
+                string,
+                unknown
+              >;
               const attempts = (typeof metadata.deliveryAttempts === 'number' ? metadata.deliveryAttempts : 0) + 1;
               if (attempts >= MAX_DELIVERY_ATTEMPTS) {
                 logger.warn('[cron] notification-sender: delivery attempts exhausted', {
                   notificationId: notification.notificationId,
                   error: result.error,
                 });
-                await repo.markAsSent(notification.notificationId);
+                await repo.update(notification.notificationId, {
+                  sentAt: new Date(),
+                  metadata: { ...metadata, deliveryAttempts: attempts, deliveryStatus: 'failed', lastError: result.error },
+                });
               } else {
                 logger.warn('[cron] notification-sender: delivery deferred', {
                   notificationId: notification.notificationId,

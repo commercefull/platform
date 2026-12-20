@@ -1,4 +1,4 @@
-import { redirectResponse } from 'libs/apiResponse';
+import { clearCookieResponse, redirectResponse } from 'libs/apiResponse';
 /**
  * Storefront Customer Authentication Controller
  * Handles login, signup, profile, and logout for customers
@@ -268,12 +268,12 @@ export const signOut = async (req: HttpRequest, res: HttpResponse): Promise<void
       });
     }
 
-    res.clearCookie('sesId', cookieOpts);
+    clearCookieResponse(res, 'sesId', cookieOpts);
     redirectResponse(res, '/');
   } catch (error: unknown) {
     logger.warn('Error:', error);
 
-    res.clearCookie('sesId', cookieOpts);
+    clearCookieResponse(res, 'sesId', cookieOpts);
     redirectResponse(res, '/');
   }
 };

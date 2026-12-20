@@ -64,23 +64,28 @@ export default [
             },
             {
               name: 'jsonwebtoken',
-              message: 'Import JWT helpers from libs/jwt (signToken, verifyToken, decodeToken, decodeTokenHeader). Direct jsonwebtoken imports are only allowed in libs/jwt.ts.',
+              message:
+                'Import JWT helpers from libs/jwt (signToken, verifyToken, decodeToken, decodeTokenHeader). Direct jsonwebtoken imports are only allowed in libs/jwt.ts.',
             },
             {
               name: 'pg',
-              message: 'Import query/queryOne/pool helpers from libs/db. Direct pg imports are only allowed in libs/db/*, libs/session/sessionStoreFactory.ts, and libs/jobs/pgJobLock.ts.',
+              message:
+                'Import query/queryOne/pool helpers from libs/db. Direct pg imports are only allowed in libs/db/*, libs/session/sessionStoreFactory.ts, and libs/jobs/pgJobLock.ts.',
             },
             {
               name: 'zod',
-              message: 'Import validation helpers from libs/validation (z, validateRequest, safeValidate). Direct zod imports are only allowed in libs/validation.',
+              message:
+                'Import validation helpers from libs/validation (z, validateRequest, safeValidate). Direct zod imports are only allowed in libs/validation.',
             },
             {
               name: 'sharp',
-              message: 'Import image processing through the media domain port. Direct sharp imports are only allowed in modules/media/infrastructure/services/SharpImageProcessingService.ts.',
+              message:
+                'Import image processing through the media domain port. Direct sharp imports are only allowed in modules/media/infrastructure/services/SharpImageProcessingService.ts.',
             },
             {
               name: 'multer',
-              message: 'Multer is the media upload surface only. Direct multer imports are only allowed in modules/media/interface controllers.',
+              message:
+                'Multer is the media upload surface only. Direct multer imports are only allowed in modules/media/interface controllers.',
             },
           ],
           patterns: [
@@ -122,6 +127,36 @@ export default [
         {
           selector: "ImportExpression[source.value='winston']",
           message: 'Import the shared logger from libs/logger instead of creating winston loggers.',
+        },
+        {
+          selector: "ImportExpression[source.value='jsonwebtoken']",
+          message:
+            'Import JWT helpers from libs/jwt (signToken, verifyToken, decodeToken, decodeTokenHeader). Direct jsonwebtoken imports are only allowed in libs/jwt.ts.',
+        },
+        {
+          selector: "ImportExpression[source.value='pg']",
+          message:
+            'Import query/queryOne/pool helpers from libs/db. Direct pg imports are only allowed in libs/db/*, libs/session/sessionStoreFactory.ts, and libs/jobs/pgJobLock.ts.',
+        },
+        {
+          selector: "ImportExpression[source.value='zod']",
+          message:
+            'Import validation helpers from libs/validation (z, validateRequest, safeValidate). Direct zod imports are only allowed in libs/validation.',
+        },
+        {
+          selector: "ImportExpression[source.value='sharp']",
+          message:
+            'Import image processing through the media domain port. Direct sharp imports are only allowed in modules/media/infrastructure/services/SharpImageProcessingService.ts.',
+        },
+        {
+          selector: "ImportExpression[source.value='multer']",
+          message:
+            'Multer is the media upload surface only. Direct multer imports are only allowed in modules/media/interface controllers.',
+        },
+        {
+          selector: 'ImportExpression[source.value=/^@aws-sdk\\//]',
+          message:
+            'AWS SDK usage goes through approved adapter files only (S3StorageService, awsSqsProvider) — modules must consume domain ports instead.',
         },
         {
           selector:

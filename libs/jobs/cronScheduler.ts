@@ -10,14 +10,7 @@ import { PgJobLockProvider } from './pgJobLock';
 import { shutdownJobQueue } from './jobQueue';
 import { logger } from '../logger';
 import { observeScheduledJob } from '../runtimeMetrics';
-import type {
-  JobLockHandle,
-  JobLockProvider,
-  JobResult,
-  JobSchedulerPort,
-  ScheduledJobStatus,
-  SchedulerStats,
-} from './types';
+import type { JobLockHandle, JobLockProvider, JobResult, JobSchedulerPort, ScheduledJobStatus, SchedulerStats } from './types';
 
 export type { ScheduledJobDefinition } from './types';
 
@@ -29,7 +22,7 @@ interface ScheduledJob extends ScheduledJobStatus {
   handler: () => Promise<void>;
 }
 
-export class CronScheduler implements JobSchedulerPort {
+class CronScheduler implements JobSchedulerPort {
   private jobs: Map<string, ScheduledJob> = new Map();
   private intervals: Map<string, NodeJS.Timeout> = new Map();
   private jobHistory: JobResult[] = [];

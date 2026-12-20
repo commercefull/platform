@@ -33,10 +33,11 @@ module.exports = {
     {
       name: 'domain-no-io-libs',
       severity: 'error',
-      comment: 'Domain layer must not import I/O libraries (db, events, redis, http, jobs, sessions, cache, outbound fetch) — keep domain pure',
+      comment:
+        'Domain layer must not import I/O libraries (db, events, redis, http, jobs, sessions, cache, outbound fetch) — keep domain pure',
       from: { path: 'modules/[^/]+/domain/' },
       to: {
-        path: 'libs/(db|events|redisClient|safeFetch|http|apiResponse|jobs|session|cache|jwt|auth|tokenBlacklist)/',
+        path: 'libs/(db|events|redisClient|safeFetch|http|apiResponse|jobs|session|cache|jwt|auth|tokenBlacklist)(?:/|\\.ts$)',
       },
     },
     // Interface must never execute raw SQL — query/queryOne belong in

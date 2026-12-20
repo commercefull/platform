@@ -22,28 +22,28 @@ import type {
   SmsProviderPort,
 } from '../../domain/services/NotificationChannelPorts';
 
-export class LoggingEmailProvider implements EmailProviderPort {
+class LoggingEmailProvider implements EmailProviderPort {
   async send(message: EmailMessage): Promise<DeliveryResult> {
     logger.info('[notification] email delivery (no provider configured)', { to: message.to, subject: message.subject });
     return { delivered: true, providerMessageId: `log-email-${Date.now()}` };
   }
 }
 
-export class LoggingSmsProvider implements SmsProviderPort {
+class LoggingSmsProvider implements SmsProviderPort {
   async send(message: SmsMessage): Promise<DeliveryResult> {
     logger.info('[notification] sms delivery (no provider configured)', { to: message.to });
     return { delivered: true, providerMessageId: `log-sms-${Date.now()}` };
   }
 }
 
-export class LoggingPushProvider implements PushProviderPort {
+class LoggingPushProvider implements PushProviderPort {
   async send(message: PushMessage): Promise<DeliveryResult> {
     logger.info('[notification] push delivery (no provider configured)', { userId: message.userId });
     return { delivered: true, providerMessageId: `log-push-${Date.now()}` };
   }
 }
 
-export interface NotificationDeliveryProviders {
+interface NotificationDeliveryProviders {
   email?: EmailProviderPort;
   sms?: SmsProviderPort;
   push?: PushProviderPort;
